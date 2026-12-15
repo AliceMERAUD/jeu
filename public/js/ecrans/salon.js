@@ -85,7 +85,7 @@ export function Salon({ l }) {
       ${jeu.ajouts && html`<section><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}</h2>
         <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
         <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
-      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
+      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${connectes.length} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
       <footer class="barre-bas">
         ${hote ? html`<button class="principal large" disabled=${manque > 0 || trop || desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
           ${trop ? `${jeu.max} joueurs au maximum pour ce jeu` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à inviter` : desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}

@@ -1,7 +1,7 @@
 // Les 15 mini-jeux, côté écran. Chacun reçoit le tirage (d), l'aide (vrai pour l'imposteur) et appelle fini(score, départage).
 // avance(chiffre) montre aux autres où l'on en est, en ligne seulement.
 // Le départage sert quand deux scores sont égaux : le plus petit passe devant. Sans lui, c'est le temps passé sur le mini-jeu.
-import { html, pluriel, useEffect, useRef, useState } from '../ui.js';
+import { html, liste, pluriel, useEffect, useRef, useState } from '../ui.js';
 import { euros, miniDe } from '../jeux/minis.js';
 import { useAvances } from '../liaison.js';
 
@@ -279,7 +279,7 @@ function Decompte({ depart, decalage, parti }) {
 
 /** Carte de consigne, puis le mini-jeu. La carte a la même forme avec ou sans aide.
  *  enLigne : { v, decalage, pret, avancer } quand chacun a son téléphone. Le départ est alors donné à tous en même temps. */
-export function Mini({ id, tirage, aide, fini, enLigne }) {
+export function Mini({ id, tirage, aide, nb = 1, complices = [], fini, enLigne }) {
   const v = enLigne?.v, [etape, aller] = useState('carte'), envoye = useRef(false), m = miniDe(id), Jeu = ECRANS[id];
   const debut = useRef(0), finir = (x, d) => { if (!envoye.current) { envoye.current = true; fini(x, d ?? performance.now() - debut.current); } };
   const partir = () => { debut.current = performance.now(); aller('jeu'); };
@@ -287,7 +287,7 @@ export function Mini({ id, tirage, aide, fini, enLigne }) {
   if (v?.depart) return html`<h2>${m.nom}</h2><p>${m.consigne}</p><${Decompte} depart=${v.depart} decalage=${enLigne.decalage} parti=${partir} />`;
   const pret = v?.prets.includes(v.moi), manque = v ? v.ordre.length - v.prets.length : 0;
   return html`<h2>${m.nom}</h2><p>${m.consigne}</p>
-    <div class="mot-secret"><p>${aide ? 'C’est toi l’imposteur. Ton aide :' : 'Tu joues sans aide'}</p><strong class="long">${aide ? m.aide : 'Quelqu’un d’autre triche. Observe bien les scores.'}</strong></div>
+    <div class="mot-secret"><p>${!aide ? 'Tu joues sans aide' : complices.length ? `Tu es imposteur avec ${liste(complices)}. Votre aide :` : 'C’est toi l’imposteur. Ton aide :'}</p><strong class="long">${aide ? m.aide : nb > 1 ? `${nb} personnes trichent. Observe bien les scores.` : 'Quelqu’un d’autre triche. Observe bien les scores.'}</strong></div>
     <footer class="barre-bas">${enLigne && html`<p class="note">${pret ? `On attend encore ${pluriel(manque, 'joueur')}.` : 'Le départ est donné dès que tout le monde est prêt.'}</p>`}<button class="principal large" disabled=${pret} onClick=${enLigne ? enLigne.pret : partir}>${!enLigne ? 'Jouer' : pret ? 'Tu es prêt' : 'Je suis prêt'}</button></footer>`;
 }
 const rien = () => {};

@@ -3,6 +3,7 @@ import { CATEGORIES, TOUS_LES_MOTS } from '../jeux/mots.js';
 import { VUES } from '../jeux/contenus.js';
 import { JEUX, FAMILLES } from '../jeux/index.js';
 import { MINIS } from '../jeux/minis.js';
+import { manchesPour, maxImposteurs } from '../jeux/imposteur.js';
 import { SCENARIOS } from '../jeux/enigmes.js';
 
 const Curseur = ({ nom, v, min, max, pas = 1, dire = String, onChange }) => html`<label class="curseur">
@@ -116,9 +117,10 @@ const CHAMPS = {
     <p class="titre-champ">L’histoire</p>
     <div class="puces">${[{ id: 'hasard', nom: 'Au hasard' }, ...SCENARIOS].map((s) => html`<button key=${s.id} type="button" aria-pressed=${r.histoire === s.id} onClick=${() => m('histoire')(s.id)}>${s.nom}</button>`)}</div>
     <${Curseur} nom="Temps pour s’en sortir" v=${r.minutes} min=${5} max=${20} dire=${(x) => `${x} min`} onChange=${m('minutes')} />`,
-  imposteur: (r, m) => html`
+  imposteur: (r, m, local, changer, plus) => html`
+    ${maxImposteurs(plus.nb) > 1 ? html`<${Curseur} nom="Imposteurs par mini-jeu" v=${Math.min(r.imposteurs, maxImposteurs(plus.nb))} min=${1} max=${Math.min(5, maxImposteurs(plus.nb))} onChange=${m('imposteurs')} />` : html`<p class="note">À partir de 5 joueurs, vous pourrez mettre plusieurs imposteurs.</p>`}
     <${Curseur} nom="Chacun est l’imposteur" v=${r.tours} min=${1} max=${4} dire=${(x) => `${x} fois`} onChange=${m('tours')} />
-    <p class="note">À 4 joueurs, ça fait ${4 * r.tours} mini-jeux. À 6, ça en fait ${6 * r.tours}.</p>
+    <p class="note">${plus.nb >= 3 ? `À ${plus.nb} joueurs, ça fait ${manchesPour(plus.nb, r.imposteurs, r.tours)} mini-jeux.` : `À 4 joueurs, ça fait ${4 * r.tours} mini-jeux.`}</p>
     <details><summary>Mini-jeux : ${r.jeux.length >= 3 ? `${r.jeux.length} choisis` : 'tous les 15'}</summary><${Puces} choix=${MINIS.map((x) => [x.id, x.nom])} actifs=${r.jeux} onChange=${m('jeux')} /><p class="note">Choisissez-en au moins 3, ou aucun pour jouer avec tous.</p></details>`,
   blind: (r, m, local, changer, plus) => html`
     <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />
@@ -156,7 +158,7 @@ const RESUMES = {
   valise: (r) => `${pluriel(r.vies, 'vie')} chacun${r.nerveuse ? ', valise nerveuse' : ''}.`,
   bac: (r) => `${pluriel(r.manches, 'lettre')}, ${r.categories} catégories, ${duree(r.temps)}.`,
   code: (r) => `${SCENARIOS.find((s) => s.id === r.histoire)?.nom ?? 'Histoire au hasard'}, ${r.minutes} minutes.`,
-  imposteur: (r) => `Chacun est l’imposteur ${r.tours} fois.`,
+  imposteur: (r) => `${r.imposteurs > 1 ? `${r.imposteurs} imposteurs` : 'Un imposteur'} par mini-jeu, et chacun l’est ${r.tours} fois.`,
   blind: (r) => `${r.titres} morceaux. ${r.playlist ? `Playlist : ${r.playlist.titre}.` : 'L’hôte choisit la playlist.'}`,
 };
 export const Resume = ({ jeu, r }) => html`<p class="note">${RESUMES[jeu](r)}</p>`;

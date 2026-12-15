@@ -119,7 +119,7 @@ export function Local({ avertir, quitter }) {
         <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
         ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
       </section>
-      <${Reglages} jeu=${e.choix} r=${r} local playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
+      <${Reglages} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
       <footer class="barre-bas">
         <button class="principal large" disabled=${manque > 0 || trop > 0 || (jeu.reseau && !r.playlist)} onClick=${lancer}>${trop > 0 ? `${jeu.max} joueurs au maximum` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
         <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
