@@ -26,10 +26,10 @@ function useReste(fin, decalage = 0) {
 /** Revient en haut de l'écran à chaque nouvelle étape. */
 export const useHaut = (etape) => useEffect(() => { scrollTo(0, 0); }, [etape]);
 
-/** La girouette : le panneau lumineux à l'avant du bus. */
-export function Girouette({ ligne, texte, fin, decalage, titre }) {
+/** Bandeau du haut : où on en est, et le chrono. */
+export function Bandeau({ ligne, texte, fin, decalage, titre }) {
   const reste = useReste(fin, decalage);
-  return html`<header class="girouette">
+  return html`<header class="bandeau">
     ${ligne && html`<span class="ligne">${ligne}</span>`}
     ${titre ? html`<h1 class="destination">${texte}</h1>` : html`<span class="destination">${texte}</span>`}
     ${reste !== null && html`<span class=${'chrono' + (reste <= 10 ? ' presse' : '')} role="timer">${mmss(reste)}</span>`}

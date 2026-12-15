@@ -1,6 +1,22 @@
-import { html, Girouette, Regles, useState } from '../ui.js';
+import { html, Regles, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
+
+/** Le car, avec la bande du fond bien éclairée. */
+const Car = () => html`<svg class="car" viewBox="0 0 360 112" aria-hidden="true">
+  <path class="route" d="M0 103h360" />
+  <g class="roule">
+    <path d="M30 22q2-12 15-12h246q16 0 22 14l17 38q3 6 3 14v13q0 7-7 7H37q-9 0-9-9z" fill="#fff" />
+    <path d="M28 74h305v15q0 7-7 7H37q-9 0-9-9z" fill="#10261A" />
+    <path d="M41 24q1-5 6-5h64v37H38z" fill="#FFC93C" />
+    <path d="M117 19h50v37h-50zM173 19h50v37h-50zM229 19h44v37h-44z" fill="#2C4A38" />
+    <path d="M280 19h11q9 0 13 9l12 28h-36z" fill="#2C4A38" />
+    <g fill="#10261A"><circle cx="56" cy="40" r="7" /><path d="M44 56q0-10 12-10t12 10z" /><circle cx="77" cy="37" r="7" /><path d="M65 56q0-13 12-13t12 13z" /><circle cx="98" cy="41" r="7" /><path d="M86 56q0-9 12-9t12 9z" /></g>
+    <g fill="#10261A" stroke="#fff" stroke-width="4"><circle cx="85" cy="95" r="13" /><circle cx="274" cy="95" r="13" /></g>
+    <circle cx="85" cy="95" r="4" fill="#fff" /><circle cx="274" cy="95" r="4" fill="#fff" />
+    <rect x="322" y="78" width="10" height="6" rx="3" fill="#FFC93C" />
+  </g>
+</svg>`;
 
 export function Accueil({ l, codeLien, local, enCours }) {
   const [ouvert, ouvrir] = useState(!!codeLien);
@@ -19,9 +35,10 @@ export function Accueil({ l, codeLien, local, enCours }) {
   };
 
   return html`<main class="accueil">
-    <div class="pare-brise">
-      <${Girouette} texte="Fond du bus" titre />
-      <p>Des jeux à plusieurs pour le trajet</p>
+    <div class="hero">
+      <h1>Fond du bus</h1>
+      <p>Des jeux à plusieurs pour le trajet, à faire tourner de siège en siège.</p>
+      <${Car} />
     </div>
 
     <section class="modes" aria-label="Comment jouer">

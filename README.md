@@ -12,7 +12,10 @@ Le temps des pièges (30 s à 3 min), le temps pour deviner, le nombre de piège
 
 **Indice unique** (3 à 12 joueurs, coopératif), d'après les règles de *Just One*. Chacun écrit un indice pour le devin, les indices identiques s'annulent.
 
-Les mots viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
+**Où est le bus ?** (3 à 5 joueurs). Le bus est caché sur une carte et chacun a un indice secret. À son tour, on choisit une case et on demande à quelqu'un si c'est possible (rond ou croix), ou on propose l'emplacement à tout le monde. Le premier qui obtient un oui de tous a gagné.
+La carte est générée à chaque partie, et les indices réunis ne laissent toujours qu'une seule case. Le principe de déduction est proche du jeu de société *Cryptid*.
+
+Les mots des deux premiers jeux viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
 
 ## Mettre en ligne (gratuit)
 
@@ -51,5 +54,5 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 
 ## Crédits
 
-Interface : [Preact](https://preactjs.com) (MIT) et [htm](https://github.com/developit/htm) (Apache 2.0). Polices : Doto et Barlow (SIL Open Font License).
-*Just One* est un jeu de Ludovic Roudy et Bruno Sautter, édité par Repos Production. Ce projet n'y est pas lié.
+Interface : [Preact](https://preactjs.com) (MIT) et [htm](https://github.com/developit/htm) (Apache 2.0). Police : Figtree (SIL Open Font License).
+*Just One* est un jeu de Ludovic Roudy et Bruno Sautter, édité par Repos Production. *Cryptid* est un jeu de Hal Duncan et Ruth Veevers. Ce projet n'est lié ni à l'un ni à l'autre.

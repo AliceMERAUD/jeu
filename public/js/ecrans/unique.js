@@ -1,5 +1,5 @@
 // Indice unique, chacun son téléphone. Les morceaux sont réutilisés par la version à un téléphone.
-import { html, Girouette, Plan, Saisie, liste, nomDe, pluriel, useHaut, useState } from '../ui.js';
+import { html, Bandeau, Plan, Saisie, liste, nomDe, pluriel, useHaut, useState } from '../ui.js';
 import { appreciation } from '../jeux/unique.js';
 import { MotSecret } from './pieges.js';
 
@@ -13,7 +13,7 @@ export function EnTete({ v, decalage }) {
   const jouees = v.phase === 'fin' ? arrets.length : v.numero;
   const total = Math.max(jouees + v.restantes, arrets.length);
   return html`
-    <${Girouette} ligne=${v.phase === 'fin' ? null : v.numero} texte=${TITRES[v.phase]} fin=${v.fin} decalage=${decalage} />
+    <${Bandeau} ligne=${v.phase === 'fin' ? null : v.numero} texte=${TITRES[v.phase]} fin=${v.fin} decalage=${decalage} />
     <div class="scores">
       <div class="score commun"><span>Mots trouvés</span><strong>${v.score}</strong></div>
       <div class="score commun"><span>Cartes restantes</span><strong>${v.restantes}</strong></div>

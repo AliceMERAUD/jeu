@@ -20,7 +20,7 @@ export function Reglages({ jeu, r, onChange, local }) {
   const mettre = (cle) => (v) => onChange({ [cle]: v });
   const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
   const theme = (id) => onChange({ themes: r.themes.includes(id) ? r.themes.filter((t) => t !== id) : [...r.themes, id] });
-  const nb = r.themes.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
+  const nb = r.themes?.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
 
   return html`<section class="reglages">
     <h2>Réglages</h2>
@@ -34,13 +34,18 @@ export function Reglages({ jeu, r, onChange, local }) {
           aide="Un piège écrit sans faute arrête la manche tout seul. Sinon, c’est aux piégeurs de le voir." />
         <${Case} nom="On parle à voix haute" v=${r.oral} onChange=${mettre('oral')}
           aide="Vous êtes côte à côte : les piégeurs peuvent signaler un mot entendu, et le meneur dire que c’est trouvé." />`}
+    ` : jeu === 'bus' ? html`
+      <${Curseur} nom="Croix posées par chacun au départ" v=${r.depart} min=${0} max=${2} onChange=${mettre('depart')} />
+      ${!local && html`<${Curseur} nom="Temps par tour" v=${r.tempsTour} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsTour')} />`}
+      <${Case} nom="Mode difficile" v=${r.difficile} onChange=${mettre('difficile')}
+        aide="Ajoute les indices à l’envers, comme « Il n’est ni en ville ni en forêt ». 46 indices possibles au lieu de 23." />
     ` : html`
       <${Curseur} nom="Nombre de cartes" v=${r.cartes} min=${5} max=${13} onChange=${mettre('cartes')} />
       ${!local && html`
         <${Curseur} nom="Temps pour écrire un indice" v=${r.tempsIndices} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsIndices')} />
         <${Curseur} nom="Temps pour répondre" v=${r.tempsReponse} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsReponse')} />`}
     `}
-    <details class="themes">
+    ${r.themes && html`<details class="themes">
       <summary>Mots : ${r.themes.length ? pluriel(r.themes.length, 'thème') : 'tous les thèmes'}, ${nb + r.perso.length} mots</summary>
       <div class="puces">
         ${CATEGORIES.map((c) => html`<button key=${c.id} type="button" aria-pressed=${r.themes.includes(c.id)} onClick=${() => theme(c.id)}>${c.nom}</button>`)}
@@ -49,10 +54,11 @@ export function Reglages({ jeu, r, onChange, local }) {
       <label for="perso">Vos mots à vous, séparés par des virgules</label>
       <textarea id="perso" rows="3" placeholder="prénoms, profs, private jokes…"
         onChange=${(e) => onChange({ perso: e.target.value.split(/[,\n]/) })}>${r.perso.join(', ')}</textarea>
-    </details>
+    </details>`}
   </section>`;
 }
 
 export const Resume = ({ jeu, r }) => html`<p class="note">${jeu === 'pieges'
   ? `${pluriel(r.manches, 'manche')} par équipe, ${r.nbPieges} pièges, ${duree(r.tempsPieges)} pour piéger, ${duree(r.tempsDevine)} pour deviner.`
-  : `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`}</p>`;
+  : jeu === 'bus' ? `${r.difficile ? 'Mode difficile' : 'Mode normal'}, ${r.tempsTour ? duree(r.tempsTour) + ' par tour' : 'sans chrono'}.`
+    : `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`}</p>`;

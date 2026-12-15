@@ -1,14 +1,15 @@
 // Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
-import { html, Confirmer, Girouette, Regles, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
+import { html, Confirmer, Bandeau, Regles, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
 import { ChoixJeu, Reglages } from './reglages.js';
 import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
+import { BusLocal } from './bus-local.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal };
+const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 export function Local({ avertir, quitter }) {
@@ -54,11 +55,11 @@ export function Local({ avertir, quitter }) {
     const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
-  const manque = jeu.min - e.joueurs.length;
+  const manque = jeu.min - e.joueurs.length, trop = e.joueurs.length - jeu.max;
   const r = jeu.reglages(e.reglages[e.choix]);
 
   return html`<main class="preparation">
-    <${Girouette} texte="Un téléphone" titre />
+    <${Bandeau} texte="Un téléphone" titre />
     <div class="corps">
       <${ChoixJeu} choix=${e.choix} onChange=${(id) => { e.choix = id; sauver(); }} />
       <p>${jeu.resume}</p>
@@ -77,7 +78,7 @@ export function Local({ avertir, quitter }) {
       </section>
       <${Reglages} jeu=${e.choix} r=${r} local onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
       <footer class="barre-bas">
-        <button class="principal large" disabled=${manque > 0} onClick=${lancer}>${manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : 'Lancer la partie'}</button>
+        <button class="principal large" disabled=${manque > 0 || trop > 0} onClick=${lancer}>${trop > 0 ? `${jeu.max} joueurs au maximum` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : 'Lancer la partie'}</button>
         <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
       </footer>
     </div>

@@ -1,11 +1,12 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, Confirmer, Girouette, Regles, useEcranAllume } from '../ui.js';
+import { html, Confirmer, Bandeau, Regles, useEcranAllume } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { ChoixJeu, Reglages, Resume } from './reglages.js';
 import { PiegesSalon } from './pieges.js';
 import { UniqueSalon } from './unique.js';
+import { BusSalon } from './bus.js';
 
-const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon };
+const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -41,11 +42,11 @@ export function Salon({ l }) {
   }
 
   const connectes = s.joueurs.filter((j) => j.connecte);
-  const manque = jeu.min - connectes.length;
+  const manque = jeu.min - connectes.length, trop = connectes.length > jeu.max;
   const desequilibre = jeu.equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
   return html`<main class="preparation">
     ${coupure}
-    <${Girouette} ligne=${s.code} texte="Départ" titre />
+    <${Bandeau} ligne=${s.code} texte="Départ" titre />
     <div class="corps">
       <div class="invitation">
         <p>Code du salon <strong>${s.code}</strong></p>
@@ -67,8 +68,8 @@ export function Salon({ l }) {
       </section>
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
       <footer class="barre-bas">
-        ${hote ? html`<button class="principal large" disabled=${manque > 0 || desequilibre} onClick=${() => l.agir('lancer')}>
-          ${manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à inviter` : desequilibre ? 'Il faut 2 joueurs par équipe' : 'Lancer la partie'}
+        ${hote ? html`<button class="principal large" disabled=${manque > 0 || trop || desequilibre} onClick=${() => l.agir('lancer')}>
+          ${trop ? `${jeu.max} joueurs au maximum pour ce jeu` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à inviter` : desequilibre ? 'Il faut 2 joueurs par équipe' : 'Lancer la partie'}
         </button>` : html`<p class="attente">L’hôte va lancer la partie.</p>`}
         <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
       </footer>

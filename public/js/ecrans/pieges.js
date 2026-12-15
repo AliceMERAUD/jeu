@@ -1,5 +1,5 @@
 // Mots piégés, chacun son téléphone.
-import { html, Girouette, Plan, Saisie, nomDe, liste, useEffect, useHaut, useRef, useState } from '../ui.js';
+import { html, Bandeau, Plan, Saisie, nomDe, liste, useEffect, useHaut, useRef, useState } from '../ui.js';
 
 const TITRES = { pret: 'Mot secret', passage: 'Mot secret', pieges: 'Pièges', 'pieges-poses': 'Prêts ?', devine: 'Devinez', vote: 'Vote', resultat: 'Arrêt', fin: 'Terminus' };
 const ISSUES = { trouve: (v) => `eq${v.gagnante}`, piege: (v) => `eq${v.gagnante}`, temps: () => 'nul', passe: () => 'nul' };
@@ -7,7 +7,7 @@ const ISSUES = { trouve: (v) => `eq${v.gagnante}`, piege: (v) => `eq${v.gagnante
 export function EnTete({ v, decalage }) {
   useHaut(`${v.tour}${v.phase}`);
   return html`
-    <${Girouette} ligne=${v.phase === 'fin' ? null : `${v.tour + 1}/${v.total}`} texte=${TITRES[v.phase]} fin=${v.fin} decalage=${decalage} />
+    <${Bandeau} ligne=${v.phase === 'fin' ? null : `${v.tour + 1}/${v.total}`} texte=${TITRES[v.phase]} fin=${v.fin} decalage=${decalage} />
     <div class="scores">
       ${v.equipes.map((e, i) => html`<div key=${i} class=${`score eq${i}` + (i === v.active && v.phase !== 'fin' ? ' joue' : '')}>
         <span>${e.nom}</span><strong>${e.score}</strong>
