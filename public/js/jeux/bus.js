@@ -144,6 +144,8 @@ export function creerEnigme(n, difficile, rand = Math.random, recents = []) {
 // ————— Le jeu —————
 export const bus = {
   id: 'bus',
+  famille: 'Réflexion',
+  vainqueurs: (etat) => (etat.gagnant ? [etat.gagnant] : []),
   nom: 'Où est le bus ?',
   resume: 'Le bus est caché sur la carte. Chacun a un indice : devine ceux des autres pour le trouver en premier.',
   min: 3,

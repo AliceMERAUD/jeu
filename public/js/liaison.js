@@ -1,7 +1,7 @@
 // Connexion au serveur, avec reprise automatique quand le réseau revient.
 import { useEffect, useState } from '/vendor/preact-htm.js';
 
-const CLE = 'fdb.salon';
+const CLE = 'fdb.salon', COPIE = 'fdb.copie';
 export const memoire = {
   lire(cle, defaut = null) { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } },
   ecrire(cle, v) { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ } },
@@ -12,7 +12,7 @@ let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, de
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
-  salon: null, partie: null, decalage: 0, avis: null,
+  salon: null, partie: null, trajet: null, decalage: 0, avis: null,
 
   session: () => memoire.lire(CLE),
   creer(nom) { ouvrir({ t: 'creer', nom }); },
@@ -26,6 +26,7 @@ export const liaison = {
   },
   jeu(type, a = {}) { envoyer({ t: 'jeu', a: { ...a, type } }); },
   agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
+  parier(type, a = {}) { envoyer({ t: 'trajet', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
   quitter() {
     envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
@@ -46,7 +47,7 @@ function fermer(message) {
   enAttente = null;
   clearTimeout(rappel); clearInterval(battement);
   const ancien = ws; ws = null; ancien?.close();
-  Object.assign(liaison, { statut: 'libre', salon: null, partie: null });
+  Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null });
   if (message) liaison.avertir(message); else prevenir();
 }
 
@@ -80,7 +81,13 @@ function ouvrir(bonjour) {
       liaison.decalage = m.maintenant - Date.now();
       liaison.salon = m.salon;
       liaison.partie = m.partie;
+      liaison.trajet = m.trajet;
+      // Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris pour pouvoir relancer le salon.
+      memoire.ecrire(COPIE, m.trajet && !m.trajet.fini ? { code: m.salon.code, hote: m.salon.hote, joueurs: m.salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: m.trajet } : null);
       prevenir();
+    } else if (m.t === 'introuvable' && enAttente?.reprise && !enAttente.copie && memoire.lire(COPIE)?.code === enAttente.code) {
+      enAttente = { ...enAttente, copie: memoire.lire(COPIE) };
+      c.send(JSON.stringify(enAttente));
     } else if (m.t === 'introuvable' || m.t === 'parti') fermer(m.message);
     else if (m.t === 'erreur') {
       if (!liaison.salon) fermer(m.message); else liaison.avertir(m.message);

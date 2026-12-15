@@ -29,7 +29,24 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Blind test** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
 
-Les mots des deux premiers jeux viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
+**La valise piégée** (3 à 16 joueurs). On dit un mot du thème et on passe la valise avant qu'elle explose.
+
+**Petit bac du bus** (2 à 12 joueurs). Une lettre, des catégories idiotes, et les réponses identiques valent moins.
+
+**Le code du chauffeur** (2 à 8 joueurs, coopératif). Un escape game où chacun voit un morceau différent de l'énigme. Six histoires, huit types d'énigmes, toutes tirées au hasard.
+
+**L'imposteur a triché** (3 à 12 joueurs). Quinze mini-jeux. À chaque manche, une personne reçoit une aide secrète, puis on vote pour la démasquer.
+
+**Le pari du trajet** (2 à 16 joueurs) se lance au départ et tourne en fond pendant qu'on joue à tout le reste. Chaque téléphone du salon en garde une copie : si le serveur s'endort, les paris reprennent là où ils en étaient. La partie en cours, elle, est perdue.
+
+| Règle des paris | Effet |
+| --- | --- |
+| Première personne à donner une réponse | Pleine cote. Les suivantes : 85 %, 72 %, 62 %… |
+| Miser tard | De 100 % au départ à 40 % à l'arrivée |
+| Plus de parieurs | +10 % par personne, jusqu'au double |
+| Pari inventé | Remboursé s'il y a moins de 3 parieurs |
+
+Les mots des premiers jeux viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
 
 ## Mettre en ligne (gratuit)
 
@@ -55,6 +72,9 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `public/js/jeux/` | Les règles. Le même code tourne sur le téléphone et sur le serveur. |
 | `public/js/jeux/mots.js` | La base de mots, par thème. |
 | `public/js/jeux/contenus.js` | Les questions, destinations, thèmes et choses à voir. |
+| `public/js/jeux/enigmes.js` | Les énigmes et les histoires du code du chauffeur. |
+| `public/js/jeux/minis.js` | Les 15 mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |
+| `public/js/jeux/trajet.js` | Le pari du trajet et ses cotes. |
 | `public/js/jeux/texte.js` | La comparaison de mots : accents, pluriels, fautes, phonétique. |
 | `public/js/ecrans/` | Les écrans. |
 | `serveur/` | Les salons, la liaison entre téléphones et le lien avec Deezer. |

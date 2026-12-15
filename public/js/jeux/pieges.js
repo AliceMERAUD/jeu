@@ -6,6 +6,8 @@ const DUREE_VOTE = 25_000;
 
 export const pieges = {
   id: 'pieges',
+  famille: 'Mots',
+  vainqueurs(etat) { const [a, b] = etat.equipes; return a.score === b.score ? [] : (a.score > b.score ? a : b).joueurs; },
   nom: 'Mots piégés',
   resume: 'Deux équipes. Fais deviner ton mot sans dire un des pièges posés par l’équipe d’en face.',
   min: 4,

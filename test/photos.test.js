@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { JEUX } from '../public/js/jeux/index.js';
-import { VUES } from '../public/js/jeux/contenus.js';
+import { VUES, SANS_PHOTO } from '../public/js/jeux/contenus.js';
 import { Salon, OUBLI_PHOTOS } from '../serveur/salon.js';
 import { demarrer } from '../serveur/index.js';
 
@@ -11,6 +11,8 @@ let t = 0;
 function salon(reglages = {}) {
   const s = new Salon('TEST', () => t), js = ['Ana', 'Bob', 'Cléo'].map((n) => s.entrer(n));
   s.agir(js[0], { type: 'choisir', jeu: 'bingo' }); s.agir(js[0], { type: 'regler', reglages: { taille: 3, ...reglages } }); s.agir(js[0], { type: 'lancer' });
+  // Grilles tirées au hasard : on remplace les cases interdites en photo, testées à part plus bas.
+  for (const g of Object.values(s.partie.grilles)) g.forEach((x, i) => { if (SANS_PHOTO.has(x)) g[i] = `Chose ${i}`; });
   return [s, ...js];
 }
 

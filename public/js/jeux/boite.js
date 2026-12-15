@@ -22,6 +22,8 @@ const PREPARATION = {
 
 export const boite = {
   id: 'boite',
+  famille: 'Bluff',
+  vainqueurs: (etat) => etat.issue?.gagnants ?? [],
   nom: 'La boîte à gants',
   resume: 'Le chauffeur fait passer sa boîte pleine de tickets d’or. Sers-toi ou reste honnête, puis mens bien.',
   min: 5,

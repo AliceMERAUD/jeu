@@ -84,7 +84,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
     return res.end(octets);
   }
 
-  const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 32 * 1024 });
+  const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 160 * 1024 });
   const envoyer = (ws, obj) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj)); };
   const diffuser = (salon) => {
     for (const [ws, l] of liens) if (l.salon === salon) envoyer(ws, salon.vue(l.joueur));
@@ -116,10 +116,12 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
         if (salons.size >= MAX_SALONS) throw new Refus('Trop de salons ouverts en ce moment. Réessaie plus tard.');
         salon = new Salon(nouveauCode(salons));
       } else {
-        salon = salons.get(String(m.code ?? '').toUpperCase());
+        const code = String(m.code ?? '').toUpperCase();
+        salon = salons.get(code);
+        if (!salon && m.copie && /^[A-Z]{4}$/.test(code) && salons.size < MAX_SALONS) salon = Salon.restaurer(code, m.copie);
         if (!salon) return envoyer(ws, { t: 'introuvable', message: 'Aucun salon avec ce code. Vérifie les 4 lettres.' });
       }
-      if (m.reprise && !salon.joueurs.some((j) => j.jeton === m.jeton)) {
+      if (m.reprise && !salon.joueurs.some((j) => j.jeton === m.jeton || (!j.jeton && j.nom === m.nom))) {
         return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
       }
       const joueur = salon.entrer(m.nom, m.jeton);
@@ -131,7 +133,8 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
     const l = liens.get(ws);
     if (!l) return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
     if (m.t === 'playlist') return choisirPlaylist(ws, l, m);
-    if (m.t === 'jeu') l.salon.jouer(l.joueur, m.a);
+    if (m.t === 'trajet') l.salon.parier(l.joueur, m.a);
+    else if (m.t === 'jeu') l.salon.jouer(l.joueur, m.a);
     else if (m.t === 'salon') l.salon.agir(l.joueur, m.a);
     for (const [w, x] of liens) { // ceux qui sont partis ou ont été exclus
       if (x.salon === l.salon && !x.salon.joueurs.includes(x.joueur)) {
@@ -179,7 +182,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
         ws.ping();
       }
       for (const s of salons.values()) {
-        if (!s.joueurs.some((j) => j.connecte) && Date.now() - s.activite > OUBLI) salons.delete(s.code);
+        if (!s.joueurs.some((j) => j.connecte) && Date.now() - s.activite > (s.trajet && !s.trajet.fini ? 12 * 3600_000 : OUBLI)) salons.delete(s.code);
       }
     }, 20_000),
   ];

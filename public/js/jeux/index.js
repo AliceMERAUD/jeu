@@ -8,5 +8,11 @@ import { billet } from './billet.js';
 import { dix } from './dix.js';
 import { bingo } from './bingo.js';
 import { blind } from './blind.js';
+import { valise } from './valise.js';
+import { bac } from './bac.js';
+import { code } from './code.js';
+import { imposteur } from './imposteur.js';
 
-export const JEUX = { pieges, unique, bus, boite, qui, billet, dix, bingo, blind };
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, code, qui, dix, valise, bingo, blind };
+/** L'ordre des familles dans les menus. */
+export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];

@@ -3,6 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { JEUX } from '../public/js/jeux/index.js';
 import { refuser, melanger } from '../public/js/jeux/commun.js';
 import { propre } from '../public/js/jeux/texte.js';
+import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, reprendreTrajet, rouvrirProchain, ticTrajet } from '../public/js/jeux/trajet.js';
 import { photosUtiles } from '../public/js/jeux/bingo.js';
 
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondre
@@ -20,7 +21,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map() });
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null });
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -42,8 +43,12 @@ export class Salon {
 
   entrer(nom, jeton) {
     this.activite = this.horloge();
-    const connu = jeton && this.joueurs.find((j) => j.jeton === jeton);
+    let connu = jeton && this.joueurs.find((j) => j.jeton === jeton);
+    // Salon relancé après une coupure du serveur : on retrouve sa place par son prénom.
+    const libre = !connu && this.joueurs.find((j) => !j.jeton && j.nom.toLowerCase() === propre(nom, 16).toLowerCase());
+    if (libre) { libre.jeton = randomBytes(16).toString('hex'); connu = libre; }
     if (connu) {
+      this.hote ??= connu.id;
       connu.connecte = true;
       return connu;
     }
@@ -72,8 +77,10 @@ export class Salon {
   }
 
   retirer(id) {
+    const avant = this.partie?.phase;
     this.joueurs = this.joueurs.filter((j) => j.id !== id);
     if (this.partie) this.jeu.partir(this.partie, id, this.ctx());
+    this.suivreTrajet(avant);
     if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte) ?? this.joueurs[0])?.id ?? null;
   }
 
@@ -113,7 +120,7 @@ export class Salon {
       }
       case 'melanger': hote(); attente(); melanger(this.joueurs).forEach((j, i) => { j.equipe = i % 2; }); return;
       case 'lancer': hote(); attente(); return this.lancer();
-      case 'retour': hote(); this.memoriser(); this.partie = null; return;
+      case 'retour': hote(); this.memoriser(); this.partie = null; if (this.trajet) rouvrirProchain(this.trajet); return;
       case 'rejouer': hote(); if (this.partie?.phase !== 'fin') return; this.memoriser(); this.partie = null; return this.lancer();
       default: refuser('Action inconnue.');
     }
@@ -148,6 +155,7 @@ export class Salon {
     if (presents.length < this.jeu.min) refuser(`Il faut au moins ${this.jeu.min} joueurs connectés.`);
     if (presents.length > this.jeu.max) refuser(`${this.jeu.max} joueurs au maximum pour ce jeu.`);
     this.partie = this.jeu.creer(this.jeu.ordreFixe ? presents : melanger(presents), this.reglages[this.choix], this.ctx());
+    if (this.trajet && !this.jeu.coop) fermerProchain(this.trajet); // les jeux où l'on gagne tous ensemble ne comptent pas
     for (const j of this.joueurs) if (!j.connecte) this.jeu.arriver(this.partie, j); // ils reprendront en route
   }
 
@@ -158,9 +166,50 @@ export class Salon {
   jouer(joueur, action) {
     if (!this.partie) refuser('La partie n’est pas lancée.');
     this.activite = this.horloge();
+    const avant = this.partie.phase;
     if (action) delete action.photo; // une photo passe toujours par ajouterPhoto
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
+    this.suivreTrajet(avant);
     this.effacerPhotos();
+  }
+
+  // ————— Le pari du trajet, à côté de la partie en cours —————
+  ctxTrajet(joueur) { return { maintenant: this.horloge(), hote: joueur?.id === this.hote, joueurs: this.joueurs.map(({ id, nom }) => ({ id, nom })) }; }
+
+  parier(joueur, a) {
+    this.activite = this.horloge();
+    const ctx = this.ctxTrajet(joueur);
+    if (a?.type === 'demarrer') {
+      if (joueur.id !== this.hote) refuser('C’est l’hôte qui lance le pari du trajet.');
+      if (this.trajet && !this.trajet.fini) refuser('Le pari du trajet est déjà lancé.');
+      this.trajet = creerTrajet(a, ctx);
+      return;
+    }
+    if (!this.trajet) refuser('Le pari du trajet n’est pas lancé.');
+    agirTrajet(this.trajet, joueur.id, a, ctx);
+  }
+
+  /** Une partie vient de finir : « Qui gagne la prochaine partie ? » se règle tout seul. */
+  suivreTrajet(avant) {
+    if (!this.trajet || !this.partie || avant === 'fin' || this.partie.phase !== 'fin') return;
+    const g = this.jeu.vainqueurs(this.partie);
+    if (g?.length) reglerProchain(this.trajet, g, this.jeu.nom, this.ctxTrajet()); else rouvrirProchain(this.trajet);
+  }
+
+  /** Recrée un salon à partir de la copie gardée sur un téléphone (le serveur gratuit s'endort et oublie tout). */
+  static restaurer(code, s, horloge = Date.now) {
+    const trajet = reprendreTrajet(s?.trajet), joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
+    if (!trajet || !joueurs.length || trajet.fini || horloge() - trajet.depart > 48 * 3600_000) return null;
+    const salon = new Salon(code, horloge);
+    salon.trajet = trajet;
+    for (const j of joueurs) {
+      const id = /^j\d{1,4}$/.test(j.id) ? j.id : null, nom = propre(j.nom, 16);
+      if (id && nom && !salon.joueurs.some((x) => x.id === id || x.nom === nom)) salon.joueurs.push({ id, nom, jeton: null, equipe: j.equipe === 1 ? 1 : 0, connecte: false, vu: horloge() });
+    }
+    salon.suivant = 1 + Math.max(0, ...salon.joueurs.map((j) => Number(j.id.slice(1))));
+    if (salon.joueurs.some((j) => j.id === s.hote)) salon.hote = s.hote; // s'il ne revient pas dans les 30 s, un autre prend le relais
+    rouvrirProchain(trajet);
+    return salon;
   }
 
   /** Fait avancer les chronos. Renvoie vrai s'il y a du neuf à envoyer. */
@@ -171,7 +220,9 @@ export class Salon {
       const autre = this.joueurs.find((j) => j.connecte);
       if (autre) { this.hote = autre.id; neuf = true; }
     }
-    if (this.partie && this.partie.phase !== 'fin' && this.jeu.tic(this.partie, this.ctx())) neuf = true;
+    const avant = this.partie?.phase;
+    if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreTrajet(avant); }
+    if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
     if (this.photos.size) {
       const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte);
       if (this.partie?.phase === 'fin') this.finie ??= t; else this.finie = null;
@@ -195,6 +246,7 @@ export class Salon {
         reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),
       },
+      trajet: this.trajet,
       partie: this.partie ? this.jeu.vue(this.partie, joueur.id) : null,
     };
   }

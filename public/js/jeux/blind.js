@@ -1,11 +1,13 @@
 // Blind test : des extraits de 30 secondes tirés d'une playlist Deezer.
-import { refuser, entier, melanger, presents, faire } from './commun.js';
+import { refuser, entier, melanger, presents, faire, meilleurs } from './commun.js';
 import { estTrouve, propre } from './texte.js';
 
 const AVANCE = 4000; // le temps que l'extrait se charge sur un réseau de bus
 
 export const blind = {
   id: 'blind',
+  famille: 'Ambiance',
+  vainqueurs: (etat) => meilleurs(etat.ordre, etat.points),
   nom: 'Blind test',
   resume: 'Choisissez une playlist, écoutez l’extrait, trouvez le titre et l’artiste. Il faut du réseau.',
   min: 2,

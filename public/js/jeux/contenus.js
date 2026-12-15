@@ -489,3 +489,176 @@ export const VUES = {
     Fais croire un tout petit mensonge à {X}, puis avoue
   `) },
 };
+
+/** La valise piégée : des thèmes où l'on trouve vite plein de mots. */
+export const THEMES_VALISE = lignes(`
+  Des choses qui puent
+  Des fruits
+  Des légumes
+  Des choses qu’on oublie de mettre dans sa valise
+  Des villes de France
+  Des pays
+  Des capitales
+  Des animaux de la ferme
+  Des animaux dangereux
+  Des animaux marins
+  Des insectes
+  Des races de chien
+  Des marques de voiture
+  Des marques de vêtements
+  Des marques de gâteaux ou de bonbons
+  Des parfums de glace
+  Des garnitures de pizza
+  Des fromages
+  Des desserts
+  Des boissons
+  Des choses qu’on mange avec les doigts
+  Des choses qui se mangent froides
+  Des excuses pour arriver en retard
+  Des excuses pour ne pas faire ses devoirs
+  Des choses qu’on dit au chauffeur
+  Des choses qu’on voit par la fenêtre d’un bus
+  Des choses qu’on trouve sur une aire d’autoroute
+  Des choses qu’on trouve dans un sac
+  Des choses qu’on trouve dans une salle de bain
+  Des choses qu’on trouve dans un frigo
+  Des choses qu’on trouve à la plage
+  Des choses qui font du bruit
+  Des choses qui brillent
+  Des choses rondes
+  Des choses rouges
+  Des choses vertes
+  Des choses jaunes
+  Des choses qui piquent
+  Des choses qui collent
+  Des choses très lentes
+  Des choses très rapides
+  Des choses qui coûtent très cher
+  Des choses gratuites
+  Des choses qu’on fait le matin
+  Des choses qu’on ne fait qu’en vacances
+  Des choses qui énervent dans les transports
+  Des choses qu’on ne prête jamais
+  Des choses qu’on perd tout le temps
+  Des métiers
+  Des métiers dangereux
+  Des sports
+  Des sports avec un ballon
+  Des instruments de musique
+  Des chanteurs ou chanteuses
+  Des groupes de musique
+  Des films
+  Des séries
+  Des dessins animés
+  Des super-héros
+  Des méchants de film
+  Des jeux vidéo
+  Des jeux de société
+  Des applications de téléphone
+  Des matières à l’école
+  Des prénoms de garçon
+  Des prénoms de fille
+  Des prénoms de vos grands-parents
+  Des parties du corps
+  Des vêtements
+  Des chaussures
+  Des bijoux ou accessoires
+  Des moyens de transport
+  Des fleurs
+  Des arbres
+  Des couleurs rares
+  Des mots en anglais
+  Des mots qui finissent en « ette »
+  Des mots qui finissent en « ien »
+  Des mots de trois lettres
+  Des petits surnoms gentils
+  Des insultes très polies
+  Des cris d’animaux, en les imitant
+  Des choses qu’on crie dans un stade
+  Des peurs
+  Des pouvoirs magiques
+`);
+
+/** Petit bac du bus. */
+export const CATEGORIES_BAC = lignes(`
+  Prénom
+  Animal
+  Pays ou ville
+  Fruit ou légume
+  Métier
+  Objet trouvé sous un siège
+  Excuse pour un retard
+  Chose qu’on emporte en voyage
+  Chose qui pue
+  Chose qu’on crie au chauffeur
+  Chose qu’on voit par la fenêtre
+  Truc qu’on mange dans le bus
+  Raison de rater son arrêt
+  Film ou série
+  Chanteur, chanteuse ou groupe
+  Personnage de fiction
+  Marque
+  Chose plus grande qu’un bus
+  Chose plus petite qu’une fourmi
+  Cadeau nul
+  Cadeau de rêve
+  Mot qu’on n’ose pas dire devant sa grand-mère
+  Surnom pour un ami
+  Nom de bateau
+  Nom de groupe de rock
+  Chose qu’on fait en cachette
+  Chose qui fait peur
+  Chose qui fait du bruit
+  Chose interdite dans un bus
+  Chose qu’on ne mange qu’une fois
+  Pouvoir magique inutile
+  Titre de livre qui n’existe pas
+  Parfum de glace dégoûtant
+  Destination de vacances
+  Sport
+  Vêtement
+  Partie du corps
+  Chose ronde
+  Chose froide
+  Chose qu’on perd toujours
+  Instrument de musique
+  Application ou site
+  Insulte très polie
+  Phrase de parent
+  Chose qu’on trouve dans une poche
+  Chose qu’on dit en se réveillant
+`);
+
+/** Questions d'estimation : question | réponse | unité. Des ordres de grandeur qui ne bougent pas. */
+export const ESTIMATIONS = lignes(`
+  Distance entre Paris et Marseille par la route | 775 | km
+  Distance entre Paris et Lyon par la route | 465 | km
+  Hauteur de la tour Eiffel, antennes comprises | 330 | m
+  Altitude du mont Blanc, arrondie à la dizaine | 4810 | m
+  Altitude de l’Everest, arrondie à la dizaine | 8850 | m
+  Longueur de la Seine | 777 | km
+  Longueur d’un marathon, arrondie | 42 | km
+  Nombre d’os dans un squelette adulte | 206 | os
+  Nombre de dents d’un adulte, sagesse comprise | 32 | dents
+  Nombre de touches sur un piano classique | 88 | touches
+  Nombre de cases sur un échiquier | 64 | cases
+  Nombre de cartes dans un jeu de tarot français | 78 | cartes
+  Nombre de départements français, outre-mer compris | 101 | départements
+  Nombre d’étoiles sur le drapeau américain | 50 | étoiles
+  Nombre d’étoiles sur le drapeau européen | 12 | étoiles
+  Année du premier pas sur la Lune | 1969 |
+  Année de la prise de la Bastille | 1789 |
+  Année du couronnement de Napoléon empereur | 1804 |
+  Année de la chute du mur de Berlin | 1989 |
+  Année de sortie du tout premier iPhone | 2007 |
+  Nombre de secondes dans une heure | 3600 | secondes
+  Nombre d’heures dans une semaine | 168 | heures
+  Nombre de minutes dans une journée | 1440 | minutes
+  Distance moyenne entre la Terre et la Lune | 384 | milliers de km
+  Vitesse du son dans l’air, arrondie | 340 | m/s
+  Longueur d’une piscine olympique | 50 | m
+  Longueur d’un tour de piste d’athlétisme | 400 | m
+  Nombre de pièces dans un jeu d’échecs | 32 | pièces
+  Nombre de marches de la tour Eiffel jusqu’au 2e étage | 674 | marches
+  Température d’ébullition de l’eau au niveau de la mer | 100 | degrés
+`).map((l) => { const [texte, n, unite] = l.split('|').map((x) => x.trim()); return { texte, n: Number(n), unite: unite ?? '' }; });

@@ -1,7 +1,9 @@
 import { html, duree, pluriel, useEffect, useState } from '../ui.js';
 import { CATEGORIES, TOUS_LES_MOTS } from '../jeux/mots.js';
 import { VUES } from '../jeux/contenus.js';
-import { JEUX } from '../jeux/index.js';
+import { JEUX, FAMILLES } from '../jeux/index.js';
+import { MINIS } from '../jeux/minis.js';
+import { SCENARIOS } from '../jeux/enigmes.js';
 
 const Curseur = ({ nom, v, min, max, pas = 1, dire = String, onChange }) => html`<label class="curseur">
   <span>${nom}</span><output>${dire(v)}</output>
@@ -21,8 +23,8 @@ const Perso = ({ titre, exemple, v, onChange }) => html`<div class="perso"><labe
   <textarea id="perso" rows="4" placeholder=${exemple} value=${v.join('\n')} onChange=${(e) => onChange({ perso: e.target.value.split('\n') })}></textarea>
   <p class="note">Une par ligne. ${v.length ? `${v.length} dans la liste.` : ''}</p></div>`;
 
-export const ChoixJeu = ({ choix, onChange }) => html`<div class="segments" role="radiogroup" aria-label="Jeu">
-  ${Object.values(JEUX).map((j) => html`<button key=${j.id} type="button" role="radio" aria-checked=${choix === j.id} onClick=${() => onChange(j.id)}>${j.nom}</button>`)}
+export const ChoixJeu = ({ choix, onChange }) => html`<div class="choix-jeu" role="radiogroup" aria-label="Jeu">
+  ${FAMILLES.map((f) => html`<div key=${f}><h3>${f}</h3><div>${Object.values(JEUX).filter((j) => j.famille === f).map((j) => html`<button key=${j.id} type="button" role="radio" aria-checked=${choix === j.id} onClick=${() => onChange(j.id)}>${j.nom}</button>`)}</div></div>`)}
 </div>`;
 
 /** Choisir la musique : recherche sur Deezer, lien, ou liste de titres collée. */
@@ -102,6 +104,24 @@ const CHAMPS = {
     <${Curseur} nom="Taille de la grille" v=${r.taille} min=${3} max=${5} dire=${(t) => `${t} × ${t}`} onChange=${m('taille')} />
     ${!local && html`<${Case} nom="Grille entière" v=${r.plein} onChange=${m('plein')} aide="Il faut tout cocher pour gagner, au lieu d’une seule ligne. Pour les longs trajets." />`}
     <${Perso} titre="Vos choses à voir" exemple="Une voiture avec un sapin" v=${r.perso} onChange=${changer} />`,
+  valise: (r, m, local, changer) => html`
+    <${Curseur} nom="Vies par personne" v=${r.vies} min=${1} max=${5} onChange=${m('vies')} />
+    <${Case} nom="Valise nerveuse" v=${r.nerveuse} onChange=${m('nerveuse')} aide="Elle explose entre 8 et 25 secondes, au lieu de 18 à 55." />
+    <${Perso} titre="Vos thèmes" exemple="Des phrases de notre prof" v=${r.perso} onChange=${changer} />`,
+  bac: (r, m, local, changer) => html`
+    <${Curseur} nom=${local ? 'Séries de 5 catégories' : 'Nombre de lettres'} v=${r.manches} min=${1} max=${8} onChange=${m('manches')} />
+    ${!local && html`<${Curseur} nom="Temps par lettre" v=${r.temps} min=${45} max=${180} pas=${15} dire=${duree} onChange=${m('temps')} /><${Curseur} nom="Catégories par lettre" v=${r.categories} min=${4} max=${8} onChange=${m('categories')} />`}
+    <${Perso} titre="Vos catégories" exemple="Une phrase de prof" v=${r.perso} onChange=${changer} />`,
+  code: (r, m) => html`
+    <p class="titre-champ">L’histoire</p>
+    <div class="puces">${[{ id: 'hasard', nom: 'Au hasard' }, ...SCENARIOS].map((s) => html`<button key=${s.id} type="button" aria-pressed=${r.histoire === s.id} onClick=${() => m('histoire')(s.id)}>${s.nom}</button>`)}</div>
+    <${Curseur} nom="Temps pour s’en sortir" v=${r.minutes} min=${5} max=${20} dire=${(x) => `${x} min`} onChange=${m('minutes')} />`,
+  imposteur: (r, m) => html`
+    <${Curseur} nom="Nombre de mini-jeux" v=${r.manches} min=${3} max=${15} onChange=${m('manches')} />
+    <${Curseur} nom="Points volés si tout le monde trouve" v=${r.vol} min=${0} max=${30} onChange=${m('vol')} />
+    <${Curseur} nom="Bonus de l’imposteur qui s’échappe" v=${r.bonus} min=${0} max=${20} onChange=${m('bonus')} />
+    <p class="note">12 et 5 sont équilibrés. Pour que chacun soit imposteur aussi souvent, choisissez un multiple du nombre de joueurs.</p>
+    <details><summary>Mini-jeux : ${r.jeux.length >= 3 ? `${r.jeux.length} choisis` : 'tous les 15'}</summary><${Puces} choix=${MINIS.map((x) => [x.id, x.nom])} actifs=${r.jeux} onChange=${m('jeux')} /><p class="note">Choisissez-en au moins 3, ou aucun pour jouer avec tous.</p></details>`,
   blind: (r, m, local, changer, plus) => html`
     <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />
     <${Curseur} nom="Nombre de morceaux" v=${r.titres} min=${3} max=${30} onChange=${m('titres')} />
@@ -135,6 +155,10 @@ const RESUMES = {
   billet: (r) => `${pluriel(r.manches, 'manche')} de ${duree(r.duree)}.`,
   dix: (r) => `${pluriel(r.manches, 'manche')}.`,
   bingo: (r) => `Grille de ${r.taille} × ${r.taille} : ${r.lieux.map((l) => VUES[l].nom.toLowerCase()).join(', ')}. ${{ non: 'Sans photos', libre: 'Photos si on veut', obligatoire: 'Photo obligatoire' }[r.photos]}.`,
+  valise: (r) => `${pluriel(r.vies, 'vie')} chacun${r.nerveuse ? ', valise nerveuse' : ''}.`,
+  bac: (r) => `${pluriel(r.manches, 'lettre')}, ${r.categories} catégories, ${duree(r.temps)}.`,
+  code: (r) => `${SCENARIOS.find((s) => s.id === r.histoire)?.nom ?? 'Histoire au hasard'}, ${r.minutes} minutes.`,
+  imposteur: (r) => `${r.manches} mini-jeux.`,
   blind: (r) => `${r.titres} morceaux. ${r.playlist ? `Playlist : ${r.playlist.titre}.` : 'L’hôte choisit la playlist.'}`,
 };
 export const Resume = ({ jeu, r }) => html`<p class="note">${RESUMES[jeu](r)}</p>`;

@@ -7,6 +7,9 @@ export const JETONS_DIX = 8;
 
 export const dix = {
   id: 'dix',
+  famille: 'Ambiance',
+  coop: true,
+  vainqueurs: () => null,
   nom: 'De 1 à 10',
   resume: 'Tous ensemble. Réponds à la question selon ton numéro secret, et le capitaine remet tout le monde dans l’ordre.',
   min: 4,

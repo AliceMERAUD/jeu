@@ -1,5 +1,5 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, Confirmer, Bandeau, Regles, Saisie, useEcranAllume } from '../ui.js';
+import { html, Confirmer, Bandeau, Regles, Saisie, useEcranAllume, useState } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { ChoixJeu, Reglages, Resume } from './reglages.js';
 import { PiegesSalon } from './pieges.js';
@@ -11,8 +11,13 @@ import { BilletSalon } from './billet.js';
 import { DixSalon } from './dix.js';
 import { BingoSalon } from './bingo.js';
 import { BlindSalon } from './blind.js';
+import { ValiseSalon } from './valise.js';
+import { BacSalon } from './bac.js';
+import { CodeSalon } from './code.js';
+import { ImposteurSalon } from './imposteur.js';
+import { AccesTrajet, PanneauTrajet } from './trajet.js';
 
-const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon };
+const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -25,6 +30,9 @@ async function inviter(code, avertir) {
 export function Salon({ l }) {
   useEcranAllume();
   const s = l.salon, hote = s.hote === s.moi, jeu = JEUX[s.choix];
+  const [paris, montrerParis] = useState(false);
+  const acces = (compact) => html`<${AccesTrajet} t=${l.trajet} moi=${s.moi} compact=${compact} peut=${hote} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => { l.parier('demarrer', { minutes }); montrerParis(true); }} />`;
+  const panneau = paris && l.trajet && html`<${PanneauTrajet} t=${l.trajet} moi=${s.moi} hote=${hote} decalage=${l.decalage} agir=${(type, a) => { l.parier(type, a); }} joueurs=${s.joueurs} fermer=${() => montrerParis(false)} />`;
   const coupure = l.statut !== 'ok' && html`<p class="coupure" role="status">Réseau perdu, reconnexion en cours. Ta place est gardée.</p>`;
 
   if (l.partie) {
@@ -35,6 +43,7 @@ export function Salon({ l }) {
       <${Ecran} v=${l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
         <button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
+      ${acces(true)}${panneau}
       <details class="menu">
         <summary>Salon ${s.code}</summary>
         <${Joueurs} l=${l} s=${s} hote=${hote} />
@@ -58,6 +67,7 @@ export function Salon({ l }) {
         <p>Code du salon <strong>${s.code}</strong></p>
         <button class="simple" onClick=${() => inviter(s.code, l.avertir)}>Inviter</button>
       </div>
+      ${acces(false)}${panneau}
       ${hote ? html`<${ChoixJeu} choix=${s.choix} onChange=${(id) => l.agir('choisir', { jeu: id })} />` : html`<h2>${jeu.nom}</h2>`}
       <p>${jeu.resume}</p>
       <${Regles} jeu=${jeu} />

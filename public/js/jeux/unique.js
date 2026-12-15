@@ -4,6 +4,9 @@ import { comparer, estTrouve, jetons, propre, tropProche } from './texte.js';
 
 export const unique = {
   id: 'unique',
+  famille: 'Mots',
+  coop: true,
+  vainqueurs: () => null,
   nom: 'Indice unique',
   resume: 'Tous ensemble. Chacun écrit un indice pour le devin, mais les indices identiques disparaissent.',
   min: 3,

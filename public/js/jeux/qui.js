@@ -1,9 +1,11 @@
 // Qui du bus… ? : chacun vote pour quelqu'un, et marque un point s'il a voté comme la majorité.
 import { QUESTIONS } from './contenus.js';
-import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire } from './commun.js';
+import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire, meilleurs } from './commun.js';
 
 export const qui = {
   id: 'qui',
+  famille: 'Ambiance',
+  vainqueurs: (etat) => meilleurs(etat.ordre, etat.local && !etat.reglages.secret ? etat.elections : etat.points),
   nom: 'Qui du bus… ?',
   resume: 'Une question, tout le monde vote pour quelqu’un du groupe. Et vos propres questions en plus.',
   min: 3,

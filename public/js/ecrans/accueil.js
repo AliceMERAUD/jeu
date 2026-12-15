@@ -1,6 +1,6 @@
-import { html, Regles, useState } from '../ui.js';
+import { html, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
-import { JEUX } from '../jeux/index.js';
+import { JEUX, FAMILLES } from '../jeux/index.js';
 
 /** Le car, avec la bande du fond bien éclairée. */
 const Car = () => html`<svg class="car" viewBox="0 0 360 112" aria-hidden="true">
@@ -69,12 +69,11 @@ export function Accueil({ l, codeLien, local, enCours }) {
 
     <section class="jeux">
       <h2>Les jeux</h2>
-      ${Object.values(JEUX).map((j) => html`<article key=${j.id}>
-        <h3>${j.nom}</h3>
-        <p>${j.resume}</p>
-        <p class="note">De ${j.min} à ${j.max} joueurs</p>
-        <${Regles} jeu=${j} />
-      </article>`)}
+      ${FAMILLES.map((f) => html`<div key=${f} class="famille"><h3>${f}</h3>${Object.values(JEUX).filter((j) => j.famille === f).map((j) => html`<details key=${j.id} class="fiche-jeu">
+        <summary><strong>${j.nom}</strong><span>${j.min} à ${j.max}</span></summary><p>${j.resume}</p><ol>${j.regles.map((r) => html`<li>${r}</li>`)}</ol></details>`)}</div>`)}
+      <div class="famille"><h3>Pendant tout le trajet</h3><details class="fiche-jeu"><summary><strong>Le pari du trajet</strong><span>2 à 16</span></summary>
+        <p>Lancez-le au départ, il tourne en fond pendant que vous jouez à autre chose. Chacun a 100 jetons pour parier sur l’heure d’arrivée, sur le gagnant du prochain jeu ou sur vos propres paris.</p>
+        <ol><li>Le premier à donner une réponse a la meilleure cote. Les suivants qui disent pareil gagnent de moins en moins.</li><li>On peut arriver en cours de route, mais miser tard rapporte moins.</li><li>Plus il y a de monde sur un pari, plus il rapporte : jusqu’au double.</li><li>Un pari que vous inventez ne rapporte qu’à partir de 3 parieurs. Sinon, les mises sont rendues.</li><li>À l’arrivée, celui qui a le plus de jetons gagne le trajet.</li></ol></details></div>
     </section>
   </main>`;
 }

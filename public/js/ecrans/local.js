@@ -13,15 +13,21 @@ import { BilletLocal } from './billet.js';
 import { DixLocal } from './dix.js';
 import { BingoLocal } from './bingo.js';
 import { BlindLocal } from './blind.js';
+import { ValiseLocal } from './valise.js';
+import { BacLocal } from './bac.js';
+import { CodeLocal } from './code.js';
+import { ImposteurLocal } from './imposteur.js';
+import { AccesTrajet, PanneauTrajet } from './trajet.js';
+import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal };
+const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 export function Local({ avertir, quitter }) {
   const etat = useRef(null);
-  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], ...memoire.lire(CLE, {}) };
-  const [, maj] = useState(0);
+  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, ...memoire.lire(CLE, {}) };
+  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [parieur, choisirParieur] = useState(null);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
   const jeu = JEUX[e.choix];
@@ -29,10 +35,23 @@ export function Local({ avertir, quitter }) {
   const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, pistes: e.pistes, nomsEquipes: EQUIPES });
 
   useEffect(() => {
-    const i = setInterval(() => { if (e.partie && e.partie.phase !== 'fin' && jeu.tic(e.partie, ctx())) sauver(); }, 250);
+    const i = setInterval(() => {
+      const avant = e.partie?.phase;
+      let neuf = e.partie && avant !== 'fin' && jeu.tic(e.partie, ctx());
+      if (neuf) suivreTrajet(avant);
+      if (e.trajet && ticTrajet(e.trajet, Date.now())) neuf = true;
+      if (neuf) sauver();
+    }, 250);
     return () => clearInterval(i);
   }, [e.choix]);
 
+  // Le pari du trajet vit à côté de la partie, même quand on change de jeu.
+  const ctxTrajet = () => ({ maintenant: Date.now(), local: true, hote: true, joueurs: e.joueurs.map(({ id, nom }) => ({ id, nom })) });
+  const suivreTrajet = (avant) => {
+    if (!e.trajet || !e.partie || avant === 'fin' || e.partie.phase !== 'fin') return;
+    const g = jeu.vainqueurs(e.partie);
+    if (g?.length) reglerProchain(e.trajet, g, jeu.nom, ctxTrajet()); else rouvrirProchain(e.trajet);
+  };
   const essayer = (f) => {
     try { f(); sauver(); return true; } catch (err) {
       if (!(err instanceof Refus)) throw err;
@@ -44,15 +63,19 @@ export function Local({ avertir, quitter }) {
     if (e.partie) e.vus = [...new Set([...e.vus, ...e.partie.vus])].slice(-1500);
     e.partie = null;
   };
-  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); });
+  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); if (e.trajet && !jeu.coop) fermerProchain(e.trajet); });
+  const moi = e.joueurs.some((j) => j.id === parieur) ? parieur : e.joueurs[0]?.id;
+  const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />`;
+  const panneau = paris && e.trajet && moi && html`<${PanneauTrajet} t=${e.trajet} moi=${moi} qui=${choisirParieur} local agir=${(type, a = {}) => essayer(() => agirTrajet(e.trajet, moi, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerParis(false)} />`;
 
   if (e.partie) {
     const Ecran = ECRANS[e.choix];
     return html`<${Partie}>
-      <${Ecran} vueDe=${(p) => jeu.vue(e.partie, p)} agir=${(p, type, a = {}) => essayer(() => jeu.agir(e.partie, p, { ...a, type }, ctx()))}
+      <${Ecran} vueDe=${(p) => jeu.vue(e.partie, p)} agir=${(p, type, a = {}) => essayer(() => { const avant = e.partie.phase; jeu.agir(e.partie, p, { ...a, type }, ctx()); suivreTrajet(avant); })}
         boutonsFin=${html`<button class="principal large" onClick=${lancer}>Rejouer</button>
           <button class="simple large" onClick=${() => { ranger(); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
-      ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); sauver(); }}>Arrêter la partie<//></div>`}
+      ${acces(true)}${panneau}
+      ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); sauver(); }}>Arrêter la partie<//></div>`}
     <//>`;
   }
 
@@ -79,6 +102,7 @@ export function Local({ avertir, quitter }) {
   return html`<main class="preparation">
     <${Bandeau} texte="Un téléphone" titre />
     <div class="corps">
+      ${acces(false)}${panneau}
       <${ChoixJeu} choix=${e.choix} onChange=${(id) => { e.choix = id; sauver(); }} />
       <p>${jeu.resume}</p>
       <${Regles} jeu=${jeu} />
@@ -91,7 +115,7 @@ export function Local({ avertir, quitter }) {
             <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); sauver(); }}>×</button>
           </li>`)}
         </ul>
-        ${jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : la boîte suivra cette liste.</p>`}
+        ${jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : le jeu suivra cette liste.</p>`}
         <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
         ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
       </section>

@@ -1,9 +1,11 @@
 // Bingo de la fenêtre : on coche ce qu'on voit dehors.
 import { VUES, SANS_PHOTO } from './contenus.js';
-import { refuser, entier, melanger, lignesValides, faire } from './commun.js';
+import { refuser, entier, melanger, lignesValides, faire, meilleurs } from './commun.js';
 
 export const bingo = {
   id: 'bingo',
+  famille: 'Ambiance',
+  vainqueurs: (etat) => (etat.local ? meilleurs(etat.ordre, points(etat)) : etat.gagnant ? [etat.gagnant] : []),
   nom: 'Bingo de la fenêtre',
   resume: 'Coche ce que tu vois dehors ou dans le bus, remplis des missions secrètes, et prouve-le en photo si vous voulez.',
   min: 2,

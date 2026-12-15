@@ -1,0 +1,137 @@
+// Petit bac du bus : une lettre, des catégories, et les réponses identiques valent moins.
+import { CATEGORIES_BAC } from './contenus.js';
+import { refuser, entier, melanger, lignesValides, nouveautes, faire, meilleurs } from './commun.js';
+import { cle, comparer, propre } from './texte.js';
+
+const LETTRES = 'ABCDEFGHIJLMNOPRSTUV';
+const SURSIS = 10_000;
+
+export const bac = {
+  id: 'bac',
+  famille: 'Mots',
+  nom: 'Petit bac du bus',
+  resume: 'Une lettre, des catégories idiotes, un chrono. Sois rapide, et surtout original.',
+  min: 2,
+  max: 12,
+  equipes: false,
+  ajouts: { bouton: 'Ajouter', label: 'Ta catégorie', exemple: 'Une phrase de prof', quoi: 'catégorie' },
+  regles: [
+    'Une lettre est tirée au sort. Trouve une réponse qui commence par cette lettre dans chaque catégorie. « Le », « la » ou « un » ne comptent pas.',
+    'Dès que tu as tout rempli, tu peux crier stop : les autres n’ont plus que 10 secondes.',
+    'Une réponse que tu es seul à avoir vaut 2 points. Si quelqu’un a la même, elle vaut 1 point chacun.',
+    'Une réponse douteuse ? Touche-la pour la contester. Si la moitié des autres contestent, elle vaut zéro.',
+    'Sur un seul téléphone : une lettre et une catégorie s’affichent, et le premier qui crie une bonne réponse marque le point.',
+  ],
+
+  reglages(r = {}) { return { manches: entier(r.manches, 1, 8, 3), temps: entier(r.temps, 45, 180, 90), categories: entier(r.categories, 4, 8, 6), perso: lignesValides(r.perso, 60) }; },
+
+  creer(joueurs, reglages, ctx) {
+    const s = this.reglages(reglages), perso = nouveautes(s.perso, ctx.vus, ctx.rand), base = nouveautes(CATEGORIES_BAC, ctx.vus, ctx.rand);
+    const etat = {
+      jeu: 'bac', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id), points: {}, historique: [], vus: [],
+      // Vos catégories passent en premier, réparties sur les manches.
+      deck: [...perso, ...base], lettres: melanger([...LETTRES], ctx.rand), manche: 0, total: ctx.local ? s.manches * 5 : s.manches, fin: null,
+    };
+    nouvelleManche(etat, ctx);
+    return etat;
+  },
+
+  agir(etat, pid, a, ctx) {
+    const joue = etat.ordre.includes(pid);
+    faire({
+      ecrire() {
+        if (etat.phase !== 'ecriture' || !joue || !Number.isInteger(a.i) || a.i < 0 || a.i >= etat.categories.length) return;
+        (etat.reponses[pid] ??= [])[a.i] = propre(a.texte, 40);
+      },
+      stop() {
+        if (etat.phase !== 'ecriture' || !joue || etat.stop) return;
+        if (!etat.categories.every((_, i) => bonneLettre(etat.reponses[pid]?.[i], etat.lettre))) refuser('Remplis d’abord toutes les cases avec la bonne lettre.');
+        etat.stop = pid;
+        etat.fin = Math.min(etat.fin, ctx.maintenant + SURSIS);
+      },
+      contester() {
+        if (etat.phase !== 'correction' || !joue || a.qui === pid) return;
+        const k = `${a.qui}/${a.i}`, l = (etat.contestes[k] ??= []);
+        if (!etat.reponses[a.qui]?.[a.i]) return;
+        if (l.includes(pid)) l.splice(l.indexOf(pid), 1); else l.push(pid);
+      },
+      donner() { // un seul téléphone : qui a crié en premier ?
+        if (etat.phase !== 'cri' || !etat.local) return;
+        if (etat.ordre.includes(a.qui)) etat.points[a.qui] = (etat.points[a.qui] ?? 0) + 1;
+        etat.historique.push({ lettre: etat.lettre, categorie: etat.categories[0], qui: etat.ordre.includes(a.qui) ? a.qui : null });
+        nouvelleManche(etat, ctx);
+      },
+      suivant() { if (etat.phase === 'correction' && a.manche === etat.manche) { compter(etat); nouvelleManche(etat, ctx); } },
+      forcer() {
+        if (!ctx.hote) refuser('Seul l’hôte peut faire ça.');
+        if (etat.phase === 'ecriture') corriger(etat); else if (etat.phase === 'correction') { compter(etat); nouvelleManche(etat, ctx); } else if (etat.phase === 'cri') nouvelleManche(etat, ctx);
+      },
+    }, a);
+  },
+
+  tic(etat, ctx) {
+    if (etat.phase !== 'ecriture' || ctx.maintenant < etat.fin) return false;
+    corriger(etat);
+    return true;
+  },
+
+  arriver(etat, j) { etat.joueurs.push({ id: j.id, nom: j.nom }); etat.ordre.push(j.id); },
+  partir(etat, pid) {
+    etat.ordre = etat.ordre.filter((p) => p !== pid);
+    for (const l of Object.values(etat.contestes ?? {})) if (l.includes(pid)) l.splice(l.indexOf(pid), 1);
+    if (etat.ordre.length < 2 && etat.phase !== 'fin') Object.assign(etat, { phase: 'fin', fin: null });
+  },
+  vainqueurs: (etat) => meilleurs(etat.ordre, etat.points),
+
+  vue(etat, pid) {
+    const { phase, fin, local, joueurs, ordre, points, manche, total, lettre, categories, historique } = etat;
+    const v = { jeu: 'bac', phase, fin, local, moi: pid, joueurs, ordre, points, manche, total, lettre, categories, historique };
+    if (phase === 'ecriture') Object.assign(v, { miennes: etat.reponses[pid] ?? [], stop: etat.stop, avancees: ordre.map((p) => ({ joueur: p, n: categories.filter((_, i) => etat.reponses[p]?.[i]).length })) });
+    if (phase === 'correction') v.copies = noter(etat);
+    return v;
+  },
+};
+
+const ARTICLES = /^(l'|d'|(le|la|les|un|une|des|du|de|mon|ma|mes)\s+)/i;
+/** La réponse commence-t-elle par la bonne lettre, sans compter l'article ? */
+export function bonneLettre(reponse, lettre) {
+  const t = propre(reponse, 40).replace(/’/g, "'");
+  return [t, t.replace(ARTICLES, '')].some((x) => cle(x).toUpperCase().startsWith(lettre));
+}
+
+function nouvelleManche(etat, ctx) {
+  Object.assign(etat, { fin: null, stop: null, reponses: {}, contestes: {} });
+  if (etat.manche >= etat.total) { etat.phase = 'fin'; return; }
+  etat.manche++;
+  const n = etat.local ? 1 : etat.reglages.categories;
+  if (etat.deck.length < n) etat.deck.push(...melanger(CATEGORIES_BAC, ctx.rand));
+  if (!etat.lettres.length) etat.lettres = melanger([...LETTRES], ctx.rand);
+  etat.categories = etat.deck.splice(0, n);
+  etat.lettre = etat.lettres.shift();
+  etat.vus.push(...etat.categories);
+  if (etat.local) etat.phase = 'cri';
+  else Object.assign(etat, { phase: 'ecriture', fin: ctx.maintenant + etat.reglages.temps * 1000 });
+}
+
+function corriger(etat) { Object.assign(etat, { phase: 'correction', fin: null }); }
+
+/** Points de chaque réponse : 2 si unique, 1 si partagée, 0 si vide, mauvaise lettre ou contestée. */
+function noter(etat) {
+  return etat.categories.map((_, i) => etat.ordre.map((p) => {
+    const texte = etat.reponses[p]?.[i] ?? '', contre = (etat.contestes[`${p}/${i}`] ?? []).length;
+    let points = 0, raison = '';
+    if (!texte) raison = 'vide';
+    else if (!bonneLettre(texte, etat.lettre)) raison = 'mauvaise lettre';
+    else if (contre && contre >= (etat.ordre.length - 1) / 2) raison = 'contestée';
+    else {
+      const pareil = etat.ordre.some((q) => q !== p && etat.reponses[q]?.[i] && ['exact', 'faute'].includes(comparer(texte.replace(ARTICLES, ''), etat.reponses[q][i].replace(ARTICLES, ''))));
+      points = pareil ? 1 : 2;
+      raison = pareil ? 'partagée' : '';
+    }
+    return { joueur: p, texte, points, raison, contre, contestePar: etat.contestes[`${p}/${i}`] ?? [] };
+  }));
+}
+function compter(etat) {
+  for (const copies of noter(etat)) for (const c of copies) etat.points[c.joueur] = (etat.points[c.joueur] ?? 0) + c.points;
+  etat.historique.push({ lettre: etat.lettre });
+}

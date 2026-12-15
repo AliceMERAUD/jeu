@@ -59,4 +59,10 @@ export function depouiller(votes) {
   return { ordre, max, elus: ordre.filter(([, n]) => n === max).map(([p]) => p) };
 }
 
-export const faire = (actions, a) => (Object.hasOwn(actions, a?.type) ? actions[a.type] : () => refuser('Action inconnue.'))();
+export const faire = (actions, a) => (Object.hasOwn(actions, a?.type) ? actions[a.type]() : refuser('Action inconnue.'));
+
+/** Les joueurs qui ont le plus de points (personne si tout le monde est à zéro). */
+export const meilleurs = (ordre, points) => {
+  const max = Math.max(0, ...ordre.map((p) => points[p] ?? 0));
+  return max ? ordre.filter((p) => points[p] === max) : [];
+};

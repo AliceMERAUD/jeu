@@ -1,11 +1,13 @@
 // Le passager sans billet : tout le monde connaît la destination, sauf un.
 import { DESTINATIONS } from './contenus.js';
-import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire } from './commun.js';
+import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire, meilleurs } from './commun.js';
 
 const CHANCE = 45_000;
 
 export const billet = {
   id: 'billet',
+  famille: 'Bluff',
+  vainqueurs: (etat) => meilleurs(etat.ordre, etat.points),
   nom: 'Le passager sans billet',
   resume: 'Tout le monde sait où va le bus, sauf un. Posez-vous des questions pour le démasquer.',
   min: 3,
