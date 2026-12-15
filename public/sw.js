@@ -1,11 +1,11 @@
 // Garde le site en mémoire : le mode « un seul téléphone » marche sans réseau.
-const CACHE = 'fond-du-bus-2';
+const CACHE = 'fond-du-bus-3';
 const FICHIERS = [
   '/', '/style.css', '/manifest.webmanifest', '/icons/icone.svg', '/icons/icone-192.png',
   '/vendor/preact-htm.js', '/js/app.js', '/js/ui.js', '/js/liaison.js',
-  '/js/jeux/index.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/unique.js', '/js/jeux/bus.js',
+  '/js/jeux/index.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/unique.js', '/js/jeux/bus.js', '/js/jeux/boite.js',
   '/js/ecrans/accueil.js', '/js/ecrans/reglages.js', '/js/ecrans/local.js', '/js/ecrans/salon.js',
-  '/js/ecrans/pieges.js', '/js/ecrans/pieges-local.js', '/js/ecrans/unique.js', '/js/ecrans/unique-local.js', '/js/ecrans/bus.js', '/js/ecrans/bus-local.js',
+  '/js/ecrans/pieges.js', '/js/ecrans/pieges-local.js', '/js/ecrans/unique.js', '/js/ecrans/unique-local.js', '/js/ecrans/bus.js', '/js/ecrans/bus-local.js', '/js/ecrans/boite.js', '/js/ecrans/boite-local.js',
   '/fonts/figtree-latin-wght-normal.woff2',
 ];
 

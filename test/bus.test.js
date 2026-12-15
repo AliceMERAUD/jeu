@@ -23,8 +23,10 @@ test('toujours une seule case possible, et aucun indice inutile', () => {
     assert.deepEqual(ok(choix), [solution]);
     choix.forEach((x) => assert.ok(ok(choix.filter((y) => y !== x)).length >= 3));
     assert.ok(carte.terrains.every(Boolean)); assert.equal(carte.batiments.length, 6);
+    carte.route.forEach((c, i) => i && assert.equal(ecart(c, carte.route[i - 1]), 1));
+    assert.equal(carte.route.at(-1) % 9, 8); assert.equal(carte.route[0] % 9, 0);
   }
-  assert.equal(tousLesIndices(false).length, 23); assert.equal(tousLesIndices(true).length, 46);
+  assert.equal(tousLesIndices(false).length, 32); assert.equal(tousLesIndices(true).length, 60);
 });
 
 test('demander : oui = rond et tour suivant ; non = croix, et le demandeur pose aussi une croix', () => {
@@ -77,11 +79,53 @@ test('départ, chrono, départ d’un joueur', () => {
   bus.partir(p.etat, 'c', p.ctx); assert.equal(p.etat.phase, 'fin');
 });
 
-test('un téléphone : bilan public entre deux tours', () => {
-  const p = partie(3, {}, { local: true });
-  p.agir('a', 'demander', { case: p.trouver((x) => p.oui('b', x)), a: 'b' });
-  assert.equal(p.etat.phase, 'bilan'); assert.equal(p.etat.actif, 'a');
-  p.agir('a', 'suivant'); assert.equal(p.etat.actif, 'b');
+test('un téléphone : chacun découvre son indice, puis le plateau reste public', () => {
+  const p = partie(3, { depart: 1 }, { local: true });
+  for (const x of 'abc') {
+    p.agir(x, 'lu'); // trop tôt : la croix n'est pas posée
+    assert.equal(p.etat.lus.includes(x), false);
+    p.agir(x, 'croix', { case: p.trouver((c) => !p.oui(x, c)) });
+    p.agir(x, 'lu');
+  }
+  assert.equal(p.etat.phase, 'tour');
+  // se tromper devant tout le monde devient une information, sans bloquer la partie
+  const c = p.trouver((i) => !p.oui('a', i));
+  p.agir('a', 'proposer', { case: c });
+  assert.ok(p.etat.marques.some((m) => m.case === c && m.joueur === 'a' && !m.oui)); assert.equal(p.etat.actif, 'b');
+  p.agir('b', 'demander', { case: p.trouver((i) => !p.oui('c', i)), a: 'c' });
+  const d = p.trouver((i) => p.oui('b', i));
+  p.agir('b', 'croix', { case: d });
+  assert.equal(p.etat.phase, 'penalite'); assert.ok(p.etat.marques.some((m) => m.case === d && m.joueur === 'b' && m.oui));
+  p.agir('b', 'croix', { case: p.trouver((i) => !p.oui('b', i)) }); assert.equal(p.etat.actif, 'c');
+  const sans = partie(3, { depart: 0 }, { local: true });
+  assert.equal(sans.etat.phase, 'depart'); for (const x of 'abc') sans.agir(x, 'lu'); assert.equal(sans.etat.phase, 'tour');
+});
+
+test('les indices sont bien tirés au hasard', () => {
+  for (const difficile of [false, true]) {
+    const parties = 700, vus = {}, places = {};
+    for (let k = 0; k < parties; k++) {
+      creerEnigme(4, difficile).choix.forEach((x, i) => { vus[x.id] = (vus[x.id] ?? 0) + 1; (places[x.id] ??= [0, 0, 0, 0])[i]++; });
+    }
+    const ids = tousLesIndices(difficile).map((x) => x.id);
+    const jamais = ids.filter((id) => !vus[id]);
+    assert.ok(jamais.length <= ids.length * 0.1, 'jamais tirés : ' + jamais);
+    assert.ok(Math.max(...Object.values(vus)) < parties * 0.35, 'un indice revient trop souvent');
+    // aucun joueur n'est favorisé : sur l'ensemble, chaque indice tombe autant chez chacun
+    for (const [id, t] of Object.entries(places)) {
+      const n = t.reduce((a, b) => a + b);
+      const khi2 = t.reduce((s, o) => s + (o - n / 4) ** 2 / (n / 4), 0);
+      if (n > 40) assert.ok(khi2 < 27, `${id} mal réparti : ${t}`);
+    }
+  }
+});
+
+test('les indices de la partie d’avant ne reviennent pas tout de suite', () => {
+  for (let k = 0; k < 30; k++) {
+    const p = partie(4), q = partie(4, {}, { vus: p.etat.vus });
+    const id = (x) => x.split('|')[2];
+    assert.deepEqual(q.etat.vus.map(id).filter((i) => p.etat.vus.map(id).includes(i)), []);
+  }
 });
 
 test('salon : un joueur déconnecté longtemps voit son tour sauté, un retardataire regarde', () => {

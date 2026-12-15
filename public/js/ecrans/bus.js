@@ -3,7 +3,7 @@ import { html, Bandeau, nomDe, useEffect, useHaut, useRef, useState } from '../u
 import { memoire } from '../liaison.js';
 import { BATIMENTS, COULEURS, HAUTEUR, LARGEUR, NB, TERRAINS, ZONES, nomCase, tousLesIndices } from '../jeux/bus.js';
 
-const TITRES = { depart: 'Départ', tour: 'Où est le bus ?', penalite: 'Pose une croix', bilan: 'Tout le monde regarde', fin: 'Trouvé !' };
+const TITRES = { depart: 'Départ', tour: 'Où est le bus ?', penalite: 'Pose une croix', fin: 'Trouvé !' };
 const JOUEURS = ['#6D28D9', '#EA580C', '#DB2777', '#0B57D0', '#111111'];
 const FONDS = { ville: '#C9CCD6', champs: '#F6DC7A', foret: '#5FA85B', montagne: '#B99B84', mer: '#8CCBEE' };
 const TEINTES = { blanc: '#FFFFFF', jaune: '#FFD000', rouge: '#E0281B' };
@@ -60,11 +60,15 @@ function Marques({ v, marques, serre }) {
 export const decrire = (v, i) => [
   TERRAINS[v.carte.terrains[i]].nom,
   v.carte.zones[i] && ZONES[v.carte.zones[i]].nom,
+  v.carte.route.includes(i) && 'autoroute',
   ...v.carte.batiments.filter((b) => b.case === i).map((b) => `${BATIMENTS[b.type].nom} ${COULEURS[b.couleur][1]}`),
 ].filter(Boolean).join(', ');
 
 export function Carte({ v, choix, choisir, montrer, recent }) {
-  const { terrains, zones, batiments } = v.carte;
+  const { terrains, zones, batiments, route } = v.carte;
+  const trace = route.map((i) => centre(i).map((n) => n.toFixed(2)).join());
+  trace.unshift(`-1,${centre(route[0])[1]}`);
+  trace.push(`${(L * (LARGEUR + 0.5)).toFixed(1)},${centre(route.at(-1))[1]}`);
   const toucher = (e) => {
     const c = e.target.closest('[data-case]')?.dataset.case;
     if (c !== undefined) choisir?.(Number(c));
@@ -79,8 +83,10 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
   const parCase = Map.groupBy ? Map.groupBy(v.marques, (m) => m.case) : v.marques.reduce((m, x) => m.set(x.case, [...(m.get(x.case) ?? []), x]), new Map());
   const halo = (i, classe) => { const [x, y] = centre(i); return html`<polygon class=${classe} points=${hexagone(R)} transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`} />`; };
 
-  return html`<svg class="carte" viewBox=${`-1 -1 ${(L * (LARGEUR + 0.5) + 2).toFixed(1)} ${R * (1.5 * HAUTEUR + 0.5) + 2}`} role="application" tabindex=${choisir ? 0 : -1}
+  return html`<svg class="carte" viewBox=${`-8 -8 ${(L * (LARGEUR + 0.5) + 9).toFixed(1)} ${R * (1.5 * HAUTEUR + 0.5) + 9}`} role="application" tabindex=${choisir ? 0 : -1}
     aria-label=${`Carte. ${choix !== null && choix !== undefined ? `Case ${nomCase(choix)}, ${decrire(v, choix)}` : 'Flèches pour choisir une case'}`} onClick=${toucher} onKeyDown=${clavier}>
+    <g class="reperes">${[...'ABCDEFGHI'].map((c, i) => html`<text x=${centre(i)[0].toFixed(1)} y="-2.500">${c}</text>`)}
+      ${Array.from({ length: HAUTEUR }, (_, l) => html`<text x="-4" y=${(centre(l * LARGEUR)[1] + 2).toFixed(1)}>${l + 1}</text>`)}</g>
     ${Array.from({ length: NB }, (_, i) => {
       const [x, y] = centre(i), z = zones[i], b = batiments.find((k) => k.case === i), m = parCase.get(i);
       return html`<g key=${i} data-case=${i} transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
@@ -90,6 +96,13 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
           const [a, c] = [coin(k, R - 1.2), coin(k + 1, R - 1.2)];
           return html`<line x1=${a[0].toFixed(2)} y1=${a[1].toFixed(2)} x2=${c[0].toFixed(2)} y2=${c[1].toFixed(2)} stroke-width="1.900" ...${TRAITS[z]} />`;
         })}
+      </g>`;
+    })}
+    <g class="route" fill="none" stroke-linejoin="round"><polyline points=${trace.join(' ')} stroke="#fff" stroke-width="6.200" /><polyline points=${trace.join(' ')} stroke="#3D4A44" stroke-width="4.800" /><polyline points=${trace.join(' ')} stroke="#FFD000" stroke-width=".7" stroke-dasharray="3 2.200" /></g>
+    ${Array.from({ length: NB }, (_, i) => {
+      const [x, y] = centre(i), b = batiments.find((k) => k.case === i), m = parCase.get(i);
+      if (!b && !m && !montrer) return null;
+      return html`<g key=${'h' + i} pointer-events="none" transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
         ${montrer && !montrer.includes(i) && html`<polygon points=${PLEIN} fill="#10261A" fill-opacity=".55" />`}
         ${b && html`<g transform=${m ? 'translate(0 -2.5) scale(.8)' : 'scale(1.15)'}><${Batiment} ...${b} /></g>`}
         ${m && html`<${Marques} v=${v} marques=${m} serre=${!!b} />`}
@@ -104,13 +117,14 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
 }
 
 // ————— Textes —————
-const etiquette = (v, p) => html`<span class="qui"><${Jeton} v=${v} id=${p} />${p === v.moi ? 'toi' : nomDe(v, p)}</span>`;
+const etiquette = (v, p) => html`<span class="qui"><${Jeton} v=${v} id=${p} />${p === v.moi && !v.local ? 'toi' : nomDe(v, p)}</span>`;
 
 export function Evenement({ v, e }) {
   const c = html`<b>${nomCase(e.case ?? 0)}</b>`;
   const par = nomDe(v, e.par);
   if (e.type === 'question') return html`<p>${par} demande à ${nomDe(v, e.a)} pour ${c} : <strong class=${e.oui ? 'oui' : 'non'}>${e.oui ? 'oui, possible' : 'non, impossible'}</strong>.</p>`;
   if (e.type === 'croix') return html`<p>${par} pose une croix en ${c}.</p>`;
+  if (e.type === 'erreur') return html`<p>Erreur de ${par} : son indice dit <strong class=${e.oui ? 'oui' : 'non'}>${e.oui ? 'oui' : 'non'}</strong> en ${c}.${e.oui ? ' La croix reste à poser ailleurs.' : ''}</p>`;
   if (e.type === 'passe') return html`<p>Le tour de ${par} est passé.</p>`;
   const refus = e.reponses.find((r) => !r.oui);
   const oui = e.reponses.filter((r) => r.oui).map((r) => nomDe(v, r.joueur));
@@ -123,6 +137,7 @@ export const Journal = ({ v, n = 4 }) => html`<div class="journal" aria-live="po
 const Legende = () => html`<details class="legende"><summary>Légende de la carte</summary><ul>
   ${Object.entries(TERRAINS).map(([t, { nom }]) => html`<li><svg viewBox="-10 -10 20 20"><polygon points=${PLEIN} fill=${FONDS[t]} /><path d=${MOTIFS[t]} fill="none" stroke="#10261A" stroke-opacity=".45" stroke-width="1" /></svg>${nom}</li>`)}
   ${Object.entries(ZONES).map(([z, { nom }]) => html`<li><svg viewBox="-10 -10 20 20"><polygon points=${BORD} fill="#fff" stroke-width="2" ...${TRAITS[z]} /></svg>zone de ${nom}</li>`)}
+  <li><svg viewBox="-10 -10 20 20"><path d="M-10 3L10-3" stroke="#3D4A44" stroke-width="6" /><path d="M-10 3L10-3" stroke="#FFD000" stroke-dasharray="3 2" /></svg>autoroute</li>
   ${Object.entries(BATIMENTS).map(([b, { nom }]) => html`<li><svg viewBox="-7 -7 14 12"><${Batiment} type=${b} couleur="blanc" /></svg>${nom} (blanche, jaune ou rouge)</li>`)}
 </ul></details>`;
 
@@ -156,6 +171,8 @@ export function Plateau({ v, agir, children }) {
   const ici = choix === null ? [] : v.marques.filter((m) => m.case === choix);
   const barree = ici.some((m) => !m.oui);
   const possible = choix !== null && !!v.indice?.cases.includes(choix); // d'après mon indice
+  const prive = !!v.indice; // faux sur le plateau partagé : on n'y révèle rien
+  const moi = nomDe(v, v.moi);
   const dernier = v.journal.findLast?.((e) => e.case !== undefined) ?? v.journal.at(-1);
   const faire = (type, a = {}) => { if (agir(type, { case: choix, ...a }) !== false) choisir(null); };
   const etape = `${v.phase}${v.actif}${v.manche}`;
@@ -167,12 +184,12 @@ export function Plateau({ v, agir, children }) {
     if (c && c.bottom > p.top - 8) scrollBy({ top: c.bottom - p.top + 8, behavior: 'smooth' });
   }, [choix]);
 
-  const consigne = croix ? (v.phase === 'depart' ? `Pour commencer, pose ${v.reste[v.moi] > 1 ? `${v.reste[v.moi]} croix` : 'une croix'} là où ton indice dit non.` : 'C’était non. Pose toi aussi une croix, là où ton indice dit non.')
-    : questions ? 'À toi ! Touche une case de la carte.'
+  const consigne = croix ? (v.phase === 'depart' ? `Pour commencer, pose ${v.reste[v.moi] > 1 ? `${v.reste[v.moi]} croix` : 'une croix'} là où ton indice dit non.` : prive ? 'C’était non. Pose toi aussi une croix, là où ton indice dit non.' : `C’était non. ${moi}, pose aussi une croix, là où ton indice dit non.`)
+    : questions ? (prive ? 'À toi ! Touche une case de la carte.' : `${moi}, à toi ! Touche une case de la carte.`)
       : v.phase === 'depart' ? 'Les autres posent leur première croix.' : `${nomDe(v, v.actif)} ${v.phase === 'penalite' ? 'doit poser une croix' : 'réfléchit'}.`;
 
   return html`
-    ${v.indice && html`<div class="mon-indice"><p>${v.indice.texte}.</p>
+    ${prive && html`<div class="mon-indice"><p>${v.indice.texte}.</p>
       <button class="simple" aria-pressed=${montrer} onClick=${() => voir(!montrer)}>${montrer ? 'Carte normale' : 'Voir sur la carte'}</button></div>`}
     <${Carte} v=${v} choix=${choix} choisir=${choisir} montrer=${montrer && v.indice ? v.indice.cases : null} recent=${dernier?.case} />
     <div class="joueurs-bus">${v.ordre.map((p) => html`<span key=${p} class=${'qui' + (p === v.actif && v.phase !== 'depart' ? ' actif' : '') + (v.partis.includes(p) ? ' parti' : '')}><${Jeton} v=${v} id=${p} />${nomDe(v, p)}</span>`)}</div>
@@ -186,12 +203,12 @@ export function Plateau({ v, agir, children }) {
         ${!barree && questions && html`
           <p class="sous-titre">Le bus peut être ici ? Demander à</p>
           <div class="demandes">${v.ordre.filter((p) => p !== v.moi).map((p) => html`<button key=${p} class="simple" disabled=${ici.some((m) => m.joueur === p)} onClick=${() => faire('demander', { a: p })}><${Jeton} v=${v} id=${p} />${nomDe(v, p)}</button>`)}</div>
-          ${possible ? html`<button class="principal large" onClick=${() => faire('proposer')}>Proposer : le bus est ici</button>`
+          ${possible || !prive ? html`<button class="principal large" onClick=${() => faire('proposer')}>Proposer : le bus est ici</button>`
             : html`<p class="note">Ton indice dit non ici, tu ne peux donc pas proposer cette case.</p>`}`}`}
     </div>
-    <${Journal} v=${v} />
     ${children}
-    ${v.indice && html`<${Carnet} v=${v} />`}
+    ${!(v.local && v.phase === 'depart') && html`<${Journal} v=${v} />`}
+    ${prive && !v.local && html`<${Carnet} v=${v} />`}
     <${Legende} />`;
 }
 

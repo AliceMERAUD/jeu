@@ -95,7 +95,7 @@ function ChoixPieges({ v, jeu }) {
     </footer>`;
 }
 
-function Fil({ children, vide }) {
+export function Fil({ children, vide }) {
   const ref = useRef();
   const n = children?.length ?? 0;
   useEffect(() => { ref.current.scrollTop = ref.current.scrollHeight; }, [n]);

@@ -38,7 +38,10 @@ export function Reglages({ jeu, r, onChange, local }) {
       <${Curseur} nom="Croix posées par chacun au départ" v=${r.depart} min=${0} max=${2} onChange=${mettre('depart')} />
       ${!local && html`<${Curseur} nom="Temps par tour" v=${r.tempsTour} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsTour')} />`}
       <${Case} nom="Mode difficile" v=${r.difficile} onChange=${mettre('difficile')}
-        aide="Ajoute les indices à l’envers, comme « Il n’est ni en ville ni en forêt ». 46 indices possibles au lieu de 23." />
+        aide="Ajoute les indices à l’envers, comme « Il n’est ni en ville ni en forêt ». 60 indices possibles au lieu de 32." />
+    ` : jeu === 'boite' ? html`
+      <${Curseur} nom="Jokers en plus pour le chauffeur" v=${r.jokers} min=${0} max=${2} onChange=${mettre('jokers')} />
+      <${Curseur} nom="Temps d’enquête" v=${r.tempsEnquete} min=${0} max=${900} pas=${60} dire=${sansChrono} onChange=${mettre('tempsEnquete')} />
     ` : html`
       <${Curseur} nom="Nombre de cartes" v=${r.cartes} min=${5} max=${13} onChange=${mettre('cartes')} />
       ${!local && html`
@@ -61,4 +64,5 @@ export function Reglages({ jeu, r, onChange, local }) {
 export const Resume = ({ jeu, r }) => html`<p class="note">${jeu === 'pieges'
   ? `${pluriel(r.manches, 'manche')} par équipe, ${r.nbPieges} pièges, ${duree(r.tempsPieges)} pour piéger, ${duree(r.tempsDevine)} pour deviner.`
   : jeu === 'bus' ? `${r.difficile ? 'Mode difficile' : 'Mode normal'}, ${r.tempsTour ? duree(r.tempsTour) + ' par tour' : 'sans chrono'}.`
+    : jeu === 'boite' ? `Enquête ${r.tempsEnquete ? `de ${duree(r.tempsEnquete)}` : 'sans chrono'}${r.jokers ? `, ${pluriel(r.jokers, 'joker')} en plus` : ''}.`
     : `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`}</p>`;

@@ -2,5 +2,6 @@
 import { pieges } from './pieges.js';
 import { unique } from './unique.js';
 import { bus } from './bus.js';
+import { boite } from './boite.js';
 
-export const JEUX = { pieges, unique, bus };
+export const JEUX = { pieges, unique, bus, boite };

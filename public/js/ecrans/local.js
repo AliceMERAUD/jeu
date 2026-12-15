@@ -7,9 +7,10 @@ import { ChoixJeu, Reglages } from './reglages.js';
 import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
 import { BusLocal } from './bus-local.js';
+import { BoiteLocal } from './boite-local.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal };
+const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 export function Local({ avertir, quitter }) {
@@ -17,6 +18,7 @@ export function Local({ avertir, quitter }) {
   etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], ...memoire.lire(CLE, {}) };
   const [, maj] = useState(0);
   const e = etat.current;
+  if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
   const jeu = JEUX[e.choix];
   const sauver = () => { memoire.ecrire(CLE, e); maj((n) => n + 1); };
   const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, nomsEquipes: EQUIPES });
@@ -37,7 +39,7 @@ export function Local({ avertir, quitter }) {
     if (e.partie) e.vus = [...new Set([...e.vus, ...e.partie.vus])].slice(-1500);
     e.partie = null;
   };
-  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(melanger(e.joueurs), e.reglages[e.choix], ctx()); });
+  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); });
 
   if (e.partie) {
     const Ecran = ECRANS[e.choix];
@@ -73,6 +75,7 @@ export function Local({ avertir, quitter }) {
             <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); sauver(); }}>×</button>
           </li>`)}
         </ul>
+        ${jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : la boîte suivra cette liste.</p>`}
         <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
         ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
       </section>

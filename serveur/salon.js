@@ -102,7 +102,7 @@ export class Salon {
     const presents = this.joueurs.filter((j) => j.connecte);
     if (presents.length < this.jeu.min) refuser(`Il faut au moins ${this.jeu.min} joueurs connectés.`);
     if (presents.length > this.jeu.max) refuser(`${this.jeu.max} joueurs au maximum pour ce jeu.`);
-    this.partie = this.jeu.creer(melanger(presents), this.reglages[this.choix], this.ctx());
+    this.partie = this.jeu.creer(this.jeu.ordreFixe ? presents : melanger(presents), this.reglages[this.choix], this.ctx());
     for (const j of this.joueurs) if (!j.connecte) this.jeu.arriver(this.partie, j); // ils reprendront en route
   }
 

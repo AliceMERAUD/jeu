@@ -5,8 +5,9 @@ import { ChoixJeu, Reglages, Resume } from './reglages.js';
 import { PiegesSalon } from './pieges.js';
 import { UniqueSalon } from './unique.js';
 import { BusSalon } from './bus.js';
+import { BoiteSalon } from './boite.js';
 
-const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon };
+const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;

@@ -68,7 +68,22 @@ export function creerCarte(rand = Math.random) {
       batiments.push({ case: place, type, couleur });
     }
   }
-  return { terrains, zones, batiments };
+  return { terrains, zones, batiments, route: tracerRoute(rand) };
+}
+
+/** L'autoroute traverse la carte de gauche à droite. */
+function tracerRoute(rand) {
+  let i = LARGEUR * (2 + Math.floor(rand() * (HAUTEUR - 4)));
+  const route = [i];
+  while (i % LARGEUR < LARGEUR - 1) {
+    const colonne = i % LARGEUR;
+    // On avance toujours vers la droite, et on ne longe jamais un bout déjà tracé.
+    const suite = VOISINES[i].filter((v) => !route.includes(v) && v % LARGEUR >= colonne && VOISINES[v].filter((w) => route.includes(w)).length === 1);
+    if (!suite.length) { route.splice(0, route.length, i = LARGEUR * 5); continue; }
+    i = suite[Math.floor(rand() * suite.length)];
+    route.push(i);
+  }
+  return route;
 }
 
 /** Tous les indices possibles. Les joueurs connaissent cette liste : c'est ce qui permet de déduire. */
@@ -76,7 +91,7 @@ export function tousLesIndices(difficile) {
   const t = Object.keys(TERRAINS), liste = [];
   const ajouter = (id, oui, non, test) => {
     liste.push({ id, texte: oui, test });
-    if (difficile) liste.push({ id: '!' + id, texte: non, test: (c, i) => !test(c, i) });
+    if (difficile && non) liste.push({ id: '!' + id, texte: non, test: (c, i) => !test(c, i) });
   };
   t.forEach((a, x) => t.slice(x + 1).forEach((b) => ajouter(`${a}+${b}`,
     `Il est ${TERRAINS[a].dans} ou ${TERRAINS[b].dans}`, `Il n’est ni ${TERRAINS[a].dans} ni ${TERRAINS[b].dans}`,
@@ -88,22 +103,38 @@ export function tousLesIndices(difficile) {
   Object.keys(ZONES).forEach((z) => pres(`2${z}`, 2, ZONES[z].de, (c, k) => c.zones[k] === z));
   Object.keys(BATIMENTS).forEach((b) => pres(`2${b}`, 2, BATIMENTS[b].de, (c, k) => c.batiments.some((x) => x.case === k && x.type === b)));
   Object.keys(COULEURS).forEach((col) => pres(`3${col}`, 3, `d’un bâtiment ${col}`, (c, k) => c.batiments.some((x) => x.case === k && x.couleur === col)));
+  pres('1batiment', 1, 'd’un bâtiment, peu importe lequel', (c, k) => c.batiments.some((x) => x.case === k));
+  pres('1route', 1, 'de l’autoroute', (c, k) => c.route.includes(k));
+  pres('2route', 2, 'de l’autoroute', (c, k) => c.route.includes(k));
+  ajouter('bord', 'Il est à 1 case maximum du bord de la carte', 'Il est à plus de 1 case du bord de la carte', (c, i) => {
+    const l = Math.floor(i / LARGEUR), k = i % LARGEUR;
+    return l <= 1 || l >= HAUTEUR - 2 || k <= 1 || k >= LARGEUR - 2;
+  });
+  ajouter('melange', 'En comptant sa case et celles qui la touchent, il y a au moins 3 terrains différents', 'En comptant sa case et celles qui la touchent, il y a 1 ou 2 terrains différents',
+    (c, i) => new Set([i, ...VOISINES[i]].map((k) => c.terrains[k])).size >= 3);
+  // Pas de version à l'envers : « pas en haut » voudrait dire « en bas ».
+  ajouter('haut', 'Il est en haut de la carte, lignes 1 à 6', null, (c, i) => i < NB / 2);
+  ajouter('bas', 'Il est en bas de la carte, lignes 7 à 12', null, (c, i) => i >= NB / 2);
+  ajouter('gauche', 'Il est à gauche de la carte, colonnes A à D', null, (c, i) => i % LARGEUR <= 3);
+  ajouter('droite', 'Il est à droite de la carte, colonnes F à I', null, (c, i) => i % LARGEUR >= 5);
   return liste;
 }
 
 const croiser = (listes) => listes.reduce((a, b) => a.filter((i) => b.includes(i)));
 
 /** Une carte + n indices : ensemble ils ne laissent qu'une case, et aucun n'est inutile. */
-export function creerEnigme(n, difficile, rand = Math.random) {
+export function creerEnigme(n, difficile, rand = Math.random, recents = []) {
   for (let essai = 0; essai < 500; essai++) {
     const carte = creerCarte(rand);
     const indices = tousLesIndices(difficile)
       .map(({ id, texte, test }) => ({ id, texte, cases: TOUTES.filter((i) => test(carte, i)) }))
-      .filter((x) => x.cases.length >= 12 && x.cases.length <= 80);
+      .filter((x) => x.cases.length >= 12 && x.cases.length <= 80 && !recents.includes(x.id));
     for (let k = 0; k < 400; k++) {
       const choix = melanger(indices, rand).slice(0, n);
       const reste = croiser(choix.map((x) => x.cases));
       if (reste.length !== 1) continue;
+      // Les indices très larges passent plus souvent le test : on en écarte une partie pour que tout sorte à peu près autant.
+      if (choix.some((x) => x.cases.length > 60) && rand() < 0.6) continue;
       if (choix.every((x) => croiser(choix.filter((y) => y !== x).map((y) => y.cases)).length >= 3)) return { carte, choix, solution: reste[0] };
     }
   }
@@ -141,15 +172,18 @@ export const bus = {
     if (joueurs.length > 5) refuser('5 joueurs au maximum pour ce jeu.');
     const s = this.reglages(reglages);
     if (ctx.local) s.tempsTour = 0;
-    const { carte, choix, solution } = creerEnigme(joueurs.length, s.difficile, ctx.rand);
-    const ordre = joueurs.map((j) => j.id);
+    // Les indices des deux dernières parties du groupe ne reviennent pas tout de suite.
+    const recents = (ctx.vus ?? []).filter((x) => x.startsWith('bus|')).slice(-2 * joueurs.length).map((x) => x.split('|')[2]);
+    const { carte, choix, solution } = creerEnigme(joueurs.length, s.difficile, ctx.rand, recents);
+    const ordre = joueurs.map((j) => j.id), cle = String(Math.floor(Math.random() * 1e9));
     const etat = {
-      jeu: 'bus', cle: String(Math.floor(Math.random() * 1e9)), reglages: s, local: !!ctx.local,
+      jeu: 'bus', cle, reglages: s, local: !!ctx.local,
       joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre, partis: [],
       carte, solution, indices: Object.fromEntries(ordre.map((p, i) => [p, choix[i]])),
-      marques: [], journal: [], manche: 1, actif: ordre[0], vus: [],
+      marques: [], journal: [], manche: 1, actif: ordre[0], vus: choix.map((x) => `bus|${cle}|${x.id}`),
+      lus: [], // un seul téléphone : ceux qui ont déjà découvert leur indice
       reste: Object.fromEntries(ordre.map((p) => [p, s.depart])),
-      phase: s.depart ? 'depart' : 'tour', fin: null, gagnant: null,
+      phase: s.depart || ctx.local ? 'depart' : 'tour', fin: null, gagnant: null,
     };
     chrono(etat, ctx);
     return etat;
@@ -171,7 +205,13 @@ export const bus = {
           if (!etat.reste[pid]) refuser('Tu as déjà posé ta croix.');
         } else monTour('penalite');
         const c = laCase();
-        if (accepte(etat, pid, c)) refuser('Ton indice accepte cette case. Pose ta croix là où il dit non.');
+        if (accepte(etat, pid, c)) {
+          if (!etat.local || etat.phase === 'depart') refuser('Ton indice accepte cette case. Pose ta croix là où il dit non.');
+          // Plateau au milieu : tout le monde a vu l'erreur, elle devient une information publique.
+          if (etat.marques.some((m) => m.case === c && m.joueur === pid)) refuser('Il y a déjà ton rond ici. Choisis une autre case.');
+          marquer(etat, pid, c, true);
+          return noter(etat, { type: 'erreur', par: pid, case: c, oui: true });
+        }
         poserCroix(etat, pid, c, ctx);
       },
       demander() {
@@ -182,12 +222,17 @@ export const bus = {
         const oui = accepte(etat, a.a, c);
         marquer(etat, a.a, c, oui);
         noter(etat, { type: 'question', par: pid, a: a.a, case: c, oui });
-        if (oui) finDuTour(etat, ctx); else penalite(etat, ctx);
+        if (oui) passer(etat, ctx); else penalite(etat, ctx);
       },
       proposer() {
         monTour('tour');
         const c = laCase();
-        if (!accepte(etat, pid, c)) refuser('Ton propre indice dit non ici. Choisis une autre case.');
+        if (!accepte(etat, pid, c)) {
+          if (!etat.local) refuser('Ton propre indice dit non ici. Choisis une autre case.');
+          marquer(etat, pid, c, false);
+          noter(etat, { type: 'erreur', par: pid, case: c, oui: false });
+          return passer(etat, ctx);
+        }
         marquer(etat, pid, c, true);
         const k = etat.ordre.indexOf(pid), reponses = [];
         for (const p of [...etat.ordre.slice(k + 1), ...etat.ordre.slice(0, k)]) {
@@ -201,8 +246,10 @@ export const bus = {
         if (gagne) Object.assign(etat, { phase: 'fin', fin: null, gagnant: pid });
         else penalite(etat, ctx);
       },
-      suivant() { // un seul téléphone : tout le monde a vu la carte
-        if (etat.phase === 'bilan') passer(etat, ctx);
+      lu() { // un seul téléphone : j'ai retenu mon indice, au suivant
+        if (etat.phase !== 'depart' || etat.reste[pid] || etat.lus.includes(pid)) return;
+        etat.lus.push(pid);
+        finDuDepart(etat, ctx);
       },
       forcer() {
         if (!ctx.hote) refuser('Seul l’hôte peut faire ça.');
@@ -245,7 +292,7 @@ export const bus = {
       jeu: 'bus', cle: etat.cle, phase: etat.phase, fin: etat.fin, local: etat.local, moi: pid,
       role: mien ? 'joueur' : 'spectateur', joueurs: etat.joueurs, ordre: etat.ordre, partis: etat.partis,
       actif: etat.actif, manche: etat.manche, carte: etat.carte, marques: etat.marques, journal: etat.journal.slice(-12),
-      reste: etat.reste, difficile: etat.reglages.difficile, motif: etat.motif,
+      reste: etat.reste, lus: etat.lus, difficile: etat.reglages.difficile, motif: etat.motif,
     };
     if (mien) v.indice = { texte: mien.texte, cases: mien.cases };
     if (fini) {
@@ -268,7 +315,7 @@ function noter(etat, e) { etat.journal.push(e); }
 
 function chrono(etat, ctx) {
   const s = etat.reglages.tempsTour;
-  etat.fin = s && etat.phase !== 'bilan' ? ctx.maintenant + s * 1000 : null;
+  etat.fin = s ? ctx.maintenant + s * 1000 : null;
 }
 
 const casesPourCroix = (etat, pid) => TOUTES.filter((c) => !accepte(etat, pid, c) && !etat.marques.some((m) => m.case === c && !m.oui));
@@ -276,9 +323,16 @@ const casesPourCroix = (etat, pid) => TOUTES.filter((c) => !accepte(etat, pid, c
 function poserCroix(etat, pid, c, ctx) {
   marquer(etat, pid, c, false);
   noter(etat, { type: 'croix', par: pid, case: c });
-  if (etat.phase !== 'depart') return finDuTour(etat, ctx);
+  if (etat.phase !== 'depart') return passer(etat, ctx);
   etat.reste[pid]--;
-  if (etat.ordre.every((p) => !etat.reste[p])) { etat.phase = 'tour'; chrono(etat, ctx); sauterPartis(etat, ctx); }
+  finDuDepart(etat, ctx);
+}
+
+function finDuDepart(etat, ctx) {
+  if (etat.ordre.some((p) => etat.reste[p] || (etat.local && !etat.lus.includes(p)))) return;
+  etat.phase = 'tour';
+  chrono(etat, ctx);
+  sauterPartis(etat, ctx);
 }
 
 function poserAuHasard(etat, pid, ctx) {
@@ -288,15 +342,9 @@ function poserAuHasard(etat, pid, ctx) {
 }
 
 function penalite(etat, ctx) {
-  if (!casesPourCroix(etat, etat.actif).length) return finDuTour(etat, ctx);
+  if (!casesPourCroix(etat, etat.actif).length) return passer(etat, ctx);
   etat.phase = 'penalite';
   chrono(etat, ctx);
-}
-
-function finDuTour(etat, ctx) {
-  if (!etat.local) return passer(etat, ctx);
-  etat.phase = 'bilan';
-  etat.fin = null;
 }
 
 function passer(etat, ctx) {

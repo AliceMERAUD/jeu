@@ -57,6 +57,23 @@ export function Relais({ a, detail, bouton, equipe, cle, children }) {
   </section>`;
 }
 
+/** Un téléphone : bouton pour revoir son secret à l'abri des regards. contenu(id) dessine le secret. */
+export function Secret({ bouton, joueurs, contenu }) {
+  const [etape, aller] = useState(null); // null | 'choix' | id
+  if (!etape) return html`<button class="simple large" onClick=${() => aller('choix')}>${bouton}</button>`;
+  const nom = joueurs.find((j) => j.id === etape)?.nom;
+  return html`<div class="par-dessus" role="dialog" aria-label=${bouton}>
+    ${etape === 'choix' ? html`
+      <h2>Qui veut regarder ?</h2>
+      <div class="demandes">${joueurs.map((j) => html`<button key=${j.id} class="simple" onClick=${() => aller(j.id)}>${j.nom}</button>`)}</div>
+      <button class="lien" onClick=${() => aller(null)}>Annuler</button>`
+    : html`<${Relais} cle=${etape} a=${nom} detail="Les autres ne regardent pas.">
+        ${contenu(etape)}
+        <button class="principal large" onClick=${() => aller(null)}>Cacher</button>
+      <//>`}
+  </div>`;
+}
+
 /** Champ + bouton. onEnvoi renvoie false pour garder le texte. */
 export function Saisie({ label, placeholder, bouton, onEnvoi, max = 40, second, auto, valeur = '' }) {
   const [texte, ecrire] = useState(valeur);

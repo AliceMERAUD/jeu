@@ -85,6 +85,7 @@ label { font-weight: 650; }
 
 .corps { flex: 1; display: flex; flex-direction: column; gap: 1rem; padding: 1rem 1rem 0; }
 .partie .corps { padding-top: .2rem; }
+.partie .corps.aere { padding-top: 1rem; }
 .partie .corps.serre { gap: .7rem; padding-top: .7rem; }
 .barre-bas {
   position: sticky; bottom: 0; z-index: 2; margin: auto -1rem 0; padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom));
@@ -117,8 +118,8 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .regles ol { display: grid; gap: .5rem; padding: .2rem 0 .6rem 1.4rem; list-style: decimal; }
 
 /* Préparation */
-.segments { display: flex; gap: .25rem; padding: .25rem; border-radius: 1.2rem; background: #E3ECDD; }
-.segments button { flex: 1; min-height: 3rem; padding: .3rem .4rem; border: 0; border-radius: 1rem; background: none; font-size: 1rem; text-wrap: balance; }
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border-radius: 1.2rem; background: #E3ECDD; }
+.segments button { min-height: 3rem; padding: .3rem .4rem; border: 0; border-radius: 1rem; background: none; font-size: 1rem; text-wrap: balance; }
 .segments button[aria-checked=true] { background: var(--encre); color: #fff; }
 .preparation section { display: grid; gap: .7rem; }
 .joueurs li { display: flex; align-items: center; gap: .6rem; min-height: 3rem; border-bottom: 1px solid var(--trait); }
@@ -157,6 +158,7 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 /* En jeu */
 .mot-secret { padding: .8rem 1rem 1rem; border-radius: 1.2rem; background: var(--encre); color: #fff; text-align: center; }
 .mot-secret strong { display: block; font-size: 2rem; font-weight: 850; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.mot-secret .long { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.01em; }
 .attente { font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
 .preparation .attente { font-size: 1.1rem; text-align: center; }
 .vide { color: var(--doux); }
@@ -241,10 +243,70 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .ardoises li > .annule { border: 2px dashed #A9B8A8; background: transparent; }
 .ardoises .annule strong { text-decoration: line-through; text-decoration-color: var(--stop); text-decoration-thickness: 3px; color: var(--doux); }
 
+/* Secret revu sur un téléphone partagé */
+.par-dessus { position: fixed; inset: 0; z-index: 8; overflow-y: auto; max-width: 34rem; margin: 0 auto; padding: calc(1.2rem + env(safe-area-inset-top)) 1rem 1rem; display: flex; flex-direction: column; gap: 1rem; background: var(--papier); }
+.par-dessus .demandes button { min-height: 3.6rem; }
+
+/* La boîte à gants */
+.interrogatoire { flex: none; }
+.interrogatoire .fil { flex: none; height: auto; min-height: 3rem; max-height: 15rem; }
+.interrogatoire.discussion { min-height: 0; }
+.boite { perspective: 500px; padding-top: 1.6rem; }
+.boite .couvercle { height: 1.6rem; margin: 0 .6rem; border-radius: .9rem .9rem 0 0; background: #2C4A38; transform-origin: bottom; animation: ouvrir .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes ouvrir { from { transform: translateY(1.6rem) scaleY(.1); } }
+.boite .fond { display: grid; gap: .8rem; min-height: 7rem; align-content: center; padding: 1.1rem; border: .5rem solid #2C4A38; border-radius: 1.2rem; background: var(--encre); color: #fff; text-align: center; }
+.tas { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.tas:empty { display: none; }
+.ticket { width: 2.9rem; fill: #FFC93C; stroke: #8A5E00; stroke-width: .8; }
+.ticket path + path { fill: none; stroke-dasharray: 1.600 1.200; }
+.ticket path:last-child { fill: #8A5E00; stroke: none; }
+.role { flex: none; width: 2.4rem; height: 2.4rem; padding: .35rem; border-radius: 50%; background: var(--doux); fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.r-modele { background: #1F7A34; }
+.r-controleur { background: var(--fenetre); }
+.r-voisin { background: #6D28D9; }
+.r-fraudeur { background: #FFC93C; stroke: var(--encre); }
+.r-clandestin { background: var(--couloir); }
+.r-chauffeur { background: var(--vert); stroke: var(--encre); }
+.vu { font-size: 1.15rem; font-weight: 700; text-align: center; text-wrap: balance; }
+.corps section > .note { margin-top: .2rem; }
+.compteur { display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.compteur button { width: 3.2rem; padding: 0; font-size: 1.6rem; font-weight: 500; }
+.compteur output { min-width: 2.2rem; text-align: center; font-size: 2rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+.corps section > .compteur { margin-top: .7rem; }
+.choix-boite { padding: 1rem; border-radius: 1.2rem; background: var(--blanc); }
+.choix-boite h2, .memo h2 { font-size: 1.25rem; }
+.vol { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .7rem; }
+.vol .principal { flex: 1; }
+.jeton-role { display: flex; align-items: center; gap: .7rem; padding: .7rem 0 0; }
+.jeton-role p { flex: 1; font-size: .98rem; line-height: 1.3; }
+.jeton-role strong { display: block; }
+.jeton-role button { flex: none; }
+.memo { display: grid; justify-items: center; gap: .6rem; padding: 1.2rem; border-radius: 1.2rem; background: var(--blanc); text-align: center; text-wrap: balance; }
+.memo .role { width: 3.6rem; height: 3.6rem; padding: .6rem; }
+.sieges li { position: relative; display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0 .55rem 2rem; }
+.sieges li::before { content: ''; position: absolute; left: .4rem; top: .9rem; width: 1rem; height: 1rem; border: 3px solid var(--trait); border-radius: 50%; background: #fff; z-index: 1; }
+.sieges li:not(:last-child)::after { content: ''; position: absolute; left: .8rem; top: 1.6rem; bottom: -1.1rem; width: 4px; background: var(--trait); }
+.sieges .fait::before { border-color: var(--encre); background: var(--encre); }
+.sieges .tient::before { border-color: var(--encre); background: var(--vert); transform: scale(1.35); }
+.sieges span { color: var(--doux); font-size: .98rem; }
+.tableau-bord { display: flex; gap: .6rem; }
+.tableau-bord p { flex: 1; padding: .6rem .9rem; border-radius: 1rem; background: var(--blanc); line-height: 1.2; }
+.tableau-bord strong { font-size: 1.7rem; font-weight: 850; }
+.annonce { padding: .8rem 1rem; border-radius: 1rem; background: var(--encre); color: #fff; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.annonce.bon { background: var(--vert); color: var(--encre); }
+.passagers li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 3.1rem; padding: .15rem 0; border-bottom: 1px solid var(--trait); }
+.passagers li > span, .pris { display: inline-flex; align-items: center; gap: .5rem; font-weight: 650; }
+.passagers .role, .pris .role { width: 1.9rem; height: 1.9rem; padding: .28rem; }
+.passagers .sorti > strong { text-decoration: line-through; color: var(--doux); }
+.questions { display: grid; gap: .4rem; padding: 0 0 .6rem 1.2rem; list-style: disc; }
+.historique .gagnant td:first-child { font-weight: 800; }
+
 /* Où est le bus ? */
 .carte { display: block; width: calc(100% + 1.4rem); max-height: 74dvh; margin: 0 -.7rem; outline-offset: -2px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .carte:focus:not(:focus-visible) { outline: 0; }
 .carte [data-case] { cursor: pointer; }
+.carte .reperes { fill: var(--doux); font-size: 5.5px; font-weight: 700; text-anchor: middle; }
+.carte .route { pointer-events: none; }
 .carte .choisie { fill: none; stroke: var(--encre); stroke-width: 2.4; pointer-events: none; }
 .carte .recent { fill: none; stroke: #fff; stroke-width: 2.4; pointer-events: none; }
 .carte .trouve circle:first-child { animation: trouve .5s cubic-bezier(.2, 1.6, .4, 1) both; }
