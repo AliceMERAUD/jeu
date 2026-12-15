@@ -52,7 +52,7 @@ export function ImposteurSalon({ v, jeu, decalage, boutonsFin }) {
       enLigne=${{ v, decalage, pret: () => jeu('pret', { manche: v.manche }), avancer: (n, x) => liaison.avancer(v.manche, n, x) }} />`
       : html`<${Attente} v=${v} joue=${joue} />`),
     vote: () => html`<${Scores} v=${v} />${regle(v)}
-      ${joue && html`<section><h2>${question(v)}</h2>${v.aide && html`<p class="note">Vote pour quelqu’un d’autre, l’air de rien.</p>`}<${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.moi)} choisi=${v.monVote} onChoix=${(pour) => jeu('voter', { pour })} /></section>`}
+      ${joue && html`<section><h2>${question(v)}</h2>${v.aide && html`<p class="note">Fais semblant de voter, l’air de rien. Ton vote ne compte pas.</p>`}<${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.moi)} choisi=${v.monVote} onChoix=${(pour) => jeu('voter', { pour })} /></section>`}
       <p class="note">${v.ontVote.length} sur ${v.ordre.length} ont voté.</p>`,
     resultat: () => html`<${Resultat} v=${v} suivant=${(a) => jeu('suivant', a)} />`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
@@ -66,7 +66,7 @@ export function ImposteurLocal({ vueDe, agir, boutonsFin }) {
     jeu: () => html`<${Relais} key=${cle} cle=${cle} a=${nomDe(v, joueur)} detail=${`${miniDe(v.mini).nom}. Joue sans montrer l’écran.`}><${Mini} id=${v.mini} tirage=${v.tirage} aide=${v.aide} nb=${v.nbImposteurs} complices=${v.complices.map((p) => nomDe(v, p))} fini=${(valeur, depart) => agir(joueur, 'score', { manche, valeur, depart })} /><//>`,
     vote: () => html`${tous.ontVote.length === 0 && html`<${Scores} v=${tous} />`}
       <${Relais} key=${cle} cle=${cle} a=${nomDe(v, joueur)} bouton="Voter en secret" detail=${tous.ontVote.length ? 'Vote sans montrer l’écran.' : 'Regardez d’abord tous les scores, puis votez chacun votre tour.'}>
-        <${Scores} v=${tous} />${regle(v)}<h2>${question(v)}</h2>${v.aide && html`<p class="note">C’était toi. Vote pour quelqu’un d’autre, l’air de rien.</p>`}<${ChoixJoueur} v=${v} ids=${ordre.filter((p) => p !== joueur)} onChoix=${(pour) => agir(joueur, 'voter', { pour })} /><//>`,
+        <${Scores} v=${tous} />${regle(v)}<h2>${question(v)}</h2>${v.aide && html`<p class="note">C’était toi. Fais semblant de voter, l’air de rien : ton vote ne compte pas.</p>`}<${ChoixJoueur} v=${v} ids=${ordre.filter((p) => p !== joueur)} onChoix=${(pour) => agir(joueur, 'voter', { pour })} /><//>`,
     resultat: () => html`<${Resultat} v=${tous} suivant=${(a) => agir(ordre[0], 'suivant', a)} />`,
     fin: () => html`<${Final} v=${tous}>${boutonsFin}<//>`,
   }[phase]());

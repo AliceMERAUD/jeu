@@ -1,5 +1,5 @@
 // Le passager sans billet : tout le monde connaît la destination, sauf un.
-import { DESTINATIONS } from './contenus.js';
+import { ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire, meilleurs } from './commun.js';
 
 const CHANCE = 45_000;
@@ -24,15 +24,16 @@ export const billet = {
   ],
 
   reglages(r = {}) {
-    return { duree: entier(r.duree, 120, 900, 360), manches: entier(r.manches, 1, 10, 3), perso: lignesValides(r.perso, 40) };
+    return { duree: entier(r.duree, 120, 900, 360), manches: entier(r.manches, 1, 10, 3), perso: lignesValides(r.perso, 40), ...ideesValides('billet', r) };
   },
 
   creer(joueurs, reglages, ctx) {
     if (joueurs.length < 3) refuser('Il faut au moins 3 joueurs.');
-    const s = this.reglages(reglages);
+    const s = this.reglages(reglages), lieux = [...new Set([...s.perso, ...ideesChoisies('billet', s)])];
+    if (lieux.length < 8) refuser('Garde au moins 8 destinations cochées, sinon c’est trop facile à deviner.');
     const etat = {
       jeu: 'billet', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
-      deck: nouveautes([...new Set([...s.perso, ...DESTINATIONS])], ctx.vus, ctx.rand), vus: [], manche: 0, points: {}, historique: [],
+      deck: nouveautes(lieux, ctx.vus, ctx.rand), vus: [], manche: 0, points: {}, historique: [],
     };
     nouvelleManche(etat, ctx);
     return etat;
@@ -124,7 +125,7 @@ function nouvelleManche(etat, ctx) {
   etat.lieu = etat.deck.shift();
   etat.vus.push(etat.lieu);
   // La liste affichée : la bonne destination, les vôtres, et d'autres au hasard.
-  const autres = melanger([...new Set([...etat.reglages.perso, ...DESTINATIONS])].filter((l) => l !== etat.lieu), ctx.rand).slice(0, 23);
+  const autres = melanger([...new Set([...etat.reglages.perso, ...ideesChoisies('billet', etat.reglages)])].filter((l) => l !== etat.lieu), ctx.rand).slice(0, 23);
   etat.liste = [etat.lieu, ...autres].sort((a, b) => a.localeCompare(b, 'fr'));
   const r = ctx.rand ?? Math.random;
   etat.intrus = etat.ordre[Math.floor(r() * etat.ordre.length)];

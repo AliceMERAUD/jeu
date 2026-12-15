@@ -4,12 +4,14 @@ import { useLiaison, memoire } from './liaison.js';
 import { Accueil } from './ecrans/accueil.js';
 import { Local } from './ecrans/local.js';
 import { Salon } from './ecrans/salon.js';
+import { Commentaires } from './ecrans/commentaires.js';
 
 const codeLien = /^\/([a-z]{4})$/i.exec(location.pathname)?.[1].toUpperCase() ?? null;
 
 function App() {
   const l = useLiaison();
   const [local, jouerLocal] = useState(false);
+  const [commente, commenter] = useState(location.pathname === '/commentaires');
   const [avis, poser] = useState(null);
   const avertir = (message) => poser((a) => ({ message, n: (a?.n ?? 0) + 1 }));
 
@@ -20,13 +22,14 @@ function App() {
   useEffect(() => { if (l.avis) avertir(l.avis.message); }, [l.avis?.n]);
   useEffect(() => {
     if (l.salon) history.replaceState(null, '', '/' + l.salon.code);
-    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', '/');
-  }, [l.salon?.code, l.statut]);
+    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', commente ? '/commentaires' : '/');
+  }, [l.salon?.code, l.statut, commente]);
 
   let ecran;
   if (l.salon) ecran = html`<${Salon} l=${l} />`;
+  else if (commente) ecran = html`<${Commentaires} quitter=${() => { commenter(false); scrollTo(0, 0); }} />`;
   else if (local) ecran = html`<${Local} avertir=${avertir} quitter=${() => jouerLocal(false)} />`;
-  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${() => jouerLocal(true)} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
+  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${() => jouerLocal(true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
   return html`${ecran}<${Avis} avis=${avis} />`;
 }
 

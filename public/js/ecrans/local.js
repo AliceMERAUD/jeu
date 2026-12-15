@@ -1,9 +1,11 @@
 // Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
-import { html, Confirmer, Bandeau, Regles, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
+import { html, Confirmer, Bandeau, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
-import { ChoixJeu, Reglages } from './reglages.js';
+import { Reglages } from './reglages.js';
+import { ChoixJeu, FicheJeu, jouable } from './choix.js';
+import { RejouerBlind } from './salon.js';
 import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
 import { BusLocal } from './bus-local.js';
@@ -63,16 +65,33 @@ export function Local({ avertir, quitter }) {
     if (e.partie) e.vus = [...new Set([...e.vus, ...e.partie.vus])].slice(-1500);
     e.partie = null;
   };
-  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); if (e.trajet && !jeu.coop) fermerProchain(e.trajet); });
+  const lancer = () => essayer(() => {
+    const finie = e.partie;
+    ranger();
+    try { e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); } catch (err) { e.partie = finie; throw err; }
+    if (e.trajet && !jeu.coop) fermerProchain(e.trajet);
+  });
   const moi = e.joueurs.some((j) => j.id === parieur) ? parieur : e.joueurs[0]?.id;
   const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />`;
   const panneau = paris && e.trajet && moi && html`<${PanneauTrajet} t=${e.trajet} moi=${moi} qui=${choisirParieur} local agir=${(type, a = {}) => essayer(() => agirTrajet(e.trajet, moi, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerParis(false)} />`;
+
+  const playlist = async (m) => {
+    try {
+      const rep = m.liste ? await fetch('/api/liste', { method: 'POST', body: m.liste }) : await fetch('/api/playlist?lien=' + encodeURIComponent(m.lien));
+      const p = await rep.json();
+      if (!rep.ok) { avertir(p.erreur); return false; }
+      e.pistes = p.pistes;
+      e.reglages.blind = JEUX.blind.reglages({ ...e.reglages.blind, playlist: p });
+      sauver();
+      return false;
+    } catch { avertir('Pas de réseau : le blind test en a besoin.'); return false; }
+  };
 
   if (e.partie) {
     const Ecran = ECRANS[e.choix];
     return html`<${Partie}>
       <${Ecran} vueDe=${(p) => jeu.vue(e.partie, p)} agir=${(p, type, a = {}) => essayer(() => { const avant = e.partie.phase; jeu.agir(e.partie, p, { ...a, type }, ctx()); suivreTrajet(avant); })}
-        boutonsFin=${html`<button class="principal large" onClick=${lancer}>Rejouer</button>
+        boutonsFin=${html`${e.choix === 'blind' ? html`<${RejouerBlind} r=${jeu.reglages(e.reglages.blind)} local playlist=${playlist} regler=${(c) => { e.reglages.blind = jeu.reglages({ ...e.reglages.blind, ...c }); sauver(); }} rejouer=${lancer} />` : html`<button class="principal large" onClick=${lancer}>Rejouer</button>`}
           <button class="simple large" onClick=${() => { ranger(); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
       ${acces(true)}${panneau}
       ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); sauver(); }}>Arrêter la partie<//></div>`}
@@ -85,43 +104,32 @@ export function Local({ avertir, quitter }) {
     const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
-  const playlist = async (m) => {
-    try {
-      const rep = m.liste ? await fetch('/api/liste', { method: 'POST', body: m.liste }) : await fetch('/api/playlist?lien=' + encodeURIComponent(m.lien));
-      const p = await rep.json();
-      if (!rep.ok) { avertir(p.erreur); return false; }
-      e.pistes = p.pistes;
-      e.reglages.blind = JEUX.blind.reglages({ ...e.reglages.blind, playlist: p });
-      sauver();
-      return false;
-    } catch { avertir('Pas de réseau : le blind test en a besoin.'); return false; }
-  };
-  const manque = jeu.min - e.joueurs.length, trop = e.joueurs.length - jeu.max;
+  const nb = e.joueurs.length, possible = jouable(jeu, nb);
   const r = jeu.reglages(e.reglages[e.choix]);
 
   return html`<main class="preparation">
     <${Bandeau} texte="Un téléphone" titre />
     <div class="corps">
-      ${acces(false)}${panneau}
-      <${ChoixJeu} choix=${e.choix} onChange=${(id) => { e.choix = id; sauver(); }} />
-      <p>${jeu.resume}</p>
-      <${Regles} jeu=${jeu} />
       <section>
         <h2>Qui joue ?</h2>
         <ul class="joueurs">
           ${e.joueurs.map((j) => html`<li key=${j.id}>
             <strong>${j.nom}</strong>
-            ${jeu.equipes && html`<button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button>`}
+            ${possible && jeu.equipes && html`<button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button>`}
             <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); sauver(); }}>×</button>
           </li>`)}
         </ul>
-        ${jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : le jeu suivra cette liste.</p>`}
+        ${possible && jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : le jeu suivra cette liste.</p>`}
         <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
-        ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
+        ${possible && jeu.equipes && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
       </section>
-      <${Reglages} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
+      ${acces(false)}${panneau}
+      <section><h2>À quoi on joue ?</h2>${nb < 2 && html`<p class="note">Ajoutez-vous d’abord : les jeux s’ouvrent selon votre nombre.</p>`}
+        <${ChoixJeu} choix=${possible ? e.choix : null} nb=${nb} onChoix=${(id) => { e.choix = id; sauver(); }} /></section>
+      ${possible && html`<${FicheJeu} key=${jeu.id} jeu=${jeu} />
+      <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />`}
       <footer class="barre-bas">
-        <button class="principal large" disabled=${manque > 0 || trop > 0 || (jeu.reseau && !r.playlist)} onClick=${lancer}>${trop > 0 ? `${jeu.max} joueurs au maximum` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
+        <button class="principal large" disabled=${!possible || (jeu.reseau && !r.playlist)} onClick=${lancer}>${nb < 2 ? 'Ajoutez au moins deux prénoms' : !possible ? 'Choisissez un jeu' : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : `Lancer ${jeu.nom}`}</button>
         <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
       </footer>
     </div>

@@ -7,10 +7,10 @@ Des jeux à plusieurs pour les trajets, dans le navigateur du téléphone.
 
 ## Les jeux
 
-**Mots piégés** (4 à 16 joueurs, deux équipes). Le meneur fait deviner un mot à son équipe. Avant, l'équipe d'en face a discuté, proposé et voté des mots pièges. S'il en dit un, elle marque le point.
+**Sens interdit** (4 à 16 joueurs, deux équipes). Le meneur fait deviner un mot à son équipe. Avant, l'équipe d'en face a discuté, proposé et voté des mots pièges. S'il en dit un, elle marque le point.
 Le temps des pièges (30 s à 3 min), le temps pour deviner, le nombre de pièges et de manches se règlent avant la partie.
 
-**Indice unique** (3 à 12 joueurs, coopératif), d'après les règles de *Just One*. Chacun écrit un indice pour le devin, les indices identiques s'annulent.
+**Ticket unique** (3 à 12 joueurs, coopératif), d'après les règles de *Just One*. Chacun écrit un indice pour le devin, les indices identiques s'annulent.
 
 **Où est le bus ?** (3 à 5 joueurs). Le bus est caché sur une carte et chacun a un indice secret. À son tour, on choisit une case et on demande à quelqu'un si c'est possible (rond ou croix), ou on propose l'emplacement à tout le monde. Le premier qui obtient un oui de tous a gagné.
 La carte est générée à chaque partie, et les indices réunis ne laissent toujours qu'une seule case. Le principe de déduction est proche du jeu de société *Cryptid*.
@@ -23,15 +23,15 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Le passager sans billet** (3 à 12 joueurs), dans l'esprit de *Spyfall*. Tout le monde connaît la destination du bus, sauf un.
 
-**De 1 à 10** (4 à 10 joueurs, coopératif), d'après *Top Ten*. Chacun répond à une question selon son numéro secret, et le capitaine remet tout le monde dans l'ordre.
+**Les dix sièges** (4 à 10 joueurs, coopératif), d'après *Top Ten*. Chacun répond à une question selon son numéro secret, et le placeur remet tout le monde dans l'ordre.
 
 **Bingo de la fenêtre** (2 à 16 joueurs). On coche ce qu'on voit dehors (autoroute, ville, campagne) ou dans le bus. Quand chacun a son téléphone, on peut ajouter des missions secrètes façon killer, par exemple « Fais bâiller Léa ». Les photos sont au choix : jamais, si on veut, ou obligatoires.
 
-**Blind test** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
+**Blind test de l'autoradio** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
 
 **La valise piégée** (3 à 16 joueurs). On dit un mot du thème et on passe la valise avant qu'elle explose.
 
-**Petit bac du bus** (2 à 12 joueurs). Une lettre, des catégories idiotes, et les réponses identiques valent moins.
+**Petit bac du bus** (2 à 12 joueurs). Une lettre, des catégories au choix, 45 secondes par catégorie, et les réponses identiques valent moins.
 
 **Le code du chauffeur** (2 à 8 joueurs, coopératif). Un escape game où chacun voit un morceau différent de l'énigme. Six histoires, huit types d'énigmes, toutes tirées au hasard.
 
@@ -47,6 +47,23 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 | Pari inventé | Remboursé s'il y a moins de 3 parieurs |
 
 Les mots des premiers jeux viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
+
+## Choisir un jeu à plusieurs
+
+Le menu montre d'abord les jeux possibles avec le nombre de joueurs présents, puis ceux où il manque du monde, du plus proche au plus loin. Tout le monde peut voter, et l'hôte décide.
+
+Pour chaque jeu à idées (bingo, petit bac, qui du bus, valise, dix sièges, passager sans billet), on coche les paquets qu'on veut, et « Trier » permet d'enlever une idée précise. Les listes sont dans `public/js/jeux/contenus.js` : `# id | Nom` commence un paquet, puis une idée par ligne.
+
+## Recevoir les commentaires
+
+La page `/commentaires` crée un ticket dans l'onglet **Issues** de ce dépôt. Pour que ça parte tout seul, sans que les joueurs aient un compte GitHub :
+
+1. Sur GitHub : *Settings → Developer settings → Fine-grained tokens → Generate new token*.
+2. *Repository access* : seulement ce dépôt. *Permissions* : **Issues : Read and write**, rien d'autre.
+3. Sur Render : le service → *Environment* → ajouter `GITHUB_TOKEN` avec ce jeton. Ne jamais le mettre dans le code : le dépôt est public.
+
+Sans ce jeton, la page ouvre GitHub avec le texte déjà rempli, et il faut un compte pour l'envoyer. Le jeton a une date de fin : quand il expire, c'est ce mode de secours qui prend le relais.
+Limite : 5 commentaires par personne et 100 en tout par jour.
 
 ## Mettre en ligne (gratuit)
 
@@ -72,6 +89,8 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `public/js/jeux/` | Les règles. Le même code tourne sur le téléphone et sur le serveur. |
 | `public/js/jeux/mots.js` | La base de mots, par thème. |
 | `public/js/jeux/contenus.js` | Les questions, destinations, thèmes et choses à voir. |
+| `public/js/images.js` | Les icônes et les animations qui expliquent les règles. |
+| `serveur/commentaires.js` | L'envoi des commentaires vers GitHub. |
 | `public/js/jeux/enigmes.js` | Les énigmes et les histoires du code du chauffeur. |
 | `public/js/jeux/minis.js` | Les 15 mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |
 | `public/js/jeux/trajet.js` | Le pari du trajet et ses cotes. |

@@ -107,7 +107,7 @@ test('blind : titres nettoyés, fautes acceptées, premier plus un, rien ne fuit
   assert.equal(titreSimple(PISTES[2].titre), 'Get Lucky'); assert.equal(titreSimple(PISTES[3].titre), 'Je veux'); assert.equal(titreSimple('(I Can’t Get No) Satisfaction'), 'Satisfaction');
   const p = partie('blind', 3, { titres: 5, duree: 20 }, { pistes: PISTES });
   p.etat.pistes = [...PISTES];
-  assert.ok(!JSON.stringify(p.vue('a')).match(/papaoutai|stromae|"piste"|100/i));
+  assert.ok(!JSON.stringify({ ...p.vue('a'), cle: '' }).match(/papaoutai|stromae|"piste"|100/i)); // cle est un numéro au hasard
   p.agir('a', 'ecouter'); assert.throws(() => p.agir('b', 'repondre', { texte: 'Angèle' }), /pas ça/);
   p.agir('b', 'repondre', { texte: 'stromaé papaoutaï' }); assert.equal(p.etat.points.b, 4);
   p.agir('c', 'repondre', { texte: 'stromae' }); assert.equal(p.etat.points.c, 1);

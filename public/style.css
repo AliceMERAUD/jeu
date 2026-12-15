@@ -350,17 +350,66 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .resultats button { display: grid; gap: .1rem; width: 100%; padding: .6rem 1rem; border: 2px solid var(--trait); border-radius: 1rem; background: var(--blanc); text-align: left; }
 .resultats span { font-size: .95rem; font-weight: 450; color: var(--doux); }
 
+/* Icônes et animations des règles */
+.icone { display: block; flex: none; width: 3.4rem; height: 3.4rem; border-radius: 1rem; }
+.demo { display: grid; gap: .5rem; margin: 0; padding: .7rem .7rem .8rem; border-radius: 1.3rem; background: #E3ECDD; }
+.demo svg { display: block; width: 100%; max-height: 13rem; }
+.demo figcaption { display: grid; min-height: 1.5rem; font-size: 1.12rem; font-weight: 750; line-height: 1.25; text-align: center; text-wrap: balance; }
+.demo figcaption span { grid-area: 1 / 1; opacity: 0; transition: opacity .2s; }
+.demo figcaption .ici { opacity: 1; }
+.demo .points { display: flex; justify-content: center; gap: .35rem; }
+.demo .points i { width: .45rem; height: .45rem; border-radius: 50%; background: #A9B8A8; }
+.demo .points .ici { background: var(--encre); }
+.demo .bouge { transition: transform .55s cubic-bezier(.3, .7, .2, 1), opacity .25s; }
+.demo .fond { transition: opacity .25s; }
+.demo .saute { transition: transform .35s cubic-bezier(.2, 1.6, .4, 1), opacity .15s; }
+
 /* Menu des jeux, par famille */
-.choix-jeu { display: grid; gap: .9rem; }
+.choix-jeu { display: grid; gap: 1.1rem; }
 .choix-jeu h3, .famille > h3 { font-size: 1rem; font-weight: 700; color: var(--doux); letter-spacing: 0; }
-.choix-jeu > div > div { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .35rem; }
-.choix-jeu button { min-height: 3.1rem; padding: .4rem .7rem; border: 2px solid var(--trait); border-radius: 1rem; background: var(--blanc); font-size: 1rem; text-wrap: balance; }
-.choix-jeu [aria-checked=true] { background: var(--encre); border-color: var(--encre); color: #fff; }
+.cartes-jeux { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .4rem; }
+.carte-jeu { position: relative; display: grid; align-content: start; justify-items: start; gap: .3rem; padding: .7rem; border: 2px solid var(--trait); border-radius: 1.2rem; background: var(--blanc); text-align: left; }
+.carte-jeu:active { border-color: var(--encre); }
+.carte-jeu strong { font-size: 1.08rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.carte-jeu small { font-weight: 500; line-height: 1.25; }
+.carte-jeu em { padding: .1rem .55rem; border-radius: 1rem; background: var(--vert); color: var(--encre); font-style: normal; font-size: .88rem; font-weight: 700; }
+.carte-jeu .voix-jeu { padding: .15rem .55rem; border-radius: .7rem; background: var(--vert-pale); color: var(--encre); font-weight: 650; overflow-wrap: anywhere; }
+.carte-jeu.vote { border-color: var(--vert-fonce); box-shadow: inset 0 0 0 1px var(--vert-fonce); }
+.carte-jeu.choisi { background: var(--encre); border-color: var(--encre); color: #fff; }
+.carte-jeu.choisi small:not(.voix-jeu) { color: #C9D8C6; }
+.plus-tard ul { display: grid; margin-top: .3rem; }
+.plus-tard li { display: flex; align-items: center; gap: .7rem; min-height: 2.9rem; border-bottom: 1px solid var(--trait); color: var(--doux); }
+.plus-tard li strong { flex: 1; font-weight: 650; }
+.plus-tard .icone { width: 2.1rem; height: 2.1rem; border-radius: .65rem; filter: grayscale(1); opacity: .6; }
+.groupe summary span { display: block; color: var(--doux); font-weight: 500; overflow-wrap: anywhere; }
+.fiche-choisie h2 { font-size: 1.7rem; }
+.deux-boutons { display: grid; grid-template-columns: 1fr 1.3fr; gap: .5rem; }
+.bandeau-essai { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-radius: 1rem; background: #FFE9A8; }
+.bandeau-essai strong { line-height: 1.2; }
+.bandeau-essai .simple { flex: none; min-height: 2.5rem; padding: .3rem .9rem; border-color: transparent; }
+.idees > ul { display: grid; }
+.idees li { border-bottom: 1px solid var(--trait); }
+.idees li > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 3.3rem; }
+.idees .case { flex: 1; align-items: center; }
+.idees .case input { margin: 0; }
+.tri button[aria-pressed=false] { border-style: dashed; background: none; color: var(--doux); text-decoration: line-through; }
+.tri button { min-height: 2.4rem; padding: .3rem .8rem; border-radius: 1rem; text-align: left; }
+.tri button[aria-pressed=true] { background: var(--vert-pale); border-color: var(--vert-pale); color: var(--encre); }
+.rejouer { display: grid; gap: .8rem; padding: 1rem; border-radius: 1.2rem; background: var(--blanc); text-align: left; }
+.rejouer .reglages { display: grid; gap: .7rem; }
+.rejouer .reglages > h2 { display: none; }
+.commentaire { display: grid; gap: .5rem; }
+.commentaire select { width: 100%; min-height: 3.2rem; padding: .6rem 1rem; border: 2px solid var(--trait); border-radius: 1rem; background: var(--blanc); color: var(--encre); font: 600 1.0625rem/1.3 Figtree, system-ui, sans-serif; }
+a.principal { display: grid; place-items: center; color: var(--encre); font-weight: 700; text-decoration: none; }
+.avis-site { padding-top: 0; gap: .6rem; }
 .famille { display: grid; gap: .1rem; }
 .fiche-jeu { border-bottom: 1px solid var(--trait); }
-.fiche-jeu summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.1rem; color: var(--encre); list-style: none; }
+.fiche-jeu summary { display: flex; align-items: center; gap: .8rem; min-height: 3.1rem; color: var(--encre); list-style: none; }
 .fiche-jeu summary::-webkit-details-marker { display: none; }
-.fiche-jeu summary strong { font-size: 1.12rem; }
+.fiche-jeu summary strong { flex: 1; font-size: 1.12rem; line-height: 1.2; }
+.fiche-jeu .icone { width: 2.8rem; height: 2.8rem; border-radius: .85rem; }
+.fiche-jeu[open] { padding-bottom: .8rem; }
+.fiche-jeu .demo { margin-top: .7rem; }
 .fiche-jeu summary span { color: var(--doux); font-weight: 500; font-size: .95rem; white-space: nowrap; }
 .fiche-jeu ol { display: grid; gap: .4rem; margin: .6rem 0 1rem; padding-left: 1.3rem; list-style: decimal; }
 

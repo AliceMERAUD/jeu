@@ -3,7 +3,7 @@ import { html, Relais, Saisie, Secret, nomDe, pluriel } from '../ui.js';
 import { Ecran } from './commun.js';
 import { JETONS_DIX } from '../jeux/dix.js';
 
-const TITRES = { theme: 'Le thème', numeros: 'Numéros secrets', reponses: 'De 1 à 10', resultat: 'Arrêt', fin: 'Terminus' };
+const TITRES = { theme: 'Le thème', numeros: 'Numéros secrets', reponses: 'Chacun sa place', resultat: 'Arrêt', fin: 'Terminus' };
 const cadre = (v, corps) => html`<${Ecran} v=${v} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${TITRES[v.phase]} etape=${v.phase + v.manche}>
   ${v.phase !== 'fin' && html`<div class="jetons" role="img" aria-label=${`${v.jetons} jetons sur ${JETONS_DIX}`}>${Array.from({ length: JETONS_DIX }, (_, i) => html`<i key=${i} class=${i < v.jetons ? '' : 'perdu'}></i>`)}</div>`}${corps}<//>`;
 
@@ -11,7 +11,7 @@ const Theme = ({ t, numero }) => html`<div class="theme"><p class="grande-questi
   <div class="echelle"><div class="barre-echelle">${Array.from({ length: 10 }, (_, i) => html`<i class=${numero === i + 1 ? 'ici' : ''}>${i + 1}</i>`)}</div><div class="bornes"><span>${t.bas}</span><span>${t.haut}</span></div></div></div>`;
 const Numero = ({ v }) => html`<div class="mot-secret"><p>Ton numéro secret</p><strong class="enorme">${v.numero}</strong><p>Invente une réponse de cette force, sans dire ton numéro.</p></div>`;
 
-const ChoisirTheme = ({ v, choisir }) => html`<p class="attente">${v.local ? `${nomDe(v, v.capitaine)}, tu es capitaine.` : 'Tu es capitaine.'} Choisis le thème.</p>
+const ChoisirTheme = ({ v, choisir }) => html`<p class="attente">${v.local ? `${nomDe(v, v.capitaine)}, c’est toi qui places.` : 'C’est toi qui places.'} Choisis la question.</p>
   ${v.propositions.map((t, n) => html`<button key=${n} class="carte-theme" onClick=${() => choisir({ n })}><strong>${t.texte}</strong><span>de « ${t.bas} » à « ${t.haut} »</span></button>`)}`;
 
 const Places = ({ v }) => v.places.length > 0 && html`<ol class="places">${v.places.map((x) => html`<li key=${x.joueur} class=${x.erreur ? 'erreur' : ''}><b>${x.numero}</b><span><strong>${nomDe(v, x.joueur)}</strong>${v.reponses[x.joueur] ?? ''}</span>${x.erreur && html`<em>plus petit que le précédent</em>`}</li>`)}</ol>`;
@@ -31,7 +31,7 @@ const Final = ({ v, children }) => html`<section class=${'resultat ' + (v.jetons
 export function DixSalon({ v, jeu, boutonsFin }) {
   const c = nomDe(v, v.capitaine), capitaine = v.role === 'capitaine', place = v.places.some((x) => x.joueur === v.moi);
   return cadre(v, {
-    theme: () => (capitaine ? html`<${ChoisirTheme} v=${v} choisir=${(a) => jeu('theme', a)} />` : html`<p class="attente">${c} est capitaine et choisit le thème.</p><p class="note">Ensuite, tu recevras un numéro secret de 1 à 10.</p>`),
+    theme: () => (capitaine ? html`<${ChoisirTheme} v=${v} choisir=${(a) => jeu('theme', a)} />` : html`<p class="attente">${c} place tout le monde ce tour-ci, et choisit la question.</p><p class="note">Ensuite, tu recevras un numéro secret de 1 à 10.</p>`),
     reponses: () => html`<${Theme} t=${v.theme} numero=${v.numero} />
       ${v.numero && !place && html`<${Numero} v=${v} />`}
       ${capitaine ? html`<p class="note">${v.numero ? 'Donne ta réponse en premier, à voix haute. Puis classe tout le monde, toi compris.' : 'Écoute toutes les réponses, puis classe-les.'}</p><${Places} v=${v} /><${AClasser} v=${v} placer=${(qui) => jeu('placer', { qui })} />`

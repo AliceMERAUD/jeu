@@ -4,6 +4,7 @@
 import { html, liste, pluriel, useEffect, useRef, useState } from '../ui.js';
 import { euros, miniDe } from '../jeux/minis.js';
 import { useAvances } from '../liaison.js';
+import { Demo } from '../images.js';
 
 const vibrer = (n) => { try { navigator.vibrate?.(n); } catch { /* pas grave */ } };
 
@@ -216,12 +217,12 @@ function Estime({ d, aide, fini, avance }) {
   return html`<${Etapes} n=${i + 1} total=${3} /><p class="grande-question">${q.texte}</p>${aide && html`<p class="aide-secrete">Entre ${q.fourchette[0]} et ${q.fourchette[1]}</p>`}<${Nombre} key=${i} fini=${repondre} unite=${q.unite ? `en ${q.unite}` : q.annee ? 'une année' : 'un numéro'} placeholder="Ton estimation" />`;
 }
 
-const ENCRES = [['Rouge', '#CF2A1B', 'rouge'], ['Bleu', '#1557D6', 'bleue'], ['Vert', '#1D8A12', 'verte'], ['Jaune', '#E0A800', 'jaune']];
+const ENCRES = [['Rouge', '#CF2A1B', 'rouge'], ['Bleu', '#1557D6', 'bleue'], ['Vert', '#2FA31B', 'verte'], ['Jaune', '#FFC93C', 'jaune']];
 function Couleurs({ d, aide, fini, avance }) {
   const [i, aller] = useState(0), score = useRef(0), dernier = useDernier(), reste = useRebours(20, () => fini(score.current, dernier.t)), q = d.mots[i % d.mots.length];
   useEffect(() => avance(score.current), [i]);
-  const choisir = (c) => { dernier.noter(); if (c === q.encre) score.current++; else { score.current--; vibrer(60); } aller(i + 1); };
-  return html`<${Jauge} v=${reste} /><p class="ligne-bus" style=${{ background: ENCRES[q.encre][1] }}><small>Ligne</small>${ENCRES[q.mot][2]}</p><div class="quatre encres">${q.ordre.map((c) => html`<button key=${c} style=${{ background: ENCRES[c][1] }} class=${aide && c === q.encre ? 'point-coin' : ''} onPointerDown=${() => choisir(c)}>${ENCRES[c][0]}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
+  const choisir = (c) => { dernier.noter(); if (c === q.mot) score.current++; else { score.current--; vibrer(60); } aller(i + 1); };
+  return html`<${Jauge} v=${reste} /><p class="ligne-bus" style=${{ background: ENCRES[q.encre][1] }}><small>Ligne</small>${ENCRES[q.mot][2]}</p><div class="quatre encres">${q.ordre.map((c) => html`<button key=${c} aria-label=${ENCRES[c][0]} style=${{ background: ENCRES[c][1] }} class=${aide && c === q.mot ? 'point-coin' : ''} onPointerDown=${() => choisir(c)}></button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
 }
 
 function Chemin({ d, aide, fini, avance }) {
@@ -277,17 +278,30 @@ function Decompte({ depart, decalage, parti }) {
   return html`<p class="decompte" role="timer">${Math.min(3, Math.max(1, n))}</p>`;
 }
 
+const DUREE_ESSAI = 20_000;
+/** Un essai pour comprendre : un autre tirage, et rien ne compte. */
+function Essai({ id, aide, finir }) {
+  const m = miniDe(id), Jeu = ECRANS[id], d = useRef(null), fini = useRef(finir);
+  d.current ??= m.creer(Math.random);
+  fini.current = finir;
+  useEffect(() => { const t = setTimeout(() => fini.current(null), DUREE_ESSAI); return () => clearTimeout(t); }, []);
+  return html`<div class="bandeau-essai"><strong>Essai, ça ne compte pas</strong><button class="simple" onClick=${() => finir(null)}>J’ai compris</button></div>
+    <div class="mini"><${Jeu} d=${d.current} aide=${aide} fini=${(x) => finir(x)} avance=${rien} rivaux=${[]} /></div>`;
+}
+
 /** Carte de consigne, puis le mini-jeu. La carte a la même forme avec ou sans aide.
  *  enLigne : { v, decalage, pret, avancer } quand chacun a son téléphone. Le départ est alors donné à tous en même temps. */
 export function Mini({ id, tirage, aide, nb = 1, complices = [], fini, enLigne }) {
-  const v = enLigne?.v, [etape, aller] = useState('carte'), envoye = useRef(false), m = miniDe(id), Jeu = ECRANS[id];
+  const v = enLigne?.v, [etape, aller] = useState('carte'), [bilan, noter] = useState(null), envoye = useRef(false), m = miniDe(id), Jeu = ECRANS[id];
   const debut = useRef(0), finir = (x, d) => { if (!envoye.current) { envoye.current = true; fini(x, d ?? performance.now() - debut.current); } };
   const partir = () => { debut.current = performance.now(); aller('jeu'); };
   if (etape === 'jeu') return enLigne ? html`<${EnCourse} v=${v} envoyer=${enLigne.avancer} Jeu=${Jeu} d=${tirage} aide=${aide} fini=${finir} />` : html`<div class="mini"><${Jeu} d=${tirage} aide=${aide} fini=${finir} avance=${rien} rivaux=${[]} /></div>`;
   if (v?.depart) return html`<h2>${m.nom}</h2><p>${m.consigne}</p><${Decompte} depart=${v.depart} decalage=${enLigne.decalage} parti=${partir} />`;
+  if (etape === 'essai') return html`<${Essai} id=${id} aide=${aide} finir=${(x) => { noter(x === null ? 'Essai terminé.' : `Ton essai : ${m.dire(Math.min(m.max, Math.max(m.min, x)))}.`); aller('carte'); scrollTo(0, 0); }} />`;
   const pret = v?.prets.includes(v.moi), manque = v ? v.ordre.length - v.prets.length : 0;
-  return html`<h2>${m.nom}</h2><p>${m.consigne}</p>
+  return html`<h2>${m.nom}</h2><${Demo} id=${id} /><p class="consigne">${m.consigne}</p>
     <div class="mot-secret"><p>${!aide ? 'Tu joues sans aide' : complices.length ? `Tu es imposteur avec ${liste(complices)}. Votre aide :` : 'C’est toi l’imposteur. Ton aide :'}</p><strong class="long">${aide ? m.aide : nb > 1 ? `${nb} personnes trichent. Observe bien les scores.` : 'Quelqu’un d’autre triche. Observe bien les scores.'}</strong></div>
-    <footer class="barre-bas">${enLigne && html`<p class="note">${pret ? `On attend encore ${pluriel(manque, 'joueur')}.` : 'Le départ est donné dès que tout le monde est prêt.'}</p>`}<button class="principal large" disabled=${pret} onClick=${enLigne ? enLigne.pret : partir}>${!enLigne ? 'Jouer' : pret ? 'Tu es prêt' : 'Je suis prêt'}</button></footer>`;
+    <footer class="barre-bas">${(bilan || enLigne) && html`<p class="note">${pret ? `On attend encore ${pluriel(manque, 'joueur')}.` : bilan ?? 'Le départ est donné dès que tout le monde est prêt.'}</p>`}
+      <div class="deux-boutons"><button class="simple" disabled=${pret} onClick=${() => aller('essai')}>${bilan ? 'Réessayer' : 'Faire un essai'}</button><button class="principal" disabled=${pret} onClick=${enLigne ? enLigne.pret : partir}>${!enLigne ? 'Jouer' : pret ? 'Tu es prêt' : 'Je suis prêt'}</button></div></footer>`;
 }
 const rien = () => {};

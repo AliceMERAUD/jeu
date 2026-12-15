@@ -1,5 +1,5 @@
 // La valise piégée : dis un mot du thème et passe la valise avant qu'elle explose.
-import { THEMES_VALISE } from './contenus.js';
+import { ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, lignesValides, nouveautes, faire } from './commun.js';
 
 export const valise = {
@@ -20,14 +20,15 @@ export const valise = {
     'Plus de vie, tu descends du bus. Le dernier passager a gagné.',
   ],
 
-  reglages(r = {}) { return { vies: entier(r.vies, 1, 5, 2), nerveuse: r.nerveuse === true, perso: lignesValides(r.perso, 80) }; },
+  reglages(r = {}) { return { vies: entier(r.vies, 1, 5, 2), nerveuse: r.nerveuse === true, perso: lignesValides(r.perso, 80), ...ideesValides('valise', r) }; },
 
   creer(joueurs, reglages, ctx) {
     if (joueurs.length < 3) refuser('Il faut au moins 3 joueurs.');
     const s = this.reglages(reglages), ordre = joueurs.map((j) => j.id);
+    if (!s.perso.length && !ideesChoisies('valise', s).length) refuser('Coche au moins un thème.');
     const etat = {
       jeu: 'valise', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre, vies: Object.fromEntries(ordre.map((p) => [p, s.vies])),
-      deck: [...nouveautes(s.perso, ctx.vus, ctx.rand), ...nouveautes(THEMES_VALISE, ctx.vus, ctx.rand)], vus: [], porteur: ordre[Math.floor((ctx.rand ?? Math.random)() * ordre.length)], manche: 0, fin: null, sortis: [],
+      deck: [...nouveautes(s.perso, ctx.vus, ctx.rand), ...nouveautes(ideesChoisies('valise', s), ctx.vus, ctx.rand)], vus: [], porteur: ordre[Math.floor((ctx.rand ?? Math.random)() * ordre.length)], manche: 0, fin: null, sortis: [],
     };
     armer(etat);
     return etat;
@@ -98,7 +99,7 @@ function voisin(etat, p) {
   return p;
 }
 function piocher(etat) {
-  if (!etat.deck.length) etat.deck = nouveautes(THEMES_VALISE, etat.vus);
+  if (!etat.deck.length) etat.deck = nouveautes([...etat.reglages.perso, ...ideesChoisies('valise', etat.reglages)], etat.vus.slice(-3));
   etat.theme = etat.deck.shift();
   etat.vus.push(etat.theme);
 }

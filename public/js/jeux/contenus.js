@@ -1,8 +1,23 @@
 // Questions, destinations, thèmes et choses à voir. Une ligne = un élément : ajoute les tiens ici.
-const lignes = (t) => t.trim().split('\n').map((l) => l.trim().replace(/ ([?!:»])/g, '\u00a0$1')).filter(Boolean);
+// « # id | Nom » commence un paquet que les joueurs peuvent cocher ou non. « # id » tout seul continue un paquet déjà commencé.
+const propreLigne = (l) => l.trim().replace(/ ([?!:»])/g, '\u00a0$1');
+const lignes = (t) => t.trim().split('\n').map(propreLigne).filter(Boolean);
+function ranger(t, lire = (x) => x) {
+  const paquets = [];
+  let actuel;
+  for (const l of lignes(t)) {
+    if (l[0] === '#') {
+      const [id, nom] = l.slice(1).split('|').map((x) => x.trim());
+      actuel = paquets.find((p) => p.id === id);
+      if (!actuel) paquets.push(actuel = { id, nom, idees: [] });
+    } else actuel.idees.push(lire(l));
+  }
+  return paquets;
+}
 
 /** Qui du bus… ? */
-export const QUESTIONS = lignes(`
+const QUI = ranger(`
+  # bus | Dans le bus
   Qui raterait son arrêt en dormant ?
   Qui parlerait au chauffeur pendant tout le trajet ?
   Qui a le sac le plus lourd pour rien ?
@@ -13,6 +28,7 @@ export const QUESTIONS = lignes(`
   Qui ronflerait le plus fort ?
   Qui deviendrait ami avec un inconnu en cinq minutes ?
   Qui se perdrait sur une aire d’autoroute ?
+  # telephone | Téléphone et messages
   Qui a le plus d’onglets ouverts sur son téléphone ?
   Qui répond aux messages trois jours après ?
   Qui a toujours 2 % de batterie ?
@@ -20,6 +36,7 @@ export const QUESTIONS = lignes(`
   Qui prend cinquante photos pour en garder une ?
   Qui pourrait passer une semaine sans téléphone ?
   Qui ne pourrait pas tenir une heure sans téléphone ?
+  # spectacle | Films, musique et célébrité
   Qui regarde la fin d’un film avant le début ?
   Qui pleure devant les dessins animés ?
   Qui raconte la fin des séries sans faire exprès ?
@@ -31,6 +48,7 @@ export const QUESTIONS = lignes(`
   Qui passera à la télé pour une raison bizarre ?
   Qui ferait un bon président ?
   Qui ferait un très mauvais président ?
+  # blagues | Secrets et blagues
   Qui pourrait être un agent secret sans que personne ne le sache ?
   Qui ne sait pas garder un secret ?
   Qui ment le mieux ?
@@ -39,6 +57,7 @@ export const QUESTIONS = lignes(`
   Qui fait les blagues les plus nulles ?
   Qui rit à ses propres blagues ?
   Qui comprend les blagues cinq minutes après ?
+  # survie | Aventure et catastrophes
   Qui survivrait le plus longtemps sur une île déserte ?
   Qui mourrait en premier dans un film d’horreur ?
   Qui irait voir d’où vient le bruit dans la cave ?
@@ -48,6 +67,7 @@ export const QUESTIONS = lignes(`
   Qui a peur d’une toute petite araignée ?
   Qui sauverait tout le monde en cas de catastrophe ?
   Qui filmerait la catastrophe au lieu d’aider ?
+  # manger | Argent et nourriture
   Qui gagnerait au loto et perdrait le ticket ?
   Qui dépenserait tout son argent en une journée ?
   Qui a toujours de la monnaie sur soi ?
@@ -62,6 +82,7 @@ export const QUESTIONS = lignes(`
   Qui vole des frites en disant « juste une » ?
   Qui prend une heure pour choisir au restaurant ?
   Qui change d’avis trois fois avant de commander ?
+  # retard | Retards et sommeil
   Qui arrive toujours en retard ?
   Qui dit « j’arrive » en étant encore au lit ?
   Qui arrive une heure en avance par peur d’être en retard ?
@@ -70,6 +91,7 @@ export const QUESTIONS = lignes(`
   Qui pourrait dormir quinze heures d’affilée ?
   Qui s’endormirait debout ?
   Qui parle en dormant ?
+  # bazar | Style et bazar
   Qui a le plus de vêtements qu’il ne met jamais ?
   Qui met toujours la même tenue ?
   Qui sortirait en chaussettes et claquettes sans problème ?
@@ -81,6 +103,7 @@ export const QUESTIONS = lignes(`
   Qui casse tout ce qu’il touche ?
   Qui tomberait en montant une seule marche ?
   Qui se cogne dans les portes vitrées ?
+  # jeux | Jeux et sport
   Qui est le plus mauvais perdant ?
   Qui triche aux jeux de société ?
   Qui ne lit jamais les règles ?
@@ -90,6 +113,7 @@ export const QUESTIONS = lignes(`
   Qui prendrait un taxi au milieu du marathon ?
   Qui fait du sport une fois et en parle pendant un mois ?
   Qui achèterait une salle de sport sans y aller ?
+  # voyage | Voyage
   Qui conduirait le mieux ce bus ?
   Qui se tromperait de bus ?
   Qui monterait dans un avion sans savoir où il va ?
@@ -99,6 +123,7 @@ export const QUESTIONS = lignes(`
   Qui parle toutes les langues avec des gestes ?
   Qui pourrait vivre à l’autre bout du monde ?
   Qui aurait le mal du pays au bout d’une heure ?
+  # amis | Entre amis
   Qui a le meilleur conseil à donner ?
   Qui donne des conseils sans jamais les suivre ?
   Qui appellerait-on en pleine nuit pour un problème ?
@@ -118,6 +143,7 @@ export const QUESTIONS = lignes(`
   Qui a déjà parlé à une plante ?
   Qui parle aux animaux comme à des humains ?
   Qui finirait avec vingt chats ?
+  # ecole | École et avenir
   Qui a été l’enfant le plus insupportable ?
   Qui était le chouchou des profs ?
   Qui se faisait toujours prendre en classe ?
@@ -126,6 +152,7 @@ export const QUESTIONS = lignes(`
   Qui inventera quelque chose d’utile ?
   Qui inventera quelque chose de complètement inutile ?
   Qui aurait sa propre émission de télé ?
+  # fiction | Dans un film
   Qui ferait le meilleur méchant dans un film ?
   Qui jouerait le héros ?
   Qui serait le personnage qui fait rire ?
@@ -138,6 +165,7 @@ export const QUESTIONS = lignes(`
   Qui se ferait arrêter par erreur ?
   Qui s’évaderait de prison avec un plan ridicule ?
   Qui pourrait vivre dans une cabane au milieu de la forêt ?
+  # manies | Petites manies
   Qui appellerait un expert pour changer une ampoule ?
   Qui répare tout avec du scotch ?
   Qui garde des objets « au cas où » ?
@@ -150,10 +178,50 @@ export const QUESTIONS = lignes(`
   Qui pleurera au mariage des autres ?
   Qui sera encore en train de jouer à ça dans vingt ans ?
   Qui va proposer une dernière partie ?
+  # bus
+  Qui prendrait deux sièges pour s’étaler ?
+  Qui incline son siège sans prévenir ?
+  Qui connaît déjà le prénom du chauffeur ?
+  Qui a pris la place près de la fenêtre sans demander ?
+  Qui sera malade au premier virage ?
+  Qui a besoin d’une pause toilettes dix minutes après le départ ?
+  Qui applaudit le chauffeur à l’arrivée ?
+  Qui remonterait dans le mauvais bus après la pause ?
+  Qui a le casse-croûte qui sent le plus fort ?
+  Qui a retiré ses chaussures ?
+  Qui garde le sac des autres sur ses genoux ?
+  Qui a réservé le fond du bus avant tout le monde ?
+  # voyage
+  Qui a imprimé le billet « au cas où » ?
+  Qui fait sa valise cinq minutes avant de partir ?
+  Qui ramène un souvenir inutile à chaque voyage ?
+  Qui prend un coup de soleil en hiver ?
+  Qui visite tout en courant, avec une liste ?
+  Qui ne parle que de son dernier voyage ?
+  Qui demanderait son chemin à un arbre ?
+  Qui oublierait quelqu’un sur l’aire de repos ?
+  # telephone
+  Qui a 12 000 photos sur son téléphone ?
+  Qui met un pouce en réponse à un long message ?
+  Qui regarde une vidéo à fond dans le silence ?
+  Qui a déjà envoyé un message à la mauvaise personne ?
+  # manger
+  Qui a déjà fini les chips de tout le monde ?
+  Qui cache ses bonbons pour ne pas partager ?
+  Qui met du ketchup sur absolument tout ?
+  # amis
+  Qui prépare les surprises et vend la mèche ?
+  Qui retient tout ce qu’on lui raconte ?
+  Qui arriverait à fâcher deux meilleurs amis par accident ?
+  # survie
+  Qui ferait du stop et se tromperait de direction ?
+  Qui saurait changer une roue crevée ?
+  Qui lancerait les recherches avec un sifflet ?
 `);
 
 /** Le passager sans billet. */
-export const DESTINATIONS = lignes(`
+const LIEUX = ranger(`
+  # vacances | Vacances et loisirs
   Une plage
   Une station de ski
   Un parc d’attractions
@@ -180,10 +248,12 @@ export const DESTINATIONS = lignes(`
   Un sous-marin
   Un avion
   Une station spatiale
+  # voyage | Sur la route
   Une gare
   Un aéroport
   Une aire d’autoroute
   Une station-service
+  # ville | En ville
   Un supermarché
   Un marché de Noël
   Un centre commercial
@@ -202,6 +272,7 @@ export const DESTINATIONS = lignes(`
   Une prison
   Une banque
   Un casino
+  # insolite | Lieux insolites
   Un château hanté
   Un château fort au Moyen Âge
   Une pyramide
@@ -216,20 +287,59 @@ export const DESTINATIONS = lignes(`
   Une base au pôle Nord
   La tour Eiffel
   Un vide-grenier
+  # voyage
+  Un dépôt de bus
+  Un péage
+  Un port
+  Un tunnel sous la mer
+  Un car-ferry
+  Une gare routière
+  Un embouteillage géant
+  Un hôtel au bord de l’autoroute
+  # vacances
+  Un festival de musique
+  Une auberge de jeunesse
+  Un marché de Provence
+  Un parc aquatique
+  Un sentier de randonnée
+  Un centre équestre
+  Une grotte
+  Un phare
+  # ville
+  Une laverie
+  Une mairie
+  Un lycée un jour d’examen
+  Un vétérinaire
+  Un garage
+  Une déchetterie
+  Une pharmacie de nuit
+  Une salle de sport
+  # insolite
+  Un volcan
+  Le Père Noël et son atelier
+  Une planète inconnue
+  Le musée des chaussettes perdues
+  Une cabane dans les arbres
+  L’intérieur d’une baleine
+  Le plateau d’un jeu télévisé
+  Une ville fantôme du Far West
 `);
 
 /** De 1 à 10 : question | ce que vaut un 1 | ce que vaut un 10. */
-export const THEMES_DIX = lignes(`
+const DIX = ranger(`
+  # bus | Dans le bus et en voyage
   Ton voisin de bus s’endort sur ton épaule. Tu fais quoi ? | très gentil | complètement excessif
   Le bus tombe en panne au milieu de nulle part. Ta réaction ? | super calme | panique totale
   Le chauffeur fait une annonce au micro. Il dit quoi ? | rassurant | terrifiant
   Tu trouves un objet sous ton siège. C’est quoi ? | sans intérêt | incroyable
   Une odeur arrive dans le bus. Elle vient de quoi ? | délicieuse | insupportable
+  # quotidien | Vie de tous les jours
   Tu dois rester 24 heures avec une seule chose à manger. Laquelle ? | l’enfer | le paradis
   Quel animal ferait un bon compagnon de voyage ? | très mauvaise idée | compagnon parfait
   Tu arrives en retard. Quelle excuse donnes-tu ? | crédible | impossible à croire
   Quel cadeau offrir à quelqu’un qu’on connaît à peine ? | trop peu | beaucoup trop
   Quelle chanson mettre à fond dans le bus ? | tout le monde râle | tout le monde chante
+  # imagination | Imagination
   Tu as un super-pouvoir. Lequel ? | complètement inutile | surpuissant
   Un fantôme habite chez toi. Que fait-il ? | adorable | terrifiant
   Tu croises une célébrité. Comment la salues-tu ? | très discret | très gênant
@@ -266,11 +376,13 @@ export const THEMES_DIX = lignes(`
   Quel monstre vit au fond du lac ? | mignon | cauchemar
   Que ferais-tu pour un million d’euros ? | presque rien | vraiment n’importe quoi
   Quelle phrase ne jamais dire à un policier ? | un peu risqué | directement en prison
+  # mime | À jouer ou à mimer
   Quel cri pousses-tu en voyant une araignée ? Fais-le ! | courageux | sirène de pompier
   Imite un moteur qui démarre. | trottinette | fusée
   Fais une grimace. | à peine visible | monstrueuse
   Dis bonjour. | glacial | beaucoup trop content
   Éternue. | tout discret | tremblement de terre
+  # histoires | Petites histoires
   Raconte ta journée d’hier. | ennuyeuse à mourir | digne d’un film
   Invente un titre de film. | film pour s’endormir | film de l’année
   Quel temps de trajet est acceptable pour aller voir un ami ? | flemme totale | preuve d’amour
@@ -280,10 +392,44 @@ export const THEMES_DIX = lignes(`
   Que fait un robot qui a un bug ? | presque normal | fin du monde
   Quel parfum de glace inventer ? | dégoûtant | génial
   Que dit un bébé qui saurait parler ? | mignon | très inquiétant
-`).map((l) => { const [texte, bas, haut] = l.split('|').map((x) => x.trim()); return { texte, bas, haut }; });
+  # bus
+  Que fait le passager du siège d’à côté ? | voisin idéal | voisin de cauchemar
+  Que trouves-tu dans la soute ? | une valise normale | impossible à expliquer
+  Le contrôleur arrive et tu n’as pas ton billet. Tu dis quoi ? | très honnête | mensonge énorme
+  Quel sandwich manger dans un bus fermé ? | très discret | odeur interdite
+  Comment demandes-tu une pause toilettes au chauffeur ? | très poli | urgence absolue
+  Quel arrêt ridicule le bus pourrait-il faire ? | presque normal | totalement absurde
+  Quelqu’un a pris ta place. Que fais-tu ? | je laisse | c’est la guerre
+  Combien de temps tiens-tu sans demander « on arrive quand ? » | cinq secondes | jusqu’au bout du monde
+  Quel bagage emporter pour deux jours ? | trop petit | beaucoup trop grand
+  Décris la conduite du chauffeur. | un escargot | pilote de course
+  Que crie le GPS quand tu te trompes de route ? | patient | à bout de nerfs
+  Que vois-tu par la fenêtre ? | très banal | incroyable
+  Quel surnom donner à ce bus ? | ennuyeux | légendaire
+  Comment occuper huit heures de trajet ? | à mourir d’ennui | le temps passe trop vite
+  Que se passe-t-il sur l’aire d’autoroute ? | rien du tout | une folie totale
+  # quotidien
+  Ton réveil n’a pas sonné. Que fais-tu ? | zen | panique
+  On te sert un plat que tu détestes. Tu dis quoi ? | très poli | scandale
+  Quelle note donnes-tu à ta chambre, et pourquoi ? | zone sinistrée | palace
+  Ton voisin fait du bruit à minuit. Que fais-tu ? | rien | vengeance terrible
+  # imagination
+  Quel panneau de signalisation inventer ? | utile | complètement idiot
+  Quel moteur mettre dans une poussette ? | tout doux | fusée
+  Quel cadeau rapporter de la Lune ? | un caillou | inimaginable
+  # mime
+  Imite un klaxon. | vélo d’enfant | camion de 40 tonnes
+  Fais l’annonce « prochain arrêt ». | endormi | star de la radio
+  Imite quelqu’un qui dort dans le bus. | bébé calme | tronçonneuse
+  Dis au revoir à quelqu’un resté sur le quai. | froid | film dramatique
+  # histoires
+  Raconte ton pire trajet. | juste un peu long | catastrophe totale
+  Raconte comment tu as raté ton bus. | crédible | totalement incroyable
+  Annonce que le bus a du retard. | quelques minutes | l’année prochaine
+`, (l) => { const [texte, bas, haut] = l.split('|').map((x) => x.trim()); return { texte, bas, haut }; });
 
 /** Cases qui montrent des inconnus : on les coche sans photo, même si les photos sont obligatoires. */
-export const SANS_PHOTO = new Set(['Passager qui dort', 'Quelqu’un qui chante en voiture', 'Quelqu’un qui court', 'Quelqu’un qui fait coucou', 'Personne en costume', 'Poussette', 'Agent de police']);
+export const SANS_PHOTO = new Set(['Passager qui dort', 'Quelqu’un qui chante en voiture', 'Quelqu’un qui court', 'Quelqu’un qui fait coucou', 'Personne en costume', 'Poussette', 'Agent de police', 'Agent en gilet orange', 'File d’attente aux toilettes', 'Groupe en uniforme ou en maillot', 'Autre groupe qui descend d’un car']);
 
 /** Bingo de la fenêtre, selon le trajet. */
 export const VUES = {
@@ -326,6 +472,22 @@ export const VUES = {
     Bouchon
     Panneau lumineux
     Sortie numéro 12
+    Voiture noire avec des vitres teintées
+    Vieille voiture de collection
+    Voiture sans permis
+    Camion avec un animal dessiné dessus
+    Camion d’une marque de nourriture
+    Camion polonais, espagnol ou italien
+    Voiture avec un autocollant rigolo
+    Voiture pleine à craquer
+    Van aménagé
+    Deux motos qui roulent ensemble
+    Panneau avec un nom de ville rigolo
+    Panneau d’un parc d’attractions
+    Pont ou viaduc très haut
+    Œuvre d’art au bord de la route
+    Passage pour les animaux
+    Agent en gilet orange
   `) },
   ville: { nom: 'Ville', choses: lignes(`
     Boulangerie
@@ -366,6 +528,22 @@ export const VUES = {
     Horloge
     Distributeur de billets
     Arrêt de bus
+    Scooter de livraison
+    Vitrine décorée
+    Fleuriste
+    Librairie
+    Pizzeria
+    Laverie
+    Gare
+    Caserne de pompiers
+    Terrain de sport
+    Fresque sur un mur
+    Pont en ville
+    Manège
+    Enseigne avec une lettre éteinte
+    Drapeau
+    Rue avec un nom de femme
+    Panneau « à vendre »
   `) },
   campagne: { nom: 'Campagne', choses: lignes(`
     Vache
@@ -406,6 +584,22 @@ export const VUES = {
     Panneau « vente de miel »
     Montagne ou colline
     Cabane
+    Cochon
+    Poules ou canards
+    Chien de garde
+    Chat dans un champ
+    Vache couchée
+    Moissonneuse ou gros engin agricole
+    Brume sur un champ
+    Champ jaune vif
+    Verger
+    Ruche
+    Pont suspendu
+    Barque
+    Panneau de village fleuri
+    Maison avec une tour
+    Potager
+    Tas de bois
   `) },
   bus: { nom: 'Dans le bus', choses: lignes(`
     Quelqu’un du groupe qui bâille
@@ -448,6 +642,105 @@ export const VUES = {
     Panneau « issue de secours »
     Rideau ou pare-soleil
     Reflet de quelqu’un dans la vitre
+    Quelqu’un du groupe qui regarde une série
+    Quelqu’un du groupe qui enlève ses chaussures
+    Quelqu’un du groupe qui parle trop fort
+    Quelqu’un du groupe qui change de place
+    Quelqu’un du groupe avec une capuche
+    Bouteille qui roule par terre
+    Chewing-gum
+    Billet de bus en papier
+    Prise ou port USB
+    Batterie externe
+    Valise à roulettes
+    Trousse de toilette
+    Magazine ou bande dessinée
+    Horloge ou écran du bus
+    Sac plastique qui fait du bruit
+  `) },
+  aire: { nom: 'Aire d’autoroute', choses: lignes(`
+    Machine à café
+    Distributeur de snacks
+    Table de pique-nique
+    Chien qui se promène
+    File d’attente aux toilettes
+    Borne de recharge électrique
+    Pompe à essence
+    Magasin de souvenirs
+    Carte postale
+    Peluche géante
+    Magnet
+    Spécialité de la région
+    Jeux pour enfants
+    Parking de camions
+    Camping-car avec la table sortie
+    Groupe en uniforme ou en maillot
+    Autre groupe qui descend d’un car
+    Carte routière affichée
+    Panneau avec un nom d’aire rigolo
+    Sandwich triangle
+    Poubelle qui déborde
+    Pigeon ou moineau qui mange des miettes
+    Gonfleur à pneus
+    Vélo sur un toit de voiture
+    Quelqu’un du groupe qui achète une bêtise
+    Quelqu’un du groupe qui revient en dernier
+  `) },
+  nuit: { nom: 'De nuit', choses: lignes(`
+    Lune
+    Étoile très brillante
+    Avion qui clignote
+    Fenêtre allumée tout en haut
+    Guirlande lumineuse
+    Enseigne verte de pharmacie
+    Enseigne au néon
+    Voiture avec un seul phare
+    Gyrophare
+    Feux d’éolienne qui clignotent
+    Station-service allumée
+    Village éclairé au loin
+    Monument illuminé
+    Tunnel allumé
+    Camion décoré de lumières
+    Route toute noire
+    Lampadaire orange
+    Lampadaire blanc
+    Yeux d’animal qui brillent
+    Quelqu’un du groupe éclairé par son téléphone
+    Quelqu’un du groupe qui s’endort
+    Reflet de lumière sur l’eau
+    Ville au loin
+    Feu clignotant orange
+    Maison avec la télé allumée
+    Panneau qui brille dans les phares
+  `) },
+  ciel: { nom: 'Ciel et météo', choses: lignes(`
+    Nuage en forme d’animal
+    Arc-en-ciel
+    Trace d’avion
+    Avion
+    Soleil dans les yeux
+    Pluie sur la vitre
+    Brouillard
+    Éclair
+    Flaque d’eau
+    Neige ou givre
+    Vol d’oiseaux en V
+    Oiseau posé sur un fil
+    Ciel tout bleu
+    Gros nuage noir
+    Montgolfière ou parapente
+    Hélicoptère
+    Coucher ou lever de soleil
+    Arbre plié par le vent
+    Feuilles qui volent
+    Fumée d’une cheminée
+    Course de gouttes sur la vitre
+    Lune en plein jour
+    Essuie-glaces à fond
+    Vitre couverte de buée
+    Ombre du bus sur la route
+    Rayon de soleil à travers les nuages
   `) },
   // {X} devient le prénom de quelqu'un du groupe, tiré au hasard.
   missions: { nom: 'Missions secrètes', choses: lignes(`
@@ -487,12 +780,26 @@ export const VUES = {
     Fais se recoiffer {X}
     Fais dire un mot en anglais à {X}
     Fais croire un tout petit mensonge à {X}, puis avoue
+    Fais goûter quelque chose à {X}
+    Fais dire le nom d’une ville à {X}
+    Fais changer {X} de place
+    Fais montrer sa langue à {X}
+    Fais dire « mais non ! » à {X}
+    Fais parler {X} de son animal ou d’un animal qu’il veut
+    Fais se lever {X}
+    Fais chuchoter {X}
+    Fais deviner à {X} l’heure d’arrivée
+    Fais prendre un selfie à {X}
+    Fais fermer les yeux à {X} pendant cinq secondes
+    Fais citer trois fruits à {X}
   `) },
 };
 
 /** La valise piégée : des thèmes où l'on trouve vite plein de mots. */
-export const THEMES_VALISE = lignes(`
+const VALISE = ranger(`
+  # droles | Drôles de listes
   Des choses qui puent
+  # nature | Nature et animaux
   Des fruits
   Des légumes
   Des choses qu’on oublie de mettre dans sa valise
@@ -504,6 +811,7 @@ export const THEMES_VALISE = lignes(`
   Des animaux marins
   Des insectes
   Des races de chien
+  # manger | À manger et marques
   Des marques de voiture
   Des marques de vêtements
   Des marques de gâteaux ou de bonbons
@@ -514,6 +822,7 @@ export const THEMES_VALISE = lignes(`
   Des boissons
   Des choses qu’on mange avec les doigts
   Des choses qui se mangent froides
+  # bus | Dans le bus et en voyage
   Des excuses pour arriver en retard
   Des excuses pour ne pas faire ses devoirs
   Des choses qu’on dit au chauffeur
@@ -523,6 +832,7 @@ export const THEMES_VALISE = lignes(`
   Des choses qu’on trouve dans une salle de bain
   Des choses qu’on trouve dans un frigo
   Des choses qu’on trouve à la plage
+  # objets | Objets et couleurs
   Des choses qui font du bruit
   Des choses qui brillent
   Des choses rondes
@@ -540,6 +850,7 @@ export const THEMES_VALISE = lignes(`
   Des choses qui énervent dans les transports
   Des choses qu’on ne prête jamais
   Des choses qu’on perd tout le temps
+  # culture | Culture et loisirs
   Des métiers
   Des métiers dangereux
   Des sports
@@ -555,6 +866,7 @@ export const THEMES_VALISE = lignes(`
   Des jeux vidéo
   Des jeux de société
   Des applications de téléphone
+  # mots | École, prénoms et mots
   Des matières à l’école
   Des prénoms de garçon
   Des prénoms de fille
@@ -577,56 +889,144 @@ export const THEMES_VALISE = lignes(`
   Des choses qu’on crie dans un stade
   Des peurs
   Des pouvoirs magiques
+  # bus
+  Des choses qu’on fait quand on s’ennuie dans un bus
+  Des panneaux de la route
+  Des bruits qu’on entend dans un bus
+  Des choses qu’on met dans la soute
+  Des raisons de s’arrêter sur la route
+  Des choses qu’on oublie dans le bus
+  Des pièces d’un bus ou d’une voiture
+  Des chansons qu’on chante en voyage
+  Des snacks de voyage
+  Des villes où va un car de nuit
+  Des phrases de GPS
+  Des jeux qu’on fait en voiture
+  # nature
+  Des oiseaux
+  Des choses qu’on voit dans le ciel
+  Des choses qu’on trouve en forêt
+  Des bébés animaux, avec leur vrai nom
+  # manger
+  Des sauces
+  Des céréales ou choses du petit déjeuner
+  Des choses qu’on met dans un sandwich
+  Des restaurants rapides
+  # objets
+  Des choses qui ont des roues
+  Des choses qui tiennent dans une poche
+  Des choses qui s’allument
+  Des choses qui cassent facilement
+  # culture
+  Des youtubeurs ou streameurs
+  Des personnages de dessin animé
+  Des danses
+  Des acteurs ou actrices
+  # mots
+  Des mots qui commencent par « bus » ou « car »
+  Des verbes qui commencent par R
+  Des mots très longs
+  Des noms de rue
+  # droles
+  Des cadeaux que personne ne veut
+  Des noms pour un chat
+  Des façons de dire non
+  Des phrases de prof
 `);
 
 /** Petit bac du bus. */
-export const CATEGORIES_BAC = lignes(`
+const BAC = ranger(`
+  # classiques | Les classiques
   Prénom
   Animal
   Pays ou ville
   Fruit ou légume
   Métier
+  Objet
+  Couleur ou matière
+  Fleur, arbre ou plante
+  Moyen de transport
+  Plat ou dessert
+  Boisson
+  Sport
+  Vêtement
+  Partie du corps
+  Instrument de musique
+  Capitale
+  Prénom de grand-mère ou de grand-père
+  # bus | Dans le bus
   Objet trouvé sous un siège
   Excuse pour un retard
-  Chose qu’on emporte en voyage
-  Chose qui pue
   Chose qu’on crie au chauffeur
   Chose qu’on voit par la fenêtre
   Truc qu’on mange dans le bus
   Raison de rater son arrêt
+  Chose plus grande qu’un bus
+  Chose interdite dans un bus
+  Nom pour ce bus
+  Nom d’arrêt de bus qui n’existe pas
+  Bruit qu’on entend dans un bus
+  Bagage bizarre dans la soute
+  Panneau de la route
+  Occupation pour un long trajet
+  Raison de s’arrêter d’urgence
+  Chose qu’on oublie dans un bus
+  Pièce d’un bus ou d’une voiture
+  # voyage | Voyage et vacances
+  Chose qu’on emporte en voyage
+  Destination de vacances
+  Nom de bateau
+  Souvenir de vacances
+  Chose qu’on trouve à la plage
+  Chose qu’on fait au camping
+  Monument
+  Chose qu’on achète sur une aire d’autoroute
+  Île, montagne ou fleuve
+  # culture | Films, musique et jeux
   Film ou série
   Chanteur, chanteuse ou groupe
   Personnage de fiction
   Marque
-  Chose plus grande qu’un bus
+  Application ou site
+  Jeu vidéo ou jeu de société
+  Chanson
+  Personne célèbre
+  Dessin animé
+  Super-héros ou méchant
+  # droles | Catégories idiotes
+  Chose qui pue
   Chose plus petite qu’une fourmi
   Cadeau nul
   Cadeau de rêve
   Mot qu’on n’ose pas dire devant sa grand-mère
   Surnom pour un ami
-  Nom de bateau
   Nom de groupe de rock
-  Chose qu’on fait en cachette
-  Chose qui fait peur
-  Chose qui fait du bruit
-  Chose interdite dans un bus
-  Chose qu’on ne mange qu’une fois
   Pouvoir magique inutile
   Titre de livre qui n’existe pas
   Parfum de glace dégoûtant
-  Destination de vacances
-  Sport
-  Vêtement
-  Partie du corps
+  Insulte très polie
+  Nom de chien ridicule
+  Invention inutile
+  Règlement absurde
+  Chose à ne jamais dire à un policier
+  Excuse pour ne pas faire ses devoirs
+  # quotidien | Vie de tous les jours
+  Chose qu’on fait en cachette
+  Chose qui fait peur
+  Chose qui fait du bruit
+  Chose qu’on ne mange qu’une fois
   Chose ronde
   Chose froide
   Chose qu’on perd toujours
-  Instrument de musique
-  Application ou site
-  Insulte très polie
   Phrase de parent
+  Phrase de prof
   Chose qu’on trouve dans une poche
   Chose qu’on dit en se réveillant
+  Chose qui coûte cher
+  Chose qu’on trouve dans un frigo
+  Chose qui colle
+  Chose qu’on trouve à l’école
+  Raison d’être content
 `);
 
 /** Questions d'estimation : question | réponse | unité. Des ordres de grandeur qui ne bougent pas. */
@@ -668,3 +1068,22 @@ export const ESTIMATIONS = lignes(`
   Année du permis à points en France | 1992 |
   Année où la ceinture devient obligatoire dans les cars français équipés | 2003 |
 `).map((l) => { const [texte, n, unite] = l.split('|').map((x) => x.trim()); return { texte, n: Number(n), unite: unite ?? '' }; });
+
+const toutes = (paquets) => paquets.flatMap((p) => p.idees);
+export const QUESTIONS = toutes(QUI), DESTINATIONS = toutes(LIEUX), THEMES_DIX = toutes(DIX), THEMES_VALISE = toutes(VALISE), CATEGORIES_BAC = toutes(BAC);
+
+/** Les idées de chaque jeu, rangées en paquets. C'est ce qu'on coche dans les réglages. */
+export const IDEES = { qui: QUI, billet: LIEUX, dix: DIX, valise: VALISE, bac: BAC, bingo: Object.entries(VUES).map(([id, v]) => ({ id, nom: v.nom, idees: v.choses })) };
+export const texteIdee = (x) => x.texte ?? x;
+
+/** Réglage des idées : paquets choisis (aucun = tous) et idées décochées une par une, notées « paquet.numéro ». */
+export function ideesValides(jeu, r = {}, defaut = []) {
+  const paquets = IDEES[jeu], choix = Array.isArray(r.paquets) ? paquets.map((p) => p.id).filter((id) => r.paquets.includes(id)) : defaut;
+  const existe = new Set(paquets.flatMap((p) => p.idees.map((_, i) => `${p.id}.${i}`)));
+  return { paquets: choix, sans: Array.isArray(r.sans) ? [...new Set(r.sans)].filter((k) => existe.has(k)) : [] };
+}
+/** Les idées à utiliser, d'après ces réglages. */
+export function ideesChoisies(jeu, { paquets, sans }) {
+  const non = new Set(sans);
+  return [...new Set(IDEES[jeu].filter((p) => !paquets.length || paquets.includes(p.id)).flatMap((p) => p.idees.filter((_, i) => !non.has(`${p.id}.${i}`))))];
+}

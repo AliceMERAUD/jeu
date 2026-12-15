@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agirTrajet, classementTrajet, creerTrajet, foule, reprendreTrajet, ticTrajet } from '../public/js/jeux/trajet.js';
 import { JEUX } from '../public/js/jeux/index.js';
-import { manchesPour, maxImposteurs, pointsDePlace } from '../public/js/jeux/imposteur.js';
+import { maxImposteurs, pointsDePlace } from '../public/js/jeux/imposteur.js';
 import { MINIS } from '../public/js/jeux/minis.js';
 import { ESTIMATIONS } from '../public/js/jeux/contenus.js';
 import { bonneLettre } from '../public/js/jeux/bac.js';
@@ -120,23 +120,24 @@ test('code : morceaux tous distribués, solution jamais envoyée, malus, victoir
   const p = partie('code', 2, { minutes: 5 }); p.agir('a', 'commencer'); p.tic(300_001); assert.equal(p.etat.gagne, false);
 });
 
-test('imposteur : 15 mini-jeux, une seule aide, secrète, et chacun son tour', () => {
+test('imposteur : 15 mini-jeux, une seule aide, secrète', () => {
   assert.equal(MINIS.length, 15); for (const m of MINIS) { const t = JSON.stringify(m.creer(Math.random)); assert.ok(t.length < 12_000, m.id + t.length); assert.ok(m.dire(m.min) && m.aide && m.consigne); }
-  const p = partie('imposteur', 5, { tours: 3 }), imp = [], minis = [];
+  const p = partie('imposteur', 5, { manches: 15 }), imp = [], minis = [];
   while (p.etat.phase !== 'fin') {
     const aides = [...'abcde'].filter((x) => p.vue(x).aide); assert.equal(aides.length, 1); imp.push(aides[0]); minis.push(p.etat.mini);
     const autre = [...'abcde'].find((x) => x !== aides[0]), { aide, ...v } = p.vue(autre), { aide: b, moi, ...w } = p.vue(aides[0]); assert.deepEqual({ ...v, moi: 0 }, { ...w, moi: 0 }, 'rien d’autre ne distingue l’imposteur'); assert.ok(aide === false && b === true && moi);
     [...'abcde'].forEach((x, i) => p.agir(x, 'score', { manche: p.etat.manche, valeur: i * 3 + 5 })); assert.equal(p.etat.phase, 'vote'); assert.ok(!('resultat' in p.vue('a')));
-    for (const x of 'abcde') p.agir(x, 'voter', { pour: x === 'a' ? 'b' : 'a' }); p.agir('a', 'suivant', { manche: p.etat.manche });
+    for (const x of [aides[0], ...[...'abcde'].filter((y) => y !== aides[0])]) p.agir(x, 'voter', { pour: x === 'a' ? 'b' : 'a' }); p.agir('a', 'suivant', { manche: p.etat.manche });
   }
-  assert.equal(new Set(minis).size, 15); for (const x of 'abcde') assert.equal(imp.filter((y) => y === x).length, 3);
+  assert.equal(new Set(minis).size, 15); assert.equal(imp.length, 15);
 });
 
 /** Joue une manche : ordre du meilleur au moins bon, puis votes { joueur: cible }. */
 function manche(p, ordre, votes) {
   for (const q of 'abcdefghijkl') if (p.etat.ordre.includes(q) && !ordre.includes(q)) p.agir(q, 'score', { manche: p.etat.manche, valeur: null });
   Object.assign(p.etat, { mini: 'doigts' }); ordre.forEach((q, i) => p.agir(q, 'score', { manche: p.etat.manche, valeur: 60 - i, depart: 10 }));
-  for (const [q, pour] of Object.entries(votes)) p.agir(q, 'voter', { pour });
+  const imp = (q) => p.etat.imposteurs.includes(q); // l'imposteur vote avant les autres : on ne l'attend pas
+  for (const [q, pour] of Object.entries(votes).sort((x, y) => imp(y[0]) - imp(x[0]))) p.agir(q, 'voter', { pour });
   if (p.etat.phase === 'vote') p.agir('a', 'forcer');
 }
 
@@ -170,18 +171,20 @@ test('imposteur : un vote déplace 10 points, jamais plus que ce que la manche a
       for (const j of tous) { assert.ok(q.etat.points[j] >= (avant[j] ?? 0), 'une manche ne fait jamais perdre de points en tout'); }
       q.agir('a', 'suivant', { manche: q.etat.manche });
     }
-    assert.equal(JEUX.imposteur.vue(q.etat, 'a').total, n); assert.ok(JEUX.imposteur.vainqueurs(q.etat).length >= 1);
+    assert.equal(q.etat.manche, 6); assert.ok(JEUX.imposteur.vainqueurs(q.etat).length >= 1);
   }
 });
 
 test('imposteur : égalité finale, arrivées et départs', () => {
   const p = partie('imposteur', 3); Object.assign(p.etat, { points: { a: 50, b: 50, c: 50 }, trouves: { a: 1, b: 2, c: 2 }, premiers: { c: 1 } });
   assert.deepEqual(JEUX.imposteur.vainqueurs(p.etat), ['c']);
-  JEUX.imposteur.arriver(p.etat, { id: 'd', nom: 'D' }, p.ctx); assert.equal(p.vue('a').total, 4, 'celui qui arrive aura aussi son tour');
-  const vus = []; while (p.etat.phase !== 'fin') { vus.push(...p.etat.imposteurs); manche(p, [...p.etat.ordre], {}); p.agir('a', 'suivant', { manche: p.etat.manche }); }
-  assert.deepEqual([...vus].sort(), ['a', 'b', 'c', 'd']);
-  const q = partie('imposteur', 4), parti = q.etat.sac[0]; JEUX.imposteur.partir(q.etat, parti, q.ctx); assert.equal(q.vue(q.etat.ordre[0]).total, 3);
-  for (let k = 0; k < 60; k++) { const r = partie('imposteur', 4, { tours: 4 }), s = []; while (r.etat.phase !== 'fin') { s.push(r.etat.imposteurs[0]); manche(r, [...r.etat.ordre], {}); r.agir('a', 'suivant', { manche: r.etat.manche }); } assert.equal(s.length, 16); s.forEach((x, j) => assert.notEqual(x, s[j - 1])); }
+  JEUX.imposteur.arriver(p.etat, { id: 'd', nom: 'D' }, p.ctx); 
+  p.agir('a', 'forcer'); manche(p, [...p.etat.ordre], {}); p.agir('a', 'suivant', { manche: 1 }); assert.ok(p.etat.ordre.includes('d'), 'il joue dès la manche suivante');
+  const q = partie('imposteur', 4), parti = q.etat.imposteurs[0]; JEUX.imposteur.partir(q.etat, parti, q.ctx); assert.equal(q.etat.manche, 1); assert.ok(!q.etat.imposteurs.includes(parti) && q.etat.imposteurs.length === 1, 'manche refaite avec un autre');
+  // Tiré au hasard : tout le monde a la même chance, et on peut l'être deux fois de suite ou jamais.
+  const n = { a: 0, b: 0, c: 0, d: 0 }; let suite = 0, jamais = 0;
+  for (let k = 0; k < 400; k++) { const r = partie('imposteur', 4, { manches: 5 }), l = []; while (r.etat.phase !== 'fin') { l.push(r.etat.imposteurs[0]); manche(r, [...r.etat.ordre], {}); r.agir('a', 'suivant', { manche: r.etat.manche }); } l.forEach((x, m) => { n[x]++; suite += x === l[m - 1]; }); jamais += new Set(l).size < 4; assert.equal(l.length, 5); }
+  for (const x of Object.values(n)) assert.ok(x > 400 && x < 600, JSON.stringify(n)); assert.ok(suite > 200 && jamais > 200);
 });
 
 test('imposteur : être l’imposteur est avantageux si moins de la moitié le trouve, risqué sinon', () => {
@@ -195,26 +198,25 @@ test('imposteur : être l’imposteur est avantageux si moins de la moitié le t
   }
 });
 
-test('imposteur : plusieurs imposteurs, chacun son tour, et les points se partagent', () => {
+test('imposteur : plusieurs imposteurs, et les points se partagent', () => {
   assert.deepEqual([3, 4, 5, 7, 10, 12].map(maxImposteurs), [1, 1, 2, 3, 4, 5]);
-  for (let n = 3; n <= 12; n++) for (let k = 1; k <= 5; k++) for (let tours = 1; tours <= 3; tours++) {
-    const p = partie('imposteur', n, { imposteurs: k, tours }), fois = {}, tailles = [], vrai = Math.min(k, maxImposteurs(n)), total = p.vue('a').total; assert.equal(total, manchesPour(n, k, tours), `${n} ${k} ${tours}`);
+  for (let n = 3; n <= 12; n++) for (let k = 1; k <= 5; k++) {
+    const p = partie('imposteur', n, { imposteurs: k, manches: 6 }), vrai = Math.min(k, maxImposteurs(n)); assert.equal(p.vue('a').total, 6);
     while (p.etat.phase !== 'fin') {
-      const imps = p.etat.imposteurs, avant = { ...p.etat.points }; tailles.push(imps.length); assert.equal(new Set(imps).size, imps.length); assert.ok(imps.length < n / 2);
-      for (const x of p.etat.ordre) { const v = p.vue(x), moi = imps.includes(x); assert.equal(v.aide, moi); assert.equal(v.nbImposteurs, imps.length); assert.deepEqual(v.complices, moi ? imps.filter((y) => y !== x) : []); fois[x] = (fois[x] ?? 0) + moi; }
+      const imps = p.etat.imposteurs, avant = { ...p.etat.points }; assert.equal(new Set(imps).size, vrai); assert.ok(imps.length < n / 2);
+      for (const x of p.etat.ordre) { const v = p.vue(x), moi = imps.includes(x); assert.equal(v.aide, moi); assert.equal(v.nbImposteurs, imps.length); assert.deepEqual(v.complices, moi ? imps.filter((y) => y !== x) : []); }
       const v = {}; for (const x of p.etat.ordre) if (Math.random() < 0.9) { const c = p.etat.ordre.filter((m) => m !== x); v[x] = c[Math.floor(Math.random() * c.length)]; }
       manche(p, [...p.etat.ordre].sort(() => Math.random() - 0.5), v); const r = p.etat.resultat, g = p.etat.gains;
       for (const x of p.etat.ordre) assert.ok(p.etat.points[x] >= (avant[x] ?? 0));
       const somme = (o) => Object.values(o).reduce((a, b) => a + b, 0), libre = imps.every((i) => -r.vote[i] < g[i]); if (libre) assert.equal(somme(r.vote) + somme(r.accuses), 0, 'rien ne se perd');
       p.agir('a', 'suivant', { manche: p.etat.manche });
     }
-    assert.equal(tailles.length, total); for (const x of p.etat.ordre) assert.equal(fois[x], tours, 'chacun autant de fois'); assert.ok(Math.max(...tailles) - Math.min(...tailles) <= 1 && Math.max(...tailles) <= vrai, tailles.join());
   }
   let p = partie('imposteur', 6, { imposteurs: 2 }), [i, j] = p.etat.imposteurs, [w, x, y, z] = [...'abcdef'].filter((q) => q !== i && q !== j);
   manche(p, [i, j, w, x, y, z], { [w]: i, [x]: i, [y]: z, [i]: j, [j]: w }); // w et x trouvent i, y accuse z, z ne vote pas : butin 7 + 10 = 17
   assert.deepEqual(p.etat.resultat.vote, { [w]: 10, [x]: 10, [y]: -10, [z]: -10, [i]: 8 - 20, [j]: 9 }, 'j, pas repéré, prend le point qui reste'); assert.deepEqual(p.etat.resultat.accuses, { [z]: 3 });
   p = partie('imposteur', 6, { imposteurs: 2 }); [i, j] = p.etat.imposteurs; JEUX.imposteur.partir(p.etat, i, p.ctx); assert.equal(p.etat.manche, 1); assert.deepEqual(p.etat.imposteurs, [j], 'l’autre continue seul');
-  const mini = p.etat.sac.length; JEUX.imposteur.partir(p.etat, j, p.ctx); assert.equal(p.etat.manche, 1); assert.ok(p.etat.imposteurs.length >= 1 && p.etat.sac.length < mini, 'plus d’imposteur : manche refaite');
+  JEUX.imposteur.partir(p.etat, j, p.ctx); assert.equal(p.etat.manche, 1); assert.ok(p.etat.imposteurs.length >= 1, 'plus d’imposteur : manche refaite');
 });
 
 test('imposteur en ligne : départ commun, et avancée de chacun', () => {
@@ -226,9 +228,9 @@ test('imposteur en ligne : départ commun, et avancée de chacun', () => {
   assert.deepEqual(s.nouvellesAvances(), { t: 'avances', manche: 1, j: { [a.id]: [4], [b.id]: [1000, 2] } }); assert.equal(s.nouvellesAvances(), null, 'envoyé une seule fois');
   assert.deepEqual(p.scores, {}, 'l’avancée ne compte pas dans le score');
   for (const j of [a, b, c]) s.jouer(j, { type: 'score', manche: 1, valeur: 60, depart: 1 }); s.avancer(a, { manche: 1, n: 5 }); assert.equal(p.phase, 'vote'); assert.equal(s.nouvellesAvances(), null);
-  for (const [x, y] of [[a, b], [b, c], [c, a]]) s.jouer(x, { type: 'voter', pour: y.id }); s.jouer(a, { type: 'suivant', manche: 1 });
+  for (const [x, y] of [[a, b], [b, c], [c, a]].sort(([x], [y]) => p.imposteurs.includes(y.id) - p.imposteurs.includes(x.id))) s.jouer(x, { type: 'voter', pour: y.id }); s.jouer(a, { type: 'suivant', manche: 1 });
   assert.equal(p.depart, null); s.jouer(a, { type: 'pret', manche: 2 }); s.jouer(b, { type: 'pret', manche: 2 }); s.deconnecter(c); assert.equal(s.tic(), false, 'un tunnel : on l’attend 30 s'); t += 30_001; assert.ok(s.tic()); assert.equal(p.depart, t + 3000, 'on n’attend pas un absent');
-  const q = partie('imposteur', 3); q.agir('a', 'pret', { manche: 1 }); assert.equal(q.tic(44_000), false); assert.equal(q.tic(2000), true); assert.ok(q.etat.depart, 'un distrait ne bloque personne');
+  const q = partie('imposteur', 3); q.agir('a', 'pret', { manche: 1 }); assert.equal(q.tic(89_000), false); assert.equal(q.tic(2000), true); assert.ok(q.etat.depart, 'un distrait ne bloque personne');
   const l = partie('imposteur', 3, {}, { local: true }); assert.equal(l.etat.fin, null);
 });
 
@@ -237,4 +239,13 @@ test('mini-jeux : la monnaie tombe juste et les questions de route sont lisibles
     assert.equal(q.prix + q.bon, q.donne); assert.ok(q.prix > 0 && q.bon > 0); assert.equal(new Set(q.choix).size, 4); assert.ok(q.choix.includes(q.bon) && q.choix.every((x) => x > 0 && x % 10 === 0), JSON.stringify(q));
   }
   assert.ok(ESTIMATIONS.length >= 30); for (const q of ESTIMATIONS) assert.ok(q.n > 0 && q.texte.length > 10, q.texte);
+});
+
+test('imposteur : son vote ne compte pas et on ne l’attend pas', () => {
+  const p = partie('imposteur', 4), i = p.etat.imposteurs[0], autres = [...'abcd'].filter((x) => x !== i);
+  for (const x of 'abcd') p.agir(x, 'score', { manche: 1, valeur: 60, depart: 1 });
+  p.agir(i, 'voter', { pour: autres[0] }); for (const x of autres.slice(0, 2)) p.agir(x, 'voter', { pour: i }); assert.equal(p.etat.phase, 'vote');
+  p.agir(autres[2], 'voter', { pour: i }); assert.equal(p.etat.phase, 'resultat'); assert.deepEqual(p.etat.resultat.accuses, {}, 'personne ne gagne 3 points grâce au vote de l’imposteur');
+  const q = partie('imposteur', 4), k = q.etat.imposteurs[0]; for (const x of 'abcd') q.agir(x, 'score', { manche: 1, valeur: 60, depart: 1 });
+  for (const x of 'abcd') if (x !== k) q.agir(x, 'voter', { pour: k }); assert.equal(q.etat.phase, 'resultat', 'on n’attend pas le vote de l’imposteur');
 });

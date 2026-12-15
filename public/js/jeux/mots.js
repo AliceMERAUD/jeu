@@ -2,6 +2,17 @@
 // Pour en ajouter : écris-les dans le bon thème, séparés par des virgules.
 
 const THEMES = {
+  bus: ['Dans le bus et en voyage', `
+    chauffeur, volant, klaxon, siège, accoudoir, appuie-tête, ceinture, soute, valise, sac à dos, ticket, billet, contrôleur, fraudeur,
+    arrêt de bus, terminus, gare routière, correspondance, horaire, retard, embouteillage, péage, autoroute, rond-point, tunnel, virage,
+    marche arrière, clignotant, rétroviseur, essuie-glace, phare, frein à main, accélérateur, embrayage, moteur, pneu, roue de secours,
+    crevaison, panne, dépanneuse, station-service, essence, aire de repos, pause pipi, machine à café, sandwich, chips, bonbon, gourde,
+    mal des transports, sac à vomi, coussin de voyage, sieste, ronflement, écouteurs, chargeur, batterie, playlist, GPS, itinéraire,
+    carte routière, panneau, limitation de vitesse, radar, caravane, camping-car, remorque, camion-citerne, car scolaire, navette,
+    voisin de siège, place assise, barre de maintien, marteau brise-vitre, sortie de secours, portière, fenêtre, rideau, climatisation,
+    buée, micro, passager, voyageur, auto-stoppeur, guide touristique, souvenir, carte postale, coup de soleil, passeport, frontière, douane,
+    colonie de vacances, sortie scolaire, fond du bus, première rangée, couloir, file d'attente, compteur, conduite de nuit, demi-tour`],
+
   animaux: ['Animaux', `
     chat, chien, cheval, vache, cochon, mouton, chèvre, lapin, poule, coq, canard, oie, dindon, âne, souris, rat, hamster,
     écureuil, hérisson, renard, loup, ours, panda, koala, kangourou, girafe, éléphant, lion, tigre, léopard, guépard, zèbre,

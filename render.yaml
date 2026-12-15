@@ -7,3 +7,7 @@ services:
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /sante
+    envVars:
+      # Facultatif : pour recevoir les commentaires du site dans les « issues » du dépôt (voir README).
+      - key: GITHUB_TOKEN
+        sync: false

@@ -1,5 +1,5 @@
 // Petit bac du bus : une lettre, des catégories, et les réponses identiques valent moins.
-import { CATEGORIES_BAC } from './contenus.js';
+import { ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, nouveautes, faire, meilleurs } from './commun.js';
 import { cle, comparer, propre } from './texte.js';
 
@@ -10,7 +10,7 @@ export const bac = {
   id: 'bac',
   famille: 'Mots',
   nom: 'Petit bac du bus',
-  resume: 'Une lettre, des catégories idiotes, un chrono. Sois rapide, et surtout original.',
+  resume: 'Une lettre, des catégories, un chrono. Sois rapide, et surtout original.',
   min: 2,
   max: 12,
   equipes: false,
@@ -23,10 +23,13 @@ export const bac = {
     'Sur un seul téléphone : une lettre et une catégorie s’affichent, et le premier qui crie une bonne réponse marque le point.',
   ],
 
-  reglages(r = {}) { return { manches: entier(r.manches, 1, 8, 3), temps: entier(r.temps, 45, 180, 90), categories: entier(r.categories, 4, 8, 6), perso: lignesValides(r.perso, 60) }; },
+  // parCategorie : secondes données pour chaque catégorie. 6 catégories à 45 s font 4 min 30 par lettre.
+  reglages(r = {}) { return { manches: entier(r.manches, 1, 8, 3), parCategorie: entier(r.parCategorie, 15, 90, 45), categories: entier(r.categories, 3, 10, 6), perso: lignesValides(r.perso, 60), ...ideesValides('bac', r) }; },
 
   creer(joueurs, reglages, ctx) {
-    const s = this.reglages(reglages), perso = nouveautes(s.perso, ctx.vus, ctx.rand), base = nouveautes(CATEGORIES_BAC, ctx.vus, ctx.rand);
+    const s = this.reglages(reglages), perso = nouveautes(s.perso, ctx.vus, ctx.rand), base = nouveautes(ideesChoisies('bac', s).filter((c) => !perso.includes(c)), ctx.vus, ctx.rand);
+    if (!ctx.local && perso.length + base.length < s.categories) refuser(`Garde au moins ${s.categories} catégories cochées.`);
+    if (!perso.length && !base.length) refuser('Coche au moins une catégorie.');
     const etat = {
       jeu: 'bac', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id), points: {}, historique: [], vus: [],
       // Vos catégories passent en premier, réparties sur les manches.
@@ -104,13 +107,13 @@ function nouvelleManche(etat, ctx) {
   if (etat.manche >= etat.total) { etat.phase = 'fin'; return; }
   etat.manche++;
   const n = etat.local ? 1 : etat.reglages.categories;
-  if (etat.deck.length < n) etat.deck.push(...melanger(CATEGORIES_BAC, ctx.rand));
+  if (etat.deck.length < n) etat.deck.push(...melanger([...new Set([...ideesChoisies('bac', etat.reglages), ...etat.reglages.perso])].filter((c) => !etat.deck.includes(c)), ctx.rand));
   if (!etat.lettres.length) etat.lettres = melanger([...LETTRES], ctx.rand);
   etat.categories = etat.deck.splice(0, n);
   etat.lettre = etat.lettres.shift();
   etat.vus.push(...etat.categories);
   if (etat.local) etat.phase = 'cri';
-  else Object.assign(etat, { phase: 'ecriture', fin: ctx.maintenant + etat.reglages.temps * 1000 });
+  else Object.assign(etat, { phase: 'ecriture', fin: ctx.maintenant + etat.reglages.parCategorie * n * 1000 });
 }
 
 function corriger(etat) { Object.assign(etat, { phase: 'correction', fin: null }); }

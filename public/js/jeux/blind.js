@@ -8,7 +8,7 @@ export const blind = {
   id: 'blind',
   famille: 'Ambiance',
   vainqueurs: (etat) => meilleurs(etat.ordre, etat.points),
-  nom: 'Blind test',
+  nom: 'Blind test de l’autoradio',
   resume: 'Choisissez une playlist, écoutez l’extrait, trouvez le titre et l’artiste. Il faut du réseau.',
   min: 2,
   max: 16,
@@ -23,12 +23,13 @@ export const blind = {
 
   reglages(r = {}) {
     const p = r.playlist;
+    const nb = p && typeof p === 'object' ? entier(p.nb, 0, 2000, 0) : 0;
     return {
-      titres: entier(r.titres, 3, 30, 10),
+      titres: entier(r.titres, 3, Math.max(3, nb || 30), 10), // jamais plus que ce qu'il y a dans la playlist
       duree: entier(r.duree, 10, 30, 30),
       quoi: ['deux', 'titre', 'artiste'].includes(r.quoi) ? r.quoi : 'deux',
       tous: r.tous === true, // le son sort de tous les téléphones
-      playlist: p && typeof p === 'object' ? { titre: propre(p.titre, 80), nb: entier(p.nb, 0, 2000, 0) } : null,
+      playlist: p && typeof p === 'object' ? { titre: propre(p.titre, 80), nb } : null,
     };
   },
 

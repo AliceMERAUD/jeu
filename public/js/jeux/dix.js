@@ -1,5 +1,5 @@
 // De 1 à 10, d'après les règles de Top Ten : chacun répond selon son numéro secret, le capitaine remet dans l'ordre.
-import { THEMES_DIX } from './contenus.js';
+import { ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, nouveautes, faire } from './commun.js';
 import { propre } from './texte.js';
 
@@ -10,27 +10,28 @@ export const dix = {
   famille: 'Ambiance',
   coop: true,
   vainqueurs: () => null,
-  nom: 'De 1 à 10',
-  resume: 'Tous ensemble. Réponds à la question selon ton numéro secret, et le capitaine remet tout le monde dans l’ordre.',
+  nom: 'Les dix sièges',
+  resume: 'Tous ensemble. Réponds selon ton numéro de siège secret, et le placeur remet tout le monde dans l’ordre, de 1 à 10.',
   min: 4,
   max: 10,
   equipes: false,
   ajouts: { bouton: 'Ajouter', label: 'Ton thème', exemple: 'Que fais-tu si tu croises un ours ?', quoi: 'thème' },
   regles: [
-    'À chaque manche, un capitaine choisit une question. Elle a une échelle, par exemple de « super calme » (1) à « panique totale » (10).',
-    'Chacun reçoit un numéro secret de 1 à 10 et invente une réponse qui correspond à ce numéro. Ne dis jamais ton numéro !',
-    'Le capitaine désigne ensuite les joueurs du plus petit au plus grand numéro, d’après leurs réponses.',
+    'À chaque manche, un joueur est le placeur et choisit une question. Elle a une échelle, par exemple de « super calme » (1) à « panique totale » (10).',
+    'Chacun reçoit un numéro de siège secret, de 1 à 10, et invente une réponse qui correspond à ce numéro. Ne dis jamais ton numéro !',
+    'Le placeur désigne ensuite les joueurs du plus petit au plus grand numéro, d’après leurs réponses.',
     'À chaque fois qu’un numéro est plus petit que le précédent, le groupe perd un des 8 jetons.',
     'S’il reste au moins un jeton à la fin des manches, vous avez gagné tous ensemble.',
   ],
 
-  reglages(r = {}) { return { manches: entier(r.manches, 3, 10, 5), perso: lignesValides(r.perso) }; },
+  reglages(r = {}) { return { manches: entier(r.manches, 3, 10, 5), perso: lignesValides(r.perso), ...ideesValides('dix', r) }; },
 
   creer(joueurs, reglages, ctx) {
     if (joueurs.length < 4) refuser('Il faut au moins 4 joueurs.');
     if (joueurs.length > 10) refuser('10 joueurs au maximum pour ce jeu.');
     const s = this.reglages(reglages);
-    const cle = (t) => t.texte, themes = [...s.perso.map((texte) => ({ texte, bas: 'le moins fort', haut: 'le plus fort', perso: true })), ...THEMES_DIX];
+    const cle = (t) => t.texte, themes = [...s.perso.map((texte) => ({ texte, bas: 'le moins fort', haut: 'le plus fort', perso: true })), ...ideesChoisies('dix', s)];
+    if (themes.length < 2) refuser('Coche au moins 2 questions.');
     const ordreThemes = nouveautes(themes.map(cle), ctx.vus, ctx.rand).map((t) => themes.find((x) => x.texte === t));
     const etat = {
       jeu: 'dix', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
@@ -45,7 +46,7 @@ export const dix = {
     const capitaine = pid === etat.capitaine;
     faire({
       theme() {
-        if (etat.phase !== 'theme' || !capitaine) refuser('C’est au capitaine de choisir.');
+        if (etat.phase !== 'theme' || !capitaine) refuser('C’est au placeur de choisir.');
         etat.theme = etat.propositions[a.n === 1 ? 1 : 0];
         etat.vus.push(...etat.propositions.map((t) => t.texte));
         const numeros = melanger([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ctx.rand);
@@ -65,7 +66,7 @@ export const dix = {
         etat.reponses[pid] = propre(a.texte, 140);
       },
       placer() {
-        if (etat.phase !== 'reponses' || (!capitaine && !etat.local)) refuser('C’est au capitaine de classer.');
+        if (etat.phase !== 'reponses' || (!capitaine && !etat.local)) refuser('C’est au placeur de classer.');
         if (!etat.numeros[a.qui] || etat.places.some((x) => x.joueur === a.qui)) refuser('Choisis quelqu’un qui n’est pas encore classé.');
         placer(etat, a.qui);
       },
@@ -118,7 +119,10 @@ function nouvelleManche(etat, ctx) {
   etat.manche++;
   etat.rang = (etat.rang + 1) % etat.ordre.length;
   etat.capitaine = etat.ordre[etat.rang];
-  if (etat.deck.length < 2) etat.deck.push(...melanger(THEMES_DIX, ctx.rand));
+  if (etat.deck.length < 2) {
+    const encore = ideesChoisies('dix', etat.reglages), reste = new Set(etat.deck.map((t) => t.texte));
+    etat.deck.push(...melanger([...encore, ...etat.reglages.perso.map((texte) => ({ texte, bas: 'le moins fort', haut: 'le plus fort', perso: true }))].filter((t) => !reste.has(t.texte)), ctx.rand));
+  }
   etat.propositions = etat.deck.splice(0, 2);
   etat.phase = 'theme';
 }

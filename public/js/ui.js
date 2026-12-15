@@ -115,7 +115,7 @@ export function Avis({ avis }) {
   return html`<div class="avis" role="status">${visible && avis && html`<p onClick=${() => voir(false)}>${avis.message}</p>`}</div>`;
 }
 
-export const Regles = ({ jeu }) => html`<details class="regles"><summary>Règles</summary><ol>${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol></details>`;
+export const Regles = ({ jeu }) => html`<details class="regles"><summary>Toutes les règles</summary><ol>${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol></details>`;
 
 /** Garde l'écran allumé pendant la partie. */
 export function useEcranAllume() {

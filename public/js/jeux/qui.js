@@ -1,5 +1,5 @@
 // Qui du bus… ? : chacun vote pour quelqu'un, et marque un point s'il a voté comme la majorité.
-import { QUESTIONS } from './contenus.js';
+import { ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, nouveautes, presents, depouiller, faire, meilleurs } from './commun.js';
 
 export const qui = {
@@ -27,6 +27,7 @@ export const qui = {
       secret: r.secret === true, // un seul téléphone : voter en se le passant
       seulement: r.seulement === true,
       perso: lignesValides(r.perso),
+      ...ideesValides('qui', r),
     };
   },
 
@@ -34,7 +35,8 @@ export const qui = {
     if (joueurs.length < 3) refuser('Il faut au moins 3 joueurs.');
     const s = this.reglages(reglages);
     if (s.seulement && !s.perso.length) refuser('Ajoutez au moins une question à vous, ou jouez aussi avec celles du site.');
-    const perso = nouveautes(s.perso, ctx.vus, ctx.rand), base = s.seulement ? [] : nouveautes(QUESTIONS, ctx.vus, ctx.rand);
+    const perso = nouveautes(s.perso, ctx.vus, ctx.rand), base = s.seulement ? [] : nouveautes(ideesChoisies('qui', s), ctx.vus, ctx.rand);
+    if (!perso.length && !base.length) refuser('Coche au moins une question.');
     // Vos questions passent toutes, dans la limite du nombre choisi ; le reste vient du site.
     const choix = [...perso, ...base].slice(0, s.questions);
     const etat = {

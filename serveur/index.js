@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Salon, nouveauCode } from './salon.js';
 import { Refus } from '../public/js/jeux/commun.js';
 import { creerDeezer } from './deezer.js';
+import { creerCommentaires } from './commentaires.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = {
@@ -18,7 +19,7 @@ const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
 const MAX_POIDS = 150_000_000; // toutes les photos en cours, en mémoire
 
-export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
+export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires() } = {}) {
   const salons = new Map();
   const liens = new Map(); // ws → { salon, joueur }
 
@@ -27,7 +28,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
       let chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (chemin === '/sante') return res.end('ok');
       if (chemin.startsWith('/api/')) return await api(req, res, chemin);
-      if (chemin === '/' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
+      if (chemin === '/' || chemin === '/commentaires' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
       if (!fichier.startsWith(RACINE + path.sep) || !type) throw new Error('introuvable');
@@ -52,6 +53,11 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));
+      if (chemin === '/api/commentaire' && req.method === 'POST') {
+        let m;
+        try { m = JSON.parse(await corps(req)); } catch (e) { if (e instanceof Refus) throw e; throw new Refus('Commentaire illisible.'); }
+        return json(200, await commentaires.envoyer(m, qui));
+      }
       if (chemin === '/api/photo' && req.method === 'POST') {
         const salon = salons.get(params.get('salon')), joueur = salon?.joueurs.find((j) => j.jeton === req.headers['x-jeton']);
         if (!joueur) throw new Refus('Tu n’es plus dans ce salon.');
@@ -100,9 +106,10 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
 
   async function choisirPlaylist(ws, { salon, joueur }, m) {
     if (joueur.id !== salon.hote) throw new Refus('Seul l’hôte choisit la playlist.');
-    if (salon.partie) throw new Refus('La partie est déjà lancée.');
+    const occupe = () => salon.partie && salon.partie.phase !== 'fin'; // entre deux parties, on peut changer de playlist
+    if (occupe()) throw new Refus('La partie est déjà lancée.');
     const p = m.liste ? await deezer.depuisListe(m.liste) : await deezer.charger(m.lien ?? '');
-    if (salon.partie || !salons.has(salon.code)) return;
+    if (occupe() || !salons.has(salon.code)) return;
     salon.poserPlaylist(p);
     diffuser(salon);
   }

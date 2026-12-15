@@ -1,5 +1,5 @@
 // Bingo de la fenêtre : on coche ce qu'on voit dehors.
-import { VUES, SANS_PHOTO } from './contenus.js';
+import { SANS_PHOTO, ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, faire, meilleurs } from './commun.js';
 
 export const bingo = {
@@ -23,15 +23,17 @@ export const bingo = {
   ],
 
   reglages(r = {}) {
-    const lieux = Array.isArray(r.lieux) ? Object.keys(VUES).filter((l) => r.lieux.includes(l)) : [];
-    return { taille: entier(r.taille, 3, 5, 4), lieux: lieux.length ? lieux : ['route', 'campagne'], plein: r.plein === true, photos: ['non', 'libre', 'obligatoire'].includes(r.photos) ? r.photos : 'libre', perso: lignesValides(r.perso, 40) };
+    const idees = ideesValides('bingo', { ...r, paquets: r.paquets ?? r.lieux });
+    if (!idees.paquets.length) idees.paquets = ['route', 'campagne'];
+    return { taille: entier(r.taille, 3, 5, 4), ...idees, plein: r.plein === true, photos: ['non', 'libre', 'obligatoire'].includes(r.photos) ? r.photos : 'libre', perso: lignesValides(r.perso, 40) };
   },
 
   creer(joueurs, reglages, ctx) {
     const s = this.reglages(reglages);
     // Sur une grille commune, une mission ne serait plus secrète.
-    const permis = s.lieux.filter((l) => !ctx.local || l !== 'missions'), lieux = permis.length ? permis : ['bus'];
-    const choses = [...new Set([...s.perso, ...lieux.flatMap((l) => VUES[l].choses)])];
+    const permis = s.paquets.filter((l) => !ctx.local || l !== 'missions'), paquets = permis.length ? permis : ['bus'];
+    const choses = [...new Set([...s.perso, ...ideesChoisies('bingo', { paquets, sans: s.sans })])];
+    if (choses.length < s.taille ** 2) refuser(`Il faut au moins ${s.taille ** 2} choses cochées pour cette grille. Il y en a ${choses.length}.`);
     const etat = {
       jeu: 'bingo', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
       choses, vus: [], phase: 'jeu', fin: null, journal: [], gagnant: null, grilles: {}, coches: {},
