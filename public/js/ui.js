@@ -1,0 +1,112 @@
+// Éléments d'interface communs.
+import { html, useEffect, useRef, useState } from '/vendor/preact-htm.js';
+export { html, useEffect, useRef, useState };
+
+export const nomDe = (v, id) => v.joueurs.find((j) => j.id === id)?.nom ?? 'Quelqu’un';
+export const liste = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`);
+export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+export const duree = (s) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`);
+
+const vibrer = (motif) => { try { navigator.vibrate?.(motif); } catch { /* pas grave */ } };
+
+function useReste(fin, decalage = 0) {
+  const calcul = () => (fin ? Math.max(0, Math.ceil((fin - Date.now() - decalage) / 1000)) : null);
+  const [, maj] = useState(0);
+  useEffect(() => {
+    if (!fin) return undefined;
+    const i = setInterval(() => maj((n) => n + 1), 250);
+    return () => clearInterval(i);
+  }, [fin]);
+  const reste = calcul();
+  useEffect(() => { if (reste === 10) vibrer(80); else if (reste === 0) vibrer([200, 80, 200]); }, [reste]);
+  return reste;
+}
+
+/** Revient en haut de l'écran à chaque nouvelle étape. */
+export const useHaut = (etape) => useEffect(() => { scrollTo(0, 0); }, [etape]);
+
+/** La girouette : le panneau lumineux à l'avant du bus. */
+export function Girouette({ ligne, texte, fin, decalage, titre }) {
+  const reste = useReste(fin, decalage);
+  return html`<header class="girouette">
+    ${ligne && html`<span class="ligne">${ligne}</span>`}
+    ${titre ? html`<h1 class="destination">${texte}</h1>` : html`<span class="destination">${texte}</span>`}
+    ${reste !== null && html`<span class=${'chrono' + (reste <= 10 ? ' presse' : '')} role="timer">${mmss(reste)}</span>`}
+  </header>`;
+}
+
+/** Plan de ligne : un arrêt par manche. */
+export function Plan({ total, courant, arrets }) {
+  return html`<ol class="plan" aria-label=${`Manche ${courant + 1} sur ${total}`}>
+    ${Array.from({ length: total }, (_, i) => html`<li key=${i} class=${[arrets[i] ?? '', i === courant ? 'ici' : ''].join(' ')}></li>`)}
+  </ol>`;
+}
+
+/** Écran « passe le téléphone » : rien de secret n'est affiché tant qu'on n'a pas appuyé. */
+export function Relais({ a, detail, bouton, equipe, cle, children }) {
+  const [vu, voir] = useState(null);
+  if (vu === cle) return children;
+  return html`<section class=${'relais' + (equipe === undefined ? '' : ` eq${equipe}`)}>
+    <div class="siege">
+      <p>Passe le téléphone à</p>
+      <h2>${a}</h2>
+      ${detail && html`<p>${detail}</p>`}
+    </div>
+    <button class="principal" onClick=${() => voir(cle)}>${bouton ?? `C’est moi, ${a}`}</button>
+  </section>`;
+}
+
+/** Champ + bouton. onEnvoi renvoie false pour garder le texte. */
+export function Saisie({ label, placeholder, bouton, onEnvoi, max = 40, second, auto, valeur = '' }) {
+  const [texte, ecrire] = useState(valeur);
+  const champ = useRef();
+  const envoyer = (f) => {
+    if (!texte.trim()) return champ.current.focus();
+    if (f(texte.trim()) !== false) ecrire('');
+    return champ.current.focus();
+  };
+  return html`<form class="saisie" onSubmit=${(e) => { e.preventDefault(); envoyer(onEnvoi); }}>
+    <input ref=${champ} aria-label=${label} placeholder=${placeholder ?? label} maxlength=${max} value=${texte} autofocus=${auto}
+      onInput=${(e) => ecrire(e.target.value)} autocomplete="off" enterkeyhint="send" />
+    <button class="principal">${bouton}</button>
+    ${second && html`<button type="button" class="simple" onClick=${() => envoyer(second.onEnvoi)}>${second.bouton}</button>`}
+  </form>`;
+}
+
+/** Bouton qui demande un deuxième appui. */
+export function Confirmer({ children, question, onOui, classe = 'simple' }) {
+  const [arme, armer] = useState(false);
+  useEffect(() => {
+    if (!arme) return undefined;
+    const t = setTimeout(() => armer(false), 4000);
+    return () => clearTimeout(t);
+  }, [arme]);
+  return html`<button type="button" class=${classe + (arme ? ' arme' : '')} onClick=${() => { if (arme) { armer(false); onOui(); } else armer(true); }}>
+    ${arme ? question : children}
+  </button>`;
+}
+
+export function Avis({ avis }) {
+  const [visible, voir] = useState(false);
+  useEffect(() => {
+    if (!avis) return undefined;
+    voir(true); vibrer(40);
+    const t = setTimeout(() => voir(false), 4500);
+    return () => clearTimeout(t);
+  }, [avis?.n]);
+  return html`<div class="avis" role="status">${visible && avis && html`<p onClick=${() => voir(false)}>${avis.message}</p>`}</div>`;
+}
+
+export const Regles = ({ jeu }) => html`<details class="regles"><summary>Règles</summary><ol>${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol></details>`;
+
+/** Garde l'écran allumé pendant la partie. */
+export function useEcranAllume() {
+  useEffect(() => {
+    let verrou = null;
+    const demander = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((v) => { verrou = v; }, () => {}); };
+    demander();
+    document.addEventListener('visibilitychange', demander);
+    return () => { document.removeEventListener('visibilitychange', demander); verrou?.release(); };
+  }, []);
+}

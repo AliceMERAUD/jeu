@@ -1,0 +1,55 @@
+# Fond du bus
+
+Des jeux à plusieurs pour les trajets, dans le navigateur du téléphone.
+
+- **Un seul téléphone** : on se le passe. Une fois le site ouvert une première fois en ligne (en https), ce mode marche sans réseau.
+- **Chacun son téléphone** : un salon avec un code à 4 lettres, relié par le serveur. Si le réseau coupe, la place est gardée.
+
+## Les jeux
+
+**Mots piégés** (4 à 16 joueurs, deux équipes). Le meneur fait deviner un mot à son équipe. Avant, l'équipe d'en face a discuté, proposé et voté des mots pièges. S'il en dit un, elle marque le point.
+Le temps des pièges (30 s à 3 min), le temps pour deviner, le nombre de pièges et de manches se règlent avant la partie.
+
+**Indice unique** (3 à 12 joueurs, coopératif), d'après les règles de *Just One*. Chacun écrit un indice pour le devin, les indices identiques s'annulent.
+
+Les mots viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
+
+## Mettre en ligne (gratuit)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AliceMERAUD/jeu)
+
+Sur l'offre gratuite, le serveur s'endort après 15 minutes sans visite et met environ une minute à se réveiller : ouvrez le site avant de monter dans le bus. Les salons sont gardés en mémoire, ils disparaissent si le serveur redémarre.
+
+## Lancer sur son ordinateur
+
+Il faut [Node.js](https://nodejs.org) 20 ou plus.
+
+```
+npm install
+npm start
+```
+
+Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi s'affiche au démarrage. `npm test` vérifie les règles des jeux.
+
+## Comment c'est rangé
+
+| Dossier | Contenu |
+| --- | --- |
+| `public/js/jeux/` | Les règles. Le même code tourne sur le téléphone et sur le serveur. |
+| `public/js/jeux/mots.js` | La base de mots, par thème. |
+| `public/js/jeux/texte.js` | La comparaison de mots : accents, pluriels, fautes, phonétique. |
+| `public/js/ecrans/` | Les écrans. |
+| `serveur/` | Les salons et la liaison entre téléphones. |
+| `test/` | Les tests. |
+
+### Ajouter un jeu
+
+1. Créer `public/js/jeux/monjeu.js` sur le modèle de `unique.js` (`creer`, `agir`, `tic`, `vue`…). `vue` décide de ce que chaque joueur a le droit de voir.
+2. L'ajouter dans `public/js/jeux/index.js`.
+3. Créer ses écrans dans `public/js/ecrans/` et les brancher dans `salon.js`, `local.js` et `reglages.js`.
+4. Ajouter les nouveaux fichiers à la liste de `public/sw.js`, pour qu'ils marchent sans réseau.
+
+## Crédits
+
+Interface : [Preact](https://preactjs.com) (MIT) et [htm](https://github.com/developit/htm) (Apache 2.0). Polices : Doto et Barlow (SIL Open Font License).
+*Just One* est un jeu de Ludovic Roudy et Bruno Sautter, édité par Repos Production. Ce projet n'y est pas lié.

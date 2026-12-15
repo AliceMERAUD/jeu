@@ -1,0 +1,90 @@
+// Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
+import { html, Confirmer, Girouette, Regles, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
+import { memoire } from '../liaison.js';
+import { JEUX } from '../jeux/index.js';
+import { Refus, melanger } from '../jeux/commun.js';
+import { ChoixJeu, Reglages } from './reglages.js';
+import { PiegesLocal } from './pieges-local.js';
+import { UniqueLocal } from './unique-local.js';
+
+const CLE = 'fdb.local';
+const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal };
+const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
+
+export function Local({ avertir, quitter }) {
+  const etat = useRef(null);
+  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], ...memoire.lire(CLE, {}) };
+  const [, maj] = useState(0);
+  const e = etat.current;
+  const jeu = JEUX[e.choix];
+  const sauver = () => { memoire.ecrire(CLE, e); maj((n) => n + 1); };
+  const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, nomsEquipes: EQUIPES });
+
+  useEffect(() => {
+    const i = setInterval(() => { if (e.partie && e.partie.phase !== 'fin' && jeu.tic(e.partie, ctx())) sauver(); }, 250);
+    return () => clearInterval(i);
+  }, [e.choix]);
+
+  const essayer = (f) => {
+    try { f(); sauver(); return true; } catch (err) {
+      if (!(err instanceof Refus)) throw err;
+      avertir(err.message);
+      return false;
+    }
+  };
+  const ranger = () => {
+    if (e.partie) e.vus = [...new Set([...e.vus, ...e.partie.vus])].slice(-1500);
+    e.partie = null;
+  };
+  const lancer = () => essayer(() => { ranger(); e.partie = jeu.creer(melanger(e.joueurs), e.reglages[e.choix], ctx()); });
+
+  if (e.partie) {
+    const Ecran = ECRANS[e.choix];
+    return html`<${Partie}>
+      <${Ecran} vueDe=${(p) => jeu.vue(e.partie, p)} agir=${(p, type, a = {}) => essayer(() => jeu.agir(e.partie, p, { ...a, type }, ctx()))}
+        boutonsFin=${html`<button class="principal large" onClick=${lancer}>Rejouer</button>
+          <button class="simple large" onClick=${() => { ranger(); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
+      ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); sauver(); }}>Arrêter la partie<//></div>`}
+    <//>`;
+  }
+
+  const ajouter = (nom) => essayer(() => {
+    nom = nom.slice(0, 16);
+    if (e.joueurs.some((j) => j.nom.toLowerCase() === nom.toLowerCase())) throw new Refus(`Il y a déjà ${nom}. Ajoute une initiale.`);
+    const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
+    e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
+  });
+  const manque = jeu.min - e.joueurs.length;
+  const r = jeu.reglages(e.reglages[e.choix]);
+
+  return html`<main class="preparation">
+    <${Girouette} texte="Un téléphone" titre />
+    <div class="corps">
+      <${ChoixJeu} choix=${e.choix} onChange=${(id) => { e.choix = id; sauver(); }} />
+      <p>${jeu.resume}</p>
+      <${Regles} jeu=${jeu} />
+      <section>
+        <h2>Qui joue ?</h2>
+        <ul class="joueurs">
+          ${e.joueurs.map((j) => html`<li key=${j.id}>
+            <strong>${j.nom}</strong>
+            ${jeu.equipes && html`<button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button>`}
+            <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); sauver(); }}>×</button>
+          </li>`)}
+        </ul>
+        <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
+        ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
+      </section>
+      <${Reglages} jeu=${e.choix} r=${r} local onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
+      <footer class="barre-bas">
+        <button class="principal large" disabled=${manque > 0} onClick=${lancer}>${manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : 'Lancer la partie'}</button>
+        <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
+      </footer>
+    </div>
+  </main>`;
+}
+
+function Partie({ children }) {
+  useEcranAllume();
+  return html`<main class="partie">${children}</main>`;
+}

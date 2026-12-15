@@ -1,0 +1,14 @@
+{
+  "name": "jeu",
+  "version": "1.0.0",
+  "description": "Des jeux à plusieurs pour les trajets en bus, sur un téléphone partagé ou chacun le sien.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node serveur/index.js",
+    "dev": "node --watch serveur/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "ws": "^8.18.0" }
+}

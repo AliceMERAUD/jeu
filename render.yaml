@@ -1,0 +1,9 @@
+# Déploiement gratuit sur Render : https://render.com/deploy?repo=https://github.com/AliceMERAUD/jeu
+services:
+  - type: web
+    name: fond-du-bus
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /sante

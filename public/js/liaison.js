@@ -1,0 +1,113 @@
+// Connexion au serveur, avec reprise automatique quand le réseau revient.
+import { useEffect, useState } from '/vendor/preact-htm.js';
+
+const CLE = 'fdb.salon';
+export const memoire = {
+  lire(cle, defaut = null) { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } },
+  ecrire(cle, v) { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ } },
+};
+
+const abonnes = new Set();
+let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, dernierSigne = 0;
+
+export const liaison = {
+  statut: 'libre', // libre | connexion | ok | coupe
+  salon: null, partie: null, decalage: 0, avis: null,
+
+  session: () => memoire.lire(CLE),
+  creer(nom) { ouvrir({ t: 'creer', nom }); },
+  rejoindre(code, nom) {
+    const s = memoire.lire(CLE);
+    ouvrir({ t: 'entrer', code, nom, jeton: s?.code === code ? s.jeton : undefined });
+  },
+  reprendre() {
+    const s = memoire.lire(CLE);
+    if (s) ouvrir({ t: 'entrer', code: s.code, nom: s.nom, jeton: s.jeton, reprise: true });
+  },
+  jeu(type, a = {}) { envoyer({ t: 'jeu', a: { ...a, type } }); },
+  agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
+  quitter() {
+    envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
+    fermer();
+  },
+  avertir(message) { liaison.avis = { message, n: (liaison.avis?.n ?? 0) + 1 }; prevenir(); },
+};
+
+const prevenir = () => abonnes.forEach((f) => f());
+
+function envoyer(m, muet) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+  else if (!muet) liaison.avertir('Pas de réseau pour l’instant. Réessaie dès que c’est reconnecté.');
+}
+
+function fermer(message) {
+  memoire.ecrire(CLE, null);
+  enAttente = null;
+  clearTimeout(rappel); clearInterval(battement);
+  const ancien = ws; ws = null; ancien?.close();
+  Object.assign(liaison, { statut: 'libre', salon: null, partie: null });
+  if (message) liaison.avertir(message); else prevenir();
+}
+
+function ouvrir(bonjour) {
+  clearTimeout(rappel); clearInterval(battement);
+  const ancien = ws; ws = null; ancien?.close();
+  enAttente = bonjour;
+  liaison.statut = liaison.salon ? 'coupe' : 'connexion';
+  prevenir();
+  const c = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws = c;
+  c.onopen = () => {
+    dernierSigne = Date.now();
+    c.send(JSON.stringify(enAttente));
+    battement = setInterval(() => {
+      if (Date.now() - dernierSigne > 25_000) return c.close();
+      if (c.readyState === WebSocket.OPEN) c.send('{"t":"ping"}');
+    }, 8000);
+  };
+  c.onmessage = (e) => {
+    if (c !== ws) return;
+    dernierSigne = Date.now();
+    const m = JSON.parse(e.data);
+    if (m.t === 'bienvenue') {
+      essais = 0;
+      memoire.ecrire(CLE, { code: m.code, jeton: m.jeton, nom: m.nom });
+      memoire.ecrire('fdb.nom', m.nom);
+      enAttente = { t: 'entrer', code: m.code, nom: m.nom, jeton: m.jeton, reprise: true };
+      liaison.statut = 'ok';
+    } else if (m.t === 'etat') {
+      liaison.decalage = m.maintenant - Date.now();
+      liaison.salon = m.salon;
+      liaison.partie = m.partie;
+      prevenir();
+    } else if (m.t === 'introuvable' || m.t === 'parti') fermer(m.message);
+    else if (m.t === 'erreur') {
+      if (!liaison.salon) fermer(m.message); else liaison.avertir(m.message);
+    }
+  };
+  c.onclose = () => {
+    if (c !== ws || !enAttente) return;
+    clearInterval(battement);
+    essais++;
+    if (!liaison.salon && essais > 12) { essais = 0; return fermer('Serveur injoignable. Vérifie ton réseau, ou joue avec un seul téléphone.'); }
+    liaison.statut = liaison.salon ? 'coupe' : 'connexion';
+    prevenir();
+    rappel = setTimeout(() => enAttente && ouvrir(enAttente), Math.min(6000, 500 * 1.6 ** Math.min(essais, 6)));
+  };
+}
+
+const reveiller = () => {
+  if (enAttente && document.visibilityState === 'visible' && ws?.readyState !== WebSocket.OPEN && ws?.readyState !== WebSocket.CONNECTING) ouvrir(enAttente);
+};
+addEventListener('online', reveiller);
+document.addEventListener('visibilitychange', reveiller);
+
+export function useLiaison() {
+  const [, maj] = useState(0);
+  useEffect(() => {
+    const f = () => maj((n) => n + 1);
+    abonnes.add(f);
+    return () => abonnes.delete(f);
+  }, []);
+  return liaison;
+}
