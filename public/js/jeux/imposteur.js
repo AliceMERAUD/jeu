@@ -2,9 +2,11 @@
 import { MINIS, miniDe } from './minis.js';
 import { refuser, entier, melanger, nouveautes, presents, faire, meilleurs } from './commun.js';
 
-const DUREE_JEU = 100_000, DUREE_VOTE = 45_000;
+const DUREE_CARTE = 45_000, DECOMPTE = 3_000, DUREE_JEU = 100_000, DUREE_VOTE = 45_000;
 /** Écart entre deux places, points du dernier, et ce qu'un vote peut prendre : on ne perd jamais plus que ce que le mini-jeu vient de rapporter. */
 export const PAS = 10;
+/** Sur les 10 points d'un vote faux, ce qui console la personne accusée à tort. Le reste va à l'imposteur. */
+export const CONSOLATION = 3;
 
 export const imposteur = {
   id: 'imposteur',
@@ -19,7 +21,8 @@ export const imposteur = {
     'À chaque manche, une seule personne reçoit une aide secrète qui lui facilite le jeu. C’est l’imposteur.',
     'Le mini-jeu classe tout le monde. Le dernier gagne 10 points, l’avant-dernier 20, et ainsi de suite. À 4, ça donne 40, 30, 20 et 10. À score égal, le plus rapide passe devant.',
     'Ensuite, tout le monde vote : qui avait l’aide ? L’imposteur vote aussi, pour ne pas se trahir.',
-    'Si tu trouves l’imposteur, tu lui voles 10 points. Si tu te trompes ou si tu ne votes pas, c’est lui qui t’en vole 10.',
+    'Si tu trouves l’imposteur, tu lui voles 10 points. Si tu te trompes, tu en perds 10 : 7 pour l’imposteur, et 3 pour la personne que tu as accusée à tort. Si tu ne votes pas, les 10 vont à l’imposteur.',
+    'Avec chacun son téléphone, vous démarrez tous en même temps et vous voyez les autres avancer en haut de l’écran.',
     'Un vote ne te prend jamais plus que ce que le mini-jeu vient de te rapporter.',
     'L’imposteur a donc intérêt à bien jouer… mais pas trop. Chacun l’est aussi souvent que les autres.',
   ],
@@ -45,6 +48,11 @@ export const imposteur = {
   agir(etat, pid, a, ctx) {
     const joue = etat.ordre.includes(pid), m = etat.mini && miniDe(etat.mini);
     faire({
+      pret() {
+        if (etat.phase !== 'jeu' || etat.local || etat.depart || !joue || a.manche !== etat.manche || etat.prets.includes(pid)) return;
+        etat.prets.push(pid);
+        verifierPrets(etat, ctx);
+      },
       score() {
         if (etat.phase !== 'jeu' || a.manche !== etat.manche || !joue || pid in etat.scores) return;
         const x = Number(a.valeur), d = Number(a.depart), net = (v, min, max) => Math.round(Math.min(max, Math.max(min, v)) * 1000) / 1000;
@@ -61,16 +69,16 @@ export const imposteur = {
       suivant() { if (etat.phase === 'resultat' && a.manche === etat.manche) nouvelleManche(etat, ctx); },
       forcer() {
         if (!ctx.hote) refuser('Seul l’hôte peut faire ça.');
-        if (etat.phase === 'jeu') classer(etat, ctx); else if (etat.phase === 'vote') depouiller(etat); else if (etat.phase === 'resultat') nouvelleManche(etat, ctx);
+        if (etat.phase === 'jeu' && !etat.local && !etat.depart) donnerDepart(etat, ctx); else if (etat.phase === 'jeu') classer(etat, ctx); else if (etat.phase === 'vote') depouiller(etat); else if (etat.phase === 'resultat') nouvelleManche(etat, ctx);
       },
     }, a);
   },
 
   tic(etat, ctx) {
-    const avant = etat.phase;
+    const avant = etat.phase, parti = etat.depart;
     if (etat.local) return false;
-    if (etat.phase === 'jeu') { if (ctx.maintenant >= etat.fin) classer(etat, ctx); else verifierScores(etat, ctx); } else if (etat.phase === 'vote') { if (ctx.maintenant >= etat.fin) depouiller(etat); else verifierVotes(etat, ctx); }
-    return etat.phase !== avant;
+    if (etat.phase === 'jeu' && !etat.depart) { if (ctx.maintenant >= etat.fin) donnerDepart(etat, ctx); else verifierPrets(etat, ctx); } else if (etat.phase === 'jeu') { if (ctx.maintenant >= etat.fin) classer(etat, ctx); else verifierScores(etat, ctx); } else if (etat.phase === 'vote') { if (ctx.maintenant >= etat.fin) depouiller(etat); else verifierVotes(etat, ctx); }
+    return etat.phase !== avant || etat.depart !== parti;
   },
 
   arriver(etat, j, ctx) {
@@ -97,7 +105,7 @@ export const imposteur = {
     const { phase, fin, local, joueurs, ordre, points, manche, mini, historique, motif } = etat, joue = ordre.includes(pid);
     const v = { jeu: 'imposteur', phase, fin, local, moi: pid, joueurs, ordre, points, manche, total: manche + etat.sac.length, mini, motif, historique, vol: PAS, rangs: rangs(etat), role: joue ? 'joueur' : 'spectateur' };
     if (phase === 'jeu') {
-      v.ontFini = Object.keys(etat.scores);
+      Object.assign(v, { ontFini: Object.keys(etat.scores), prets: etat.prets, depart: etat.depart });
       if (joue) Object.assign(v, { tirage: etat.tirage, aide: pid === etat.imposteur });
     }
     if (phase === 'vote' || phase === 'resultat') Object.assign(v, { classement: etat.classement, gains: etat.gains });
@@ -123,7 +131,7 @@ export function pointsDePlace(scores, sens, ids = Object.keys(scores)) {
 function nouvelleManche(etat, ctx) {
   etat.ordre.push(...etat.attente);
   etat.attente = [];
-  Object.assign(etat, { scores: {}, votes: {}, gains: {}, classement: null, resultat: null, fin: null });
+  Object.assign(etat, { scores: {}, votes: {}, gains: {}, classement: null, resultat: null, fin: null, prets: [], depart: null });
   if (!etat.sac.length) { etat.phase = 'fin'; return; }
   etat.manche++;
   if (!etat.pile.length) etat.pile = melanger(etat.dispo.filter((m) => m !== etat.mini || etat.dispo.length === 1), ctx.rand);
@@ -134,8 +142,15 @@ function nouvelleManche(etat, ctx) {
   const la = presents(etat.sac, ctx);
   [etat.imposteur] = etat.sac.splice(la.length ? etat.sac.indexOf(la[0]) : 0, 1);
   etat.phase = 'jeu';
-  if (!etat.local) etat.fin = ctx.maintenant + DUREE_JEU;
+  if (!etat.local) etat.fin = ctx.maintenant + DUREE_CARTE; // au-delà, on part sans attendre les distraits
 }
+
+/** Chacun son téléphone : tout le monde démarre ensemble, pour se voir avancer. */
+function verifierPrets(etat, ctx) {
+  const la = presents(etat.ordre, ctx);
+  if (la.length && la.every((p) => etat.prets.includes(p))) donnerDepart(etat, ctx);
+}
+function donnerDepart(etat, ctx) { etat.depart = ctx.maintenant + DECOMPTE; etat.fin = etat.depart + DUREE_JEU; }
 
 function verifierScores(etat, ctx) {
   const la = presents(etat.ordre, ctx);
@@ -160,14 +175,18 @@ function verifierVotes(etat, ctx) {
 
 function depouiller(etat) {
   const i = etat.imposteur, votants = etat.ordre.filter((p) => p !== i), bons = votants.filter((p) => etat.votes[p] === i), joue = !!etat.scores[i];
-  const vote = Object.fromEntries(etat.ordre.map((p) => [p, 0]));
+  const vote = Object.fromEntries(etat.ordre.map((p) => [p, 0])), accuses = {}; // accuses : points reçus pour avoir été accusé à tort
   let perdu = 0, vole = 0;
   for (const p of votants) {
-    if (bons.includes(p)) { vote[p] = PAS; perdu += PAS; etat.trouves[p] = (etat.trouves[p] ?? 0) + 1; } else if (joue) { const n = Math.min(PAS, etat.gains[p] ?? 0); vote[p] = -n; vole += n; } // un imposteur qui n'a pas joué ne vole rien
+    if (bons.includes(p)) { vote[p] = PAS; perdu += PAS; etat.trouves[p] = (etat.trouves[p] ?? 0) + 1; } else if (joue) {
+      const n = Math.min(PAS, etat.gains[p] ?? 0), c = etat.votes[p], part = c && n ? CONSOLATION : 0;
+      vote[p] = -n; vole += n - part;
+      if (part) accuses[c] = (accuses[c] ?? 0) + part;
+    } // un imposteur qui n'a pas joué ne vole rien
   }
   vote[i] = vole - Math.min(perdu, (etat.gains[i] ?? 0) + vole); // il peut tout rendre, mais jamais plus que ce que la manche lui a rapporté
-  for (const p of etat.ordre) etat.points[p] = (etat.points[p] ?? 0) + vote[p];
-  etat.resultat = { imposteur: i, bons, vote, joue, votes: { ...etat.votes } };
+  for (const p of etat.ordre) etat.points[p] = (etat.points[p] ?? 0) + vote[p] + (accuses[p] ?? 0);
+  etat.resultat = { imposteur: i, bons, vote, accuses, joue, votes: { ...etat.votes } };
   etat.historique.push({ mini: etat.mini, imposteur: i, gagnant: etat.classement[0].joueur, bons: bons.length });
   etat.phase = 'resultat';
   etat.fin = null;

@@ -430,6 +430,13 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 /* Mini-jeux de l'imposteur */
 .mini { flex: 1; display: flex; flex-direction: column; gap: .8rem; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .classement small { display: block; font-weight: 450; }
+.course { position: relative; height: calc(var(--n) * 1.55rem + .25rem); margin: 0 0 .2rem; padding: 0; list-style: none; border-radius: .7rem; background: repeating-linear-gradient(90deg, #fff5 0 .7rem, #0000 .7rem 1.5rem) 0 100% / 100% 2px no-repeat, #3D4A44; overflow: hidden; }
+.course li { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: .2rem; height: 1.35rem; padding: 0 .4rem; border-radius: .35rem .6rem .25rem .25rem; background: #fff; color: var(--encre); font-size: .8rem; line-height: 1; transition: left .35s linear; }
+.course li span { overflow: hidden; white-space: nowrap; font-weight: 600; }
+.course li b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.course .moi { background: var(--vert); z-index: 1; }
+.course .fini { opacity: .65; }
+.decompte { flex: 1; display: grid; place-items: center; min-height: 14rem; font-size: 9rem; font-weight: 900; line-height: 1; }
 .jauge { height: .7rem; border-radius: .35rem; background: var(--trait); overflow: hidden; }
 .jauge i { display: block; height: 100%; background: var(--vert); transform-origin: left; }
 .feu { position: relative; flex: 1; min-height: 18rem; border: 0; border-radius: 1.6rem; color: #fff; font-size: 2rem; font-weight: 850; }
@@ -469,6 +476,9 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .slalom { position: relative; flex: 1; min-height: 24rem; border-radius: 1.4rem; overflow: hidden; background: linear-gradient(90deg, #0000 32.8%, #fff8 32.8% 33.8%, #0000 33.8% 66.2%, #fff8 66.2% 67.2%, #0000 67.2%) #3D4A44; touch-action: none; }
 .slalom b, .slalom i { position: absolute; width: 33.33%; height: 14%; }
 .slalom b::before, .slalom i::before { content: ''; position: absolute; inset: 0 18%; border-radius: .6rem; background: var(--stop); border: 3px solid var(--encre); }
+.slalom u { position: absolute; width: 33.33%; height: 14%; text-decoration: none; transition: left .15s; }
+.slalom u span { position: absolute; inset: 0 20%; display: grid; place-items: center; border: 3px solid #fff; border-radius: .6rem; background: #ffffff59; color: #fff; font-size: .85rem; font-weight: 800; }
+.slalom .arret { opacity: .45; }
 .slalom i { top: 75%; transition: left .09s; }
 .slalom i::before { background: var(--vert); }
 .slalom .touche::before { background: #fff; }
@@ -506,6 +516,32 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .chemin .rang { box-shadow: inset 0 0 0 2px var(--encre); }
 .chemin .plein { background: var(--vert); }
 .chemin .faux { background: var(--stop); }
+
+/* Petits écrans : tout doit tenir sans défiler, on joue avec les deux pouces */
+@media (max-height: 760px) {
+  .portes { height: 7rem; width: 9rem; }
+  .portes b { transform: scale(.65); transform-origin: 50% 100%; }
+  .mini .geant { min-height: 4.6rem; }
+  .chemin button { aspect-ratio: 1.45; }
+  .pompe { min-height: 15rem; }
+  .pneu { width: 10rem; height: 10rem; }
+  .pneu i { width: 4.6rem; height: 4.6rem; }
+  .slalom { min-height: 19rem; }
+  .sieges-jeu { min-height: 15rem; }
+  .numeros-jeu button { aspect-ratio: 1.25; }
+  .foule { height: 15rem; }
+}
+@media (max-height: 640px) {
+  .mini { gap: .5rem; }
+  .chemin { gap: .35rem; padding: .5rem; }
+  .chemin button { aspect-ratio: 2.1; }
+  .valises button { aspect-ratio: 1.6; }
+  .klaxons button { aspect-ratio: 1.2; }
+  .slalom { min-height: 16rem; }
+  .portes { height: 5rem; }
+  .portes b { transform: scale(.45); }
+  .mini .grand-chiffre { font-size: 3.2rem; }
+}
 
 /* Secret revu sur un téléphone partagé */
 .par-dessus { position: fixed; inset: 0; z-index: 8; overflow-y: auto; max-width: 34rem; margin: 0 auto; padding: calc(1.2rem + env(safe-area-inset-top)) 1rem 1rem; display: flex; flex-direction: column; gap: 1rem; background: var(--papier); }

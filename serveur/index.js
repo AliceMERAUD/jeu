@@ -132,6 +132,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
     }
     const l = liens.get(ws);
     if (!l) return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
+    if (m.t === 'avance') return l.salon.avancer(l.joueur, m); // part avec le prochain battement
     if (m.t === 'playlist') return choisirPlaylist(ws, l, m);
     if (m.t === 'trajet') l.salon.parier(l.joueur, m.a);
     else if (m.t === 'jeu') l.salon.jouer(l.joueur, m.a);
@@ -171,7 +172,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
   const minuteurs = [
     setInterval(() => {
       for (const salon of salons.values()) {
-        try { if (salon.tic()) diffuser(salon); } catch (e) { console.error(e); }
+        try { if (salon.tic()) diffuser(salon); const a = salon.nouvellesAvances(); if (a) for (const [ws, l] of liens) if (l.salon === salon) envoyer(ws, a); } catch (e) { console.error(e); }
       }
     }, 250),
     setInterval(() => demandes.clear(), 60_000),

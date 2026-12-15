@@ -4,7 +4,7 @@ export { html, useEffect, useRef, useState };
 
 export const nomDe = (v, id) => v.joueurs.find((j) => j.id === id)?.nom ?? 'Quelqu’un';
 export const liste = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`);
-export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+export const pluriel = (n, mot) => `${n} ${mot}${Math.abs(n) > 1 ? 's' : ''}`;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export const duree = (s) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`);
 

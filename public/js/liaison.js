@@ -7,12 +7,12 @@ export const memoire = {
   ecrire(cle, v) { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ } },
 };
 
-const abonnes = new Set();
+const abonnes = new Set(), spectateurs = new Set(); // spectateurs : ceux qui suivent l'avancée des autres
 let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, dernierSigne = 0;
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
-  salon: null, partie: null, trajet: null, decalage: 0, avis: null,
+  salon: null, partie: null, trajet: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre, voie] } }
 
   session: () => memoire.lire(CLE),
   creer(nom) { ouvrir({ t: 'creer', nom }); },
@@ -28,6 +28,7 @@ export const liaison = {
   agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
   parier(type, a = {}) { envoyer({ t: 'trajet', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
+  avancer(manche, n, x) { envoyer({ t: 'avance', manche, n, x }, true); },
   quitter() {
     envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
     fermer();
@@ -82,9 +83,13 @@ function ouvrir(bonjour) {
       liaison.salon = m.salon;
       liaison.partie = m.partie;
       liaison.trajet = m.trajet;
+      if (m.partie?.phase !== 'jeu' || liaison.avances?.manche !== m.partie.manche) liaison.avances = null;
       // Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris pour pouvoir relancer le salon.
       memoire.ecrire(COPIE, m.trajet && !m.trajet.fini ? { code: m.salon.code, hote: m.salon.hote, joueurs: m.salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: m.trajet } : null);
       prevenir();
+    } else if (m.t === 'avances') {
+      liaison.avances = m;
+      spectateurs.forEach((f) => f());
     } else if (m.t === 'introuvable' && enAttente?.reprise && !enAttente.copie && memoire.lire(COPIE)?.code === enAttente.code) {
       enAttente = { ...enAttente, copie: memoire.lire(COPIE) };
       c.send(JSON.stringify(enAttente));
@@ -110,12 +115,14 @@ const reveiller = () => {
 addEventListener('online', reveiller);
 document.addEventListener('visibilitychange', reveiller);
 
-export function useLiaison() {
+function useAbonnement(liste) {
   const [, maj] = useState(0);
   useEffect(() => {
     const f = () => maj((n) => n + 1);
-    abonnes.add(f);
-    return () => abonnes.delete(f);
+    liste.add(f);
+    return () => liste.delete(f);
   }, []);
-  return liaison;
 }
+export function useLiaison() { useAbonnement(abonnes); return liaison; }
+/** Avancée de chacun dans le mini-jeu de cette manche : { joueur: [chiffre, voie] }. */
+export function useAvances(manche) { useAbonnement(spectateurs); return liaison.avances?.manche === manche ? liaison.avances.j : {}; }

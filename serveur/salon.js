@@ -21,7 +21,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null });
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null });
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -171,6 +171,23 @@ export class Salon {
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
     this.suivreTrajet(avant);
     this.effacerPhotos();
+  }
+
+  /** Avancée dans le mini-jeu en cours : un chiffre (et une voie au slalom), juste pour l'affichage. Ça ne compte pas dans le score. */
+  avancer(joueur, m) {
+    const p = this.partie, n = Number(m.n);
+    if (p?.jeu !== 'imposteur' || p.phase !== 'jeu' || !p.depart || m.manche !== p.manche || !p.ordre.includes(joueur.id) || m.n == null || !Number.isFinite(n)) return;
+    if (this.avances?.partie !== p || this.avances.manche !== p.manche) this.avances = { partie: p, manche: p.manche, j: {} };
+    this.avances.j[joueur.id] = [Math.round(Math.min(1000, Math.max(-50, n))), ...([0, 1, 2].includes(m.x) ? [m.x] : [])];
+    this.avances.neuf = true;
+  }
+
+  /** Ce qu'il faut envoyer à tous depuis la dernière fois, ou null. Envoyé à part : bien plus léger que l'état complet. */
+  nouvellesAvances() {
+    const a = this.avances;
+    if (!a?.neuf || a.partie !== this.partie || a.manche !== this.partie.manche || this.partie.phase !== 'jeu') return null;
+    a.neuf = false;
+    return { t: 'avances', manche: a.manche, j: a.j };
   }
 
   // ————— Le pari du trajet, à côté de la partie en cours —————
