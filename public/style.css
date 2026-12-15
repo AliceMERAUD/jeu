@@ -243,6 +243,89 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .ardoises li > .annule { border: 2px dashed #A9B8A8; background: transparent; }
 .ardoises .annule strong { text-decoration: line-through; text-decoration-color: var(--stop); text-decoration-thickness: 3px; color: var(--doux); }
 
+/* Morceaux communs aux jeux d'ambiance */
+.segments.trois { grid-template-columns: repeat(3, 1fr); }
+.titre-champ { font-weight: 500; margin-bottom: -.3rem; }
+.perso { display: grid; gap: .4rem; }
+.choix-joueur, .destinations, .a-classer { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.choix-joueur .simple { min-height: 3.4rem; overflow-wrap: anywhere; }
+.grande-question { padding: 1.6rem 1.2rem; border-radius: 1.4rem; background: var(--encre); color: #fff; font-size: 1.65rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.rebours { flex: 1; display: grid; place-items: center; min-height: 16rem; font-size: 9rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.classement { display: grid; gap: .35rem; text-align: left; }
+.classement li { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; border-radius: .9rem; background: var(--blanc); }
+.classement li > span { min-width: 1.2rem; color: var(--doux); font-weight: 700; }
+.classement strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.classement b { font-weight: 750; white-space: nowrap; }
+.classement .premier { background: var(--vert-pale); }
+.souvenirs { display: grid; gap: .5rem; text-align: left; }
+.souvenirs li { padding-bottom: .5rem; border-bottom: 1px solid var(--trait); line-height: 1.35; }
+.voix { display: grid; gap: .5rem; text-align: left; }
+.voix li { display: grid; grid-template-columns: 6rem 1fr auto; align-items: center; gap: .7rem; }
+.voix span { font-weight: 650; overflow-wrap: anywhere; }
+.voix i { height: 1.1rem; border-radius: .55rem; background: var(--vert); }
+
+/* Le passager sans billet */
+.billet { display: grid; gap: .4rem; padding: 1.4rem 1.3rem; border-radius: 1.3rem; background: var(--vert); text-align: center; -webkit-mask: radial-gradient(circle .7rem at 0 50%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle .7rem at 100% 50%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; mask: radial-gradient(circle .7rem at 0 50%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle .7rem at 100% 50%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; }
+.billet strong { font-size: 1.9rem; font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
+.destinations { gap: .4rem; margin-top: .6rem; }
+.destinations button { min-height: 2.9rem; padding: .4rem .7rem; border: 2px solid var(--trait); border-radius: .9rem; background: var(--blanc); font-size: .98rem; font-weight: 600; text-align: left; }
+.destinations .raye { text-decoration: line-through; color: var(--doux); background: none; }
+.destinations .arme { background: var(--encre); color: #fff; }
+
+/* De 1 à 10 */
+.jetons { display: flex; gap: .4rem; }
+.jetons i { flex: 1; height: .8rem; border-radius: .4rem; background: var(--vert); }
+.jetons .perdu { background: none; box-shadow: inset 0 0 0 2px var(--trait); }
+.theme { display: grid; gap: .8rem; }
+.barre-echelle { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.barre-echelle i { padding: .35rem 0; background: #E3ECDD; font-style: normal; font-weight: 700; text-align: center; font-size: .95rem; }
+.barre-echelle i:first-child { border-radius: .7rem 0 0 .7rem; }
+.barre-echelle i:last-child { border-radius: 0 .7rem .7rem 0; }
+.barre-echelle .ici { background: var(--vert); transform: scale(1.25); border-radius: .5rem; }
+.bornes { display: flex; justify-content: space-between; gap: 1rem; margin-top: .4rem; font-size: .98rem; font-weight: 650; line-height: 1.25; }
+.bornes span:last-child { text-align: right; }
+.mot-secret .enorme { font-size: 5rem; line-height: 1; }
+.carte-theme { display: grid; gap: .5rem; padding: 1.3rem; border: 2px solid var(--trait); border-radius: 1.3rem; background: var(--blanc); text-align: left; }
+.carte-theme:active { border-color: var(--encre); }
+.carte-theme strong { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+.carte-theme span { font-weight: 500; color: var(--doux); }
+.places { display: grid; gap: .35rem; text-align: left; }
+.places li { display: flex; align-items: center; gap: .8rem; padding: .5rem .8rem; border-radius: .9rem; background: var(--vert-pale); }
+.places b { min-width: 2.2rem; text-align: center; font-size: 1.5rem; font-weight: 900; }
+.places span { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.places strong { display: block; }
+.places .erreur { background: #F7DCD8; color: var(--encre); font-weight: inherit; }
+.places em { color: var(--stop); font-style: normal; font-size: .92rem; font-weight: 650; }
+.a-classer { margin-top: .6rem; }
+.a-classer button { display: grid; gap: .2rem; align-content: center; min-height: 3.6rem; }
+.a-classer span { font-size: .95rem; font-weight: 450; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* Bingo */
+.bingo { display: grid; grid-template-columns: repeat(var(--t), minmax(0, 1fr)); gap: .3rem; margin: 0 -.5rem; }
+.bingo button { aspect-ratio: 1; padding: .15rem; border: 0; border-radius: .8rem; background: var(--blanc); font-size: clamp(.68rem, calc(15vw / var(--t)), 1.05rem); font-weight: 650; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+.bingo button:disabled { opacity: 1; }
+.bingo .vu { background: var(--vert); }
+.bingo .vu.a { color: #fff; }
+.bingo .gagne { background: var(--encre); color: #fff; }
+.bingo .ouverte { box-shadow: 0 0 0 3px var(--encre); }
+.avancees { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.avancees span { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .8rem; border-radius: 2rem; background: #E3ECDD; }
+
+/* Blind test */
+.egaliseur { display: flex; align-items: end; justify-content: center; gap: .5rem; height: 9rem; padding: 1.2rem; border-radius: 1.4rem; background: var(--encre); }
+.egaliseur i { width: .9rem; border-radius: .45rem; background: var(--vert); transform: scaleY(.15); transform-origin: bottom; }
+.egaliseur.actif i { animation: pulse .8s ease-in-out infinite alternate; }
+@keyframes pulse { from { transform: scaleY(.3); } to { transform: scaleY(1.2); } }
+.suivis { display: grid; gap: .3rem; }
+.suivis li { padding: .4rem .9rem; border-radius: .9rem; background: var(--vert-pale); }
+.playlist { display: grid; gap: .6rem; }
+.playlist .choisie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .8rem; padding: .8rem 1rem; border-radius: 1rem; background: var(--vert-pale); }
+.playlist details { display: grid; }
+.playlist details > * + * { margin-top: .5rem; }
+.resultats { display: grid; gap: .35rem; max-height: 22rem; overflow-y: auto; }
+.resultats button { display: grid; gap: .1rem; width: 100%; padding: .6rem 1rem; border: 2px solid var(--trait); border-radius: 1rem; background: var(--blanc); text-align: left; }
+.resultats span { font-size: .95rem; font-weight: 450; color: var(--doux); }
+
 /* Secret revu sur un téléphone partagé */
 .par-dessus { position: fixed; inset: 0; z-index: 8; overflow-y: auto; max-width: 34rem; margin: 0 auto; padding: calc(1.2rem + env(safe-area-inset-top)) 1rem 1rem; display: flex; flex-direction: column; gap: 1rem; background: var(--papier); }
 .par-dessus .demandes button { min-height: 3.6rem; }

@@ -1,5 +1,6 @@
-import { html, duree, pluriel } from '../ui.js';
+import { html, duree, pluriel, useEffect, useState } from '../ui.js';
 import { CATEGORIES, TOUS_LES_MOTS } from '../jeux/mots.js';
+import { VUES } from '../jeux/contenus.js';
 import { JEUX } from '../jeux/index.js';
 
 const Curseur = ({ nom, v, min, max, pas = 1, dire = String, onChange }) => html`<label class="curseur">
@@ -12,57 +13,124 @@ const Case = ({ nom, aide, v, onChange }) => html`<label class="case">
   <span><strong>${nom}</strong><small>${aide}</small></span>
 </label>`;
 
+const Puces = ({ choix, actifs, onChange }) => html`<div class="puces">${choix.map(([id, nom]) => html`<button key=${id} type="button" aria-pressed=${actifs.includes(id)}
+  onClick=${() => onChange(actifs.includes(id) ? actifs.filter((x) => x !== id) : [...actifs, id])}>${nom}</button>`)}</div>`;
+
+/** Ajouts des joueurs, un par ligne. */
+const Perso = ({ titre, exemple, v, onChange }) => html`<div class="perso"><label for="perso">${titre}</label>
+  <textarea id="perso" rows="4" placeholder=${exemple} value=${v.join('\n')} onChange=${(e) => onChange({ perso: e.target.value.split('\n') })}></textarea>
+  <p class="note">Une par ligne. ${v.length ? `${v.length} dans la liste.` : ''}</p></div>`;
+
 export const ChoixJeu = ({ choix, onChange }) => html`<div class="segments" role="radiogroup" aria-label="Jeu">
   ${Object.values(JEUX).map((j) => html`<button key=${j.id} type="button" role="radio" aria-checked=${choix === j.id} onClick=${() => onChange(j.id)}>${j.nom}</button>`)}
 </div>`;
 
-export function Reglages({ jeu, r, onChange, local }) {
-  const mettre = (cle) => (v) => onChange({ [cle]: v });
-  const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
-  const theme = (id) => onChange({ themes: r.themes.includes(id) ? r.themes.filter((t) => t !== id) : [...r.themes, id] });
-  const nb = r.themes?.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
+/** Choisir la musique : recherche sur Deezer, lien, ou liste de titres collée. */
+function ChoixPlaylist({ playlist, charger, avis }) {
+  const [q, ecrire] = useState(''), [resultats, montrer] = useState(null), [attente, attendre] = useState(false), [erreur, dire] = useState(null), [texte, coller] = useState('');
+  useEffect(() => { attendre(false); if (playlist) montrer(null); }, [playlist?.titre, playlist?.nb, avis]);
+  const prendre = async (m) => { dire(null); attendre(true); if (await charger(m) === false) attendre(false); };
+  const chercher = async (mots) => {
+    ecrire(mots);
+    if (/deezer|spotify|youtu|^https?:/i.test(mots)) return prendre({ lien: mots });
+    dire(null); attendre(true);
+    try {
+      const r = await fetch('/api/playlists?q=' + encodeURIComponent(mots)), v = await r.json();
+      if (!r.ok) dire(v.erreur); else { montrer(v); if (!v.length) dire('Aucune playlist avec ce nom. Essaie avec d’autres mots.'); }
+    } catch { dire('Pas de réseau : le blind test en a besoin.'); }
+    attendre(false);
+  };
+  return html`<div class="playlist">
+    ${playlist && html`<p class="choisie"><strong>${playlist.titre}</strong><span>${pluriel(playlist.nb, 'morceau').replace('morceaus', 'morceaux')}</span></p>`}
+    <form class="saisie" onSubmit=${(e) => { e.preventDefault(); if (q.trim()) chercher(q.trim()); }}>
+      <input aria-label="Nom ou lien d’une playlist Deezer" placeholder="Nom ou lien Deezer" value=${q} onInput=${(e) => ecrire(e.target.value)} enterkeyhint="search" autocomplete="off" />
+      <button class=${playlist ? 'simple' : 'principal'} disabled=${attente}>Chercher</button></form>
+    ${!resultats && html`<div class="puces">${['Années 80', 'Années 2000', 'Rap français', 'Variété française', 'Génériques télé', 'Hits du moment'].map((x) => html`<button key=${x} type="button" disabled=${attente} onClick=${() => chercher(x)}>${x}</button>`)}</div>`}
+    ${attente && html`<p class="note" role="status">Recherche…</p>`}${erreur && html`<p class="erreur">${erreur}</p>`}
+    ${resultats?.length > 0 && html`<ul class="resultats">${resultats.map((p) => html`<li key=${p.id}><button type="button" disabled=${attente} onClick=${() => prendre({ lien: p.id })}><strong>${p.titre}</strong><span>${p.nb} titres${p.par ? `, par ${p.par}` : ''}</span></button></li>`)}</ul>`}
+    <details><summary>Ma playlist est sur Spotify ou YouTube</summary>
+      <p class="note">Leurs règles ne permettent pas de jouer leurs morceaux ici. Colle la liste des titres, un par ligne : on les retrouve sur Deezer.</p>
+      <textarea rows="5" aria-label="Liste de titres" placeholder=${'Stromae - Papaoutai\nAngèle - Balance ton quoi'} value=${texte} onInput=${(e) => coller(e.target.value)}></textarea>
+      <button type="button" class="simple large" disabled=${attente || texte.trim().length < 5} onClick=${() => prendre({ liste: texte })}>Utiliser cette liste</button></details>
+  </div>`;
+}
 
+const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
+
+/** Les réglages propres à chaque jeu. m('cle') renvoie la fonction qui change ce réglage. */
+const CHAMPS = {
+  pieges: (r, m, local) => html`
+    <${Curseur} nom="Temps pour choisir les pièges" v=${r.tempsPieges} min=${30} max=${180} pas=${15} dire=${duree} onChange=${m('tempsPieges')} />
+    <${Curseur} nom="Temps pour faire deviner" v=${r.tempsDevine} min=${30} max=${300} pas=${15} dire=${duree} onChange=${m('tempsDevine')} />
+    <${Curseur} nom="Nombre de mots pièges" v=${r.nbPieges} min=${3} max=${8} onChange=${m('nbPieges')} />
+    <${Curseur} nom="Manches par équipe" v=${r.manches} min=${1} max=${10} onChange=${m('manches')} />
+    ${!local && html`
+      <${Case} nom="Arbitre automatique" v=${r.arbitre} onChange=${m('arbitre')} aide="Un piège écrit sans faute arrête la manche tout seul. Sinon, c’est aux piégeurs de le voir." />
+      <${Case} nom="On parle à voix haute" v=${r.oral} onChange=${m('oral')} aide="Vous êtes côte à côte : les piégeurs peuvent signaler un mot entendu, et le meneur dire que c’est trouvé." />`}`,
+  unique: (r, m, local) => html`
+    <${Curseur} nom="Nombre de cartes" v=${r.cartes} min=${5} max=${13} onChange=${m('cartes')} />
+    ${!local && html`
+      <${Curseur} nom="Temps pour écrire un indice" v=${r.tempsIndices} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${m('tempsIndices')} />
+      <${Curseur} nom="Temps pour répondre" v=${r.tempsReponse} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${m('tempsReponse')} />`}`,
+  bus: (r, m, local) => html`
+    <${Curseur} nom="Croix posées par chacun au départ" v=${r.depart} min=${0} max=${2} onChange=${m('depart')} />
+    ${!local && html`<${Curseur} nom="Temps par tour" v=${r.tempsTour} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${m('tempsTour')} />`}
+    <${Case} nom="Mode difficile" v=${r.difficile} onChange=${m('difficile')} aide="Ajoute les indices à l’envers, comme « Il n’est ni en ville ni en forêt ». 60 indices possibles au lieu de 32." />`,
+  boite: (r, m) => html`
+    <${Curseur} nom="Jokers en plus pour le chauffeur" v=${r.jokers} min=${0} max=${2} onChange=${m('jokers')} />
+    <${Curseur} nom="Temps d’enquête" v=${r.tempsEnquete} min=${0} max=${900} pas=${60} dire=${sansChrono} onChange=${m('tempsEnquete')} />`,
+  qui: (r, m, local, changer) => html`
+    <${Curseur} nom="Nombre de questions" v=${r.questions} min=${5} max=${30} onChange=${m('questions')} />
+    ${local ? html`<${Case} nom="Voter en secret" v=${r.secret} onChange=${m('secret')} aide="On se passe le téléphone pour voter, et on marque des points. Sinon, vote au doigt, plus rapide." />`
+      : html`<${Curseur} nom="Temps pour voter" v=${r.tempsVote} min=${0} max=${60} pas=${10} dire=${sansChrono} onChange=${m('tempsVote')} />`}
+    <${Perso} titre="Vos questions" exemple=${'Qui a déjà raté ce bus ?\nQui va oublier sa veste ?'} v=${r.perso} onChange=${changer} />
+    <${Case} nom="Seulement nos questions" v=${r.seulement} onChange=${m('seulement')} aide="Sinon, vos questions passent en priorité et celles du site complètent." />`,
+  billet: (r, m, local, changer) => html`
+    <${Curseur} nom="Temps de discussion" v=${r.duree} min=${120} max=${900} pas=${60} dire=${duree} onChange=${m('duree')} />
+    <${Curseur} nom="Nombre de manches" v=${r.manches} min=${1} max=${10} onChange=${m('manches')} />
+    <${Perso} titre="Vos destinations" exemple=${'La maison de Léa\nLe lycée'} v=${r.perso} onChange=${changer} />`,
+  dix: (r, m, local, changer) => html`
+    <${Curseur} nom="Nombre de manches" v=${r.manches} min=${3} max=${10} onChange=${m('manches')} />
+    <${Perso} titre="Vos thèmes" exemple="Que fais-tu si tu croises un ours ?" v=${r.perso} onChange=${changer} />`,
+  bingo: (r, m, local, changer) => html`
+    <p class="titre-champ">Ce qu’on voit par la fenêtre</p>
+    <${Puces} choix=${Object.entries(VUES).map(([id, x]) => [id, x.nom])} actifs=${r.lieux} onChange=${m('lieux')} />
+    <${Curseur} nom="Taille de la grille" v=${r.taille} min=${3} max=${5} dire=${(t) => `${t} × ${t}`} onChange=${m('taille')} />
+    ${!local && html`<${Case} nom="Grille entière" v=${r.plein} onChange=${m('plein')} aide="Il faut tout cocher pour gagner, au lieu d’une seule ligne. Pour les longs trajets." />`}
+    <${Perso} titre="Vos choses à voir" exemple="Une voiture avec un sapin" v=${r.perso} onChange=${changer} />`,
+  blind: (r, m, local, changer, plus) => html`
+    <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />
+    <${Curseur} nom="Nombre de morceaux" v=${r.titres} min=${3} max=${30} onChange=${m('titres')} />
+    ${!local && html`<${Curseur} nom="Temps pour répondre" v=${r.duree} min=${10} max=${30} pas=${5} dire=${duree} onChange=${m('duree')} />`}
+    <p class="titre-champ">À trouver</p>
+    <div class="segments trois" role="radiogroup" aria-label="À trouver">${[['deux', 'Les deux'], ['titre', 'Le titre'], ['artiste', 'L’artiste']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.quoi === id} onClick=${() => m('quoi')(id)}>${nom}</button>`)}</div>
+    ${!local && html`<${Case} nom="Son sur tous les téléphones" v=${r.tous} onChange=${m('tous')} aide="Pratique avec des écouteurs. Sinon, le son sort seulement du téléphone de l’hôte." />`}`,
+};
+
+export function Reglages({ jeu, r, onChange, local, ...plus }) {
+  const nb = r.themes?.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
   return html`<section class="reglages">
     <h2>Réglages</h2>
-    ${jeu === 'pieges' ? html`
-      <${Curseur} nom="Temps pour choisir les pièges" v=${r.tempsPieges} min=${30} max=${180} pas=${15} dire=${duree} onChange=${mettre('tempsPieges')} />
-      <${Curseur} nom="Temps pour faire deviner" v=${r.tempsDevine} min=${30} max=${300} pas=${15} dire=${duree} onChange=${mettre('tempsDevine')} />
-      <${Curseur} nom="Nombre de mots pièges" v=${r.nbPieges} min=${3} max=${8} onChange=${mettre('nbPieges')} />
-      <${Curseur} nom="Manches par équipe" v=${r.manches} min=${1} max=${10} onChange=${mettre('manches')} />
-      ${!local && html`
-        <${Case} nom="Arbitre automatique" v=${r.arbitre} onChange=${mettre('arbitre')}
-          aide="Un piège écrit sans faute arrête la manche tout seul. Sinon, c’est aux piégeurs de le voir." />
-        <${Case} nom="On parle à voix haute" v=${r.oral} onChange=${mettre('oral')}
-          aide="Vous êtes côte à côte : les piégeurs peuvent signaler un mot entendu, et le meneur dire que c’est trouvé." />`}
-    ` : jeu === 'bus' ? html`
-      <${Curseur} nom="Croix posées par chacun au départ" v=${r.depart} min=${0} max=${2} onChange=${mettre('depart')} />
-      ${!local && html`<${Curseur} nom="Temps par tour" v=${r.tempsTour} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsTour')} />`}
-      <${Case} nom="Mode difficile" v=${r.difficile} onChange=${mettre('difficile')}
-        aide="Ajoute les indices à l’envers, comme « Il n’est ni en ville ni en forêt ». 60 indices possibles au lieu de 32." />
-    ` : jeu === 'boite' ? html`
-      <${Curseur} nom="Jokers en plus pour le chauffeur" v=${r.jokers} min=${0} max=${2} onChange=${mettre('jokers')} />
-      <${Curseur} nom="Temps d’enquête" v=${r.tempsEnquete} min=${0} max=${900} pas=${60} dire=${sansChrono} onChange=${mettre('tempsEnquete')} />
-    ` : html`
-      <${Curseur} nom="Nombre de cartes" v=${r.cartes} min=${5} max=${13} onChange=${mettre('cartes')} />
-      ${!local && html`
-        <${Curseur} nom="Temps pour écrire un indice" v=${r.tempsIndices} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsIndices')} />
-        <${Curseur} nom="Temps pour répondre" v=${r.tempsReponse} min=${0} max=${180} pas=${15} dire=${sansChrono} onChange=${mettre('tempsReponse')} />`}
-    `}
+    ${CHAMPS[jeu](r, (cle) => (v) => onChange({ [cle]: v }), local, onChange, plus)}
     ${r.themes && html`<details class="themes">
       <summary>Mots : ${r.themes.length ? pluriel(r.themes.length, 'thème') : 'tous les thèmes'}, ${nb + r.perso.length} mots</summary>
-      <div class="puces">
-        ${CATEGORIES.map((c) => html`<button key=${c.id} type="button" aria-pressed=${r.themes.includes(c.id)} onClick=${() => theme(c.id)}>${c.nom}</button>`)}
-      </div>
+      <${Puces} choix=${CATEGORIES.map((c) => [c.id, c.nom])} actifs=${r.themes} onChange=${(themes) => onChange({ themes })} />
       <p class="note">Aucun thème choisi : on joue avec tout.</p>
       <label for="perso">Vos mots à vous, séparés par des virgules</label>
-      <textarea id="perso" rows="3" placeholder="prénoms, profs, private jokes…"
-        onChange=${(e) => onChange({ perso: e.target.value.split(/[,\n]/) })}>${r.perso.join(', ')}</textarea>
+      <textarea id="perso" rows="3" placeholder="prénoms, profs, private jokes…" value=${r.perso.join(', ')} onChange=${(e) => onChange({ perso: e.target.value.split(/[,\n]/) })}></textarea>
     </details>`}
   </section>`;
 }
 
-export const Resume = ({ jeu, r }) => html`<p class="note">${jeu === 'pieges'
-  ? `${pluriel(r.manches, 'manche')} par équipe, ${r.nbPieges} pièges, ${duree(r.tempsPieges)} pour piéger, ${duree(r.tempsDevine)} pour deviner.`
-  : jeu === 'bus' ? `${r.difficile ? 'Mode difficile' : 'Mode normal'}, ${r.tempsTour ? duree(r.tempsTour) + ' par tour' : 'sans chrono'}.`
-    : jeu === 'boite' ? `Enquête ${r.tempsEnquete ? `de ${duree(r.tempsEnquete)}` : 'sans chrono'}${r.jokers ? `, ${pluriel(r.jokers, 'joker')} en plus` : ''}.`
-    : `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`}</p>`;
+const RESUMES = {
+  pieges: (r) => `${pluriel(r.manches, 'manche')} par équipe, ${r.nbPieges} pièges, ${duree(r.tempsPieges)} pour piéger, ${duree(r.tempsDevine)} pour deviner.`,
+  unique: (r) => `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`,
+  bus: (r) => `${r.difficile ? 'Mode difficile' : 'Mode normal'}, ${r.tempsTour ? duree(r.tempsTour) + ' par tour' : 'sans chrono'}.`,
+  boite: (r) => `Enquête ${r.tempsEnquete ? `de ${duree(r.tempsEnquete)}` : 'sans chrono'}${r.jokers ? `, ${pluriel(r.jokers, 'joker')} en plus` : ''}.`,
+  qui: (r) => `${r.questions} questions${r.seulement ? ', seulement les vôtres' : ''}.`,
+  billet: (r) => `${pluriel(r.manches, 'manche')} de ${duree(r.duree)}.`,
+  dix: (r) => `${pluriel(r.manches, 'manche')}.`,
+  bingo: (r) => `Grille de ${r.taille} × ${r.taille} : ${r.lieux.map((l) => VUES[l].nom.toLowerCase()).join(', ')}.`,
+  blind: (r) => `${r.titres} morceaux. ${r.playlist ? `Playlist : ${r.playlist.titre}.` : 'L’hôte choisit la playlist.'}`,
+};
+export const Resume = ({ jeu, r }) => html`<p class="note">${RESUMES[jeu](r)}</p>`;

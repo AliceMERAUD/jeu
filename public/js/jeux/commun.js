@@ -36,3 +36,27 @@ export const persoValides = (perso) => (Array.isArray(perso)
   ? [...new Set(perso.map((m) => propre(m)).filter((m) => m.length > 1))].slice(0, 300) : []);
 
 export const nomDe = (etat, id) => etat.joueurs.find((j) => j.id === id)?.nom ?? 'Joueur parti';
+
+/** Lignes ajoutées par les joueurs (questions, thèmes, lieux…). */
+export const lignesValides = (perso, max = 140) => (Array.isArray(perso)
+  ? [...new Set(perso.map((m) => propre(m, max)).filter((m) => m.length > 2))].slice(0, 100) : []);
+
+/** Mélange une liste en mettant devant ce que le groupe n'a pas encore vu. */
+export function nouveautes(liste, vus = [], rand) {
+  const deja = new Set(vus), m = melanger(liste, rand);
+  return [...m.filter((x) => !deja.has(x)), ...m.filter((x) => deja.has(x))];
+}
+
+/** Les joueurs de la liste qui ont encore du réseau. */
+export const presents = (liste, ctx) => (ctx.enLigne ? liste.filter((p) => ctx.enLigne.has(p)) : liste);
+
+/** Décompte : [[id, nombre de voix]…] du plus voté au moins voté, et les élus à égalité. */
+export function depouiller(votes) {
+  const voix = {};
+  for (const p of Object.values(votes)) if (p) voix[p] = (voix[p] ?? 0) + 1;
+  const ordre = Object.entries(voix).sort((a, b) => b[1] - a[1]);
+  const max = ordre[0]?.[1] ?? 0;
+  return { ordre, max, elus: ordre.filter(([, n]) => n === max).map(([p]) => p) };
+}
+
+export const faire = (actions, a) => (Object.hasOwn(actions, a?.type) ? actions[a.type] : () => refuser('Action inconnue.'))();

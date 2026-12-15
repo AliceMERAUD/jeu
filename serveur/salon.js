@@ -17,7 +17,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1 });
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [] });
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -33,6 +33,7 @@ export class Salon {
       enLigne: new Set(this.joueurs.filter((j) => j.connecte || maintenant - j.vu < GRACE).map((j) => j.id)),
       vus: this.vus,
       nomsEquipes: this.nomsEquipes,
+      pistes: this.pistes,
     };
   }
 
@@ -82,7 +83,20 @@ export class Salon {
       case 'exclure': hote(); if (a.id !== joueur.id) this.retirer(a.id); return;
       case 'hote': hote(); if (this.joueurs.some((j) => j.id === a.id)) this.hote = a.id; return;
       case 'choisir': hote(); attente(); if (Object.hasOwn(JEUX, a.jeu)) this.choix = a.jeu; return;
-      case 'regler': hote(); attente(); this.reglages[this.choix] = this.jeu.reglages({ ...this.reglages[this.choix], ...a.reglages }); return;
+      case 'regler': hote(); attente(); {
+        const avant = this.reglages[this.choix];
+        this.reglages[this.choix] = this.jeu.reglages({ ...avant, ...a.reglages, playlist: avant.playlist }); // la playlist passe par poserPlaylist
+        return;
+      }
+      case 'ajouter': { // tout le monde peut proposer une question, une destination…
+        attente();
+        if (!this.jeu.ajouts) refuser('Ce jeu ne prend pas d’ajouts.');
+        const texte = propre(a.texte, 140), avant = this.reglages[this.choix];
+        if (texte.length < 3) refuser('Écris quelque chose d’abord.');
+        this.reglages[this.choix] = this.jeu.reglages({ ...avant, perso: [...avant.perso, texte] });
+        if (this.reglages[this.choix].perso.length === avant.perso.length) refuser('Déjà dans la liste, ou la liste est pleine.');
+        return;
+      }
       case 'equipe': {
         attente();
         if (a.id && a.id !== joueur.id) hote();
@@ -96,6 +110,11 @@ export class Salon {
       case 'rejouer': hote(); if (this.partie?.phase !== 'fin') return; this.memoriser(); this.partie = null; return this.lancer();
       default: refuser('Action inconnue.');
     }
+  }
+
+  poserPlaylist({ titre, nb, pistes }) {
+    this.pistes = pistes;
+    this.reglages.blind = JEUX.blind.reglages({ ...this.reglages.blind, playlist: { titre, nb } });
   }
 
   lancer() {
@@ -129,12 +148,14 @@ export class Salon {
   }
 
   vue(joueur) {
+    const r = this.reglages[this.choix], hote = joueur.id === this.hote;
     return {
       t: 'etat',
       maintenant: this.horloge(),
       salon: {
         code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, nomsEquipes: this.nomsEquipes,
-        reglages: this.reglages[this.choix],
+        // Les ajouts restent une surprise : seul l'hôte les voit en entier.
+        reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),
       },
       partie: this.partie ? this.jeu.vue(this.partie, joueur.id) : null,

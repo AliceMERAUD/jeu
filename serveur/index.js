@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Salon, nouveauCode } from './salon.js';
 import { Refus } from '../public/js/jeux/commun.js';
+import { creerDeezer } from './deezer.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = {
@@ -16,7 +17,7 @@ const TYPES = {
 const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
 
-export function demarrer(port = 3000) {
+export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
   const salons = new Map();
   const liens = new Map(); // ws → { salon, joueur }
 
@@ -24,6 +25,7 @@ export function demarrer(port = 3000) {
     try {
       let chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (chemin === '/sante') return res.end('ok');
+      if (chemin.startsWith('/api/')) return await api(req, res, chemin);
       if (chemin === '/' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
@@ -36,6 +38,31 @@ export function demarrer(port = 3000) {
       res.end('Page introuvable');
     }
   });
+
+  const demandes = new Map(); // adresse → nombre de demandes dans la minute
+  async function api(req, res, chemin) {
+    const json = (code, v) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(v)); };
+    const qui = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();
+    demandes.set(qui, (demandes.get(qui) ?? 0) + 1);
+    if (demandes.get(qui) > 90) return json(429, { erreur: 'Trop de demandes. Attends une minute.' });
+    const params = new URL(req.url, 'http://x').searchParams;
+    try {
+      if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
+      if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
+      if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));
+      if (chemin === '/api/extrait') {
+        // En ligne, on demande « le morceau en cours du salon » : l'adresse ne trahit pas la réponse.
+        const partie = salons.get(params.get('salon'))?.partie;
+        const id = params.has('salon') ? (partie?.jeu === 'blind' && partie.phase !== 'fin' && String(partie.numero) === params.get('n') ? partie.pistes[partie.numero - 1].id : null) : params.get('id');
+        res.writeHead(302, { Location: await deezer.extrait(id), 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      return json(404, { erreur: 'Adresse inconnue.' });
+    } catch (e) {
+      if (!(e instanceof Refus)) console.error(e);
+      return json(e instanceof Refus ? 400 : 500, { erreur: e instanceof Refus ? e.message : 'Le serveur a trébuché. Réessaie.' });
+    }
+  }
 
   const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 32 * 1024 });
   const envoyer = (ws, obj) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj)); };
@@ -50,6 +77,15 @@ export function demarrer(port = 3000) {
     l.salon.deconnecter(l.joueur);
     diffuser(l.salon);
   };
+
+  async function choisirPlaylist(ws, { salon, joueur }, m) {
+    if (joueur.id !== salon.hote) throw new Refus('Seul l’hôte choisit la playlist.');
+    if (salon.partie) throw new Refus('La partie est déjà lancée.');
+    const p = m.liste ? await deezer.depuisListe(m.liste) : await deezer.charger(m.lien ?? '');
+    if (salon.partie || !salons.has(salon.code)) return;
+    salon.poserPlaylist(p);
+    diffuser(salon);
+  }
 
   function recevoir(ws, m) {
     if (m.t === 'ping') return envoyer(ws, { t: 'pong' });
@@ -74,6 +110,7 @@ export function demarrer(port = 3000) {
     }
     const l = liens.get(ws);
     if (!l) return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
+    if (m.t === 'playlist') return choisirPlaylist(ws, l, m);
     if (m.t === 'jeu') l.salon.jouer(l.joueur, m.a);
     else if (m.t === 'salon') l.salon.agir(l.joueur, m.a);
     for (const [w, x] of liens) { // ceux qui sont partis ou ont été exclus
@@ -92,7 +129,7 @@ export function demarrer(port = 3000) {
     ws.on('pong', () => { ws.vivant = true; });
     ws.on('error', () => {});
     ws.on('close', () => detacher(ws));
-    ws.on('message', (data) => {
+    ws.on('message', async (data) => {
       ws.vivant = true;
       const t = Date.now();
       credit = Math.min(40, credit + (t - recharge) / 100); // 10 messages par seconde en continu
@@ -100,7 +137,7 @@ export function demarrer(port = 3000) {
       if (--credit < 0) return envoyer(ws, { t: 'erreur', message: 'Doucement, trop de messages d’un coup.' });
       try {
         const m = JSON.parse(data);
-        if (m && typeof m === 'object') recevoir(ws, m);
+        if (m && typeof m === 'object') await recevoir(ws, m);
       } catch (e) {
         if (e instanceof Refus) envoyer(ws, { t: 'erreur', message: e.message });
         else if (!(e instanceof SyntaxError)) { console.error(e); envoyer(ws, { t: 'erreur', message: 'Le serveur a trébuché. Réessaie.' }); }
@@ -114,6 +151,7 @@ export function demarrer(port = 3000) {
         try { if (salon.tic()) diffuser(salon); } catch (e) { console.error(e); }
       }
     }, 250),
+    setInterval(() => demandes.clear(), 60_000),
     setInterval(() => {
       for (const ws of wss.clients) {
         if (!ws.vivant) { ws.terminate(); continue; }
@@ -133,6 +171,15 @@ export function demarrer(port = 3000) {
       fermer: () => { minuteurs.forEach(clearInterval); wss.clients.forEach((c) => c.terminate()); serveur.close(); },
     }));
   });
+}
+
+async function corps(req) {
+  let texte = '';
+  for await (const bout of req) {
+    texte += bout;
+    if (texte.length > 20_000) throw new Refus('Cette liste est trop longue.');
+  }
+  return texte;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

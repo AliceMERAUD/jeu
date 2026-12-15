@@ -19,6 +19,16 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **La boîte à gants** (5 à 12 joueurs), d'après *Mafia de Cuba*. Le chauffeur fait passer sa boîte pleine de tickets d'or et de jetons de rôle. Chacun se sert en secret, puis le chauffeur interroge tout le monde pour retrouver les fraudeurs.
 
+**Qui du bus… ?** (3 à 16 joueurs). Une question, tout le monde vote pour quelqu'un du groupe. Chacun peut ajouter ses propres questions avant la partie.
+
+**Le passager sans billet** (3 à 12 joueurs), dans l'esprit de *Spyfall*. Tout le monde connaît la destination du bus, sauf un.
+
+**De 1 à 10** (4 à 10 joueurs, coopératif), d'après *Top Ten*. Chacun répond à une question selon son numéro secret, et le capitaine remet tout le monde dans l'ordre.
+
+**Bingo de la fenêtre** (2 à 16 joueurs). On coche ce qu'on voit dehors, selon le trajet : autoroute, ville ou campagne.
+
+**Blind test** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
+
 Les mots des deux premiers jeux viennent d'une base d'environ 2 000 mots en 19 thèmes, et on peut ajouter les siens dans les réglages.
 
 ## Mettre en ligne (gratuit)
@@ -44,9 +54,10 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | --- | --- |
 | `public/js/jeux/` | Les règles. Le même code tourne sur le téléphone et sur le serveur. |
 | `public/js/jeux/mots.js` | La base de mots, par thème. |
+| `public/js/jeux/contenus.js` | Les questions, destinations, thèmes et choses à voir. |
 | `public/js/jeux/texte.js` | La comparaison de mots : accents, pluriels, fautes, phonétique. |
 | `public/js/ecrans/` | Les écrans. |
-| `serveur/` | Les salons et la liaison entre téléphones. |
+| `serveur/` | Les salons, la liaison entre téléphones et le lien avec Deezer. |
 | `test/` | Les tests. |
 
 ### Ajouter un jeu
@@ -59,4 +70,4 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 ## Crédits
 
 Interface : [Preact](https://preactjs.com) (MIT) et [htm](https://github.com/developit/htm) (Apache 2.0). Police : Figtree (SIL Open Font License).
-*Just One* est un jeu de Ludovic Roudy et Bruno Sautter, édité par Repos Production. *Cryptid* est un jeu de Hal Duncan et Ruth Veevers. *Mafia de Cuba* est un jeu de Philippe des Pallières et Loïc Lamy, édité par Lui-même. Ce projet n'est lié à aucun d'eux.
+*Just One* est un jeu de Ludovic Roudy et Bruno Sautter, édité par Repos Production. *Cryptid* est un jeu de Hal Duncan et Ruth Veevers. *Mafia de Cuba* est un jeu de Philippe des Pallières et Loïc Lamy, édité par Lui-même. *Top Ten* est un jeu d'Aurélien Picolet, édité par Cocktail Games. *Spyfall* est un jeu d'Alexandr Ushan. Les extraits musicaux appartiennent à leurs ayants droit et sont fournis par Deezer. Ce projet n'est lié à aucun d'eux.

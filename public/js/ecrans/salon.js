@@ -1,13 +1,18 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, Confirmer, Bandeau, Regles, useEcranAllume } from '../ui.js';
+import { html, Confirmer, Bandeau, Regles, Saisie, useEcranAllume } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { ChoixJeu, Reglages, Resume } from './reglages.js';
 import { PiegesSalon } from './pieges.js';
 import { UniqueSalon } from './unique.js';
 import { BusSalon } from './bus.js';
 import { BoiteSalon } from './boite.js';
+import { QuiSalon } from './qui.js';
+import { BilletSalon } from './billet.js';
+import { DixSalon } from './dix.js';
+import { BingoSalon } from './bingo.js';
+import { BlindSalon } from './blind.js';
 
-const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon };
+const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -27,7 +32,7 @@ export function Salon({ l }) {
     const fin = l.partie.phase === 'fin';
     return html`<main class="partie">
       ${coupure}
-      <${Ecran} v=${l.partie} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
+      <${Ecran} v=${l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
         <button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
       <details class="menu">
@@ -67,10 +72,13 @@ export function Salon({ l }) {
         </div>` : html`<${Joueurs} l=${l} s=${s} hote=${hote} />`}
         ${jeu.equipes && hote && s.joueurs.length > 2 && html`<button class="lien" onClick=${() => l.agir('melanger')}>Mélanger les équipes</button>`}
       </section>
-      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
+      ${jeu.ajouts && html`<section><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}</h2>
+        <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
+        <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
+      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
       <footer class="barre-bas">
-        ${hote ? html`<button class="principal large" disabled=${manque > 0 || trop || desequilibre} onClick=${() => l.agir('lancer')}>
-          ${trop ? `${jeu.max} joueurs au maximum pour ce jeu` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à inviter` : desequilibre ? 'Il faut 2 joueurs par équipe' : 'Lancer la partie'}
+        ${hote ? html`<button class="principal large" disabled=${manque > 0 || trop || desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
+          ${trop ? `${jeu.max} joueurs au maximum pour ce jeu` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à inviter` : desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
         </button>` : html`<p class="attente">L’hôte va lancer la partie.</p>`}
         <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
       </footer>

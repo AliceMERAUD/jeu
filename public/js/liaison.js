@@ -26,6 +26,7 @@ export const liaison = {
   },
   jeu(type, a = {}) { envoyer({ t: 'jeu', a: { ...a, type } }); },
   agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
+  playlist(m) { envoyer({ ...m, t: 'playlist' }); },
   quitter() {
     envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
     fermer();

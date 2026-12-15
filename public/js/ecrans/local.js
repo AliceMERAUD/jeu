@@ -8,20 +8,25 @@ import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
 import { BusLocal } from './bus-local.js';
 import { BoiteLocal } from './boite-local.js';
+import { QuiLocal } from './qui.js';
+import { BilletLocal } from './billet.js';
+import { DixLocal } from './dix.js';
+import { BingoLocal } from './bingo.js';
+import { BlindLocal } from './blind.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal };
+const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 export function Local({ avertir, quitter }) {
   const etat = useRef(null);
-  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], ...memoire.lire(CLE, {}) };
+  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], ...memoire.lire(CLE, {}) };
   const [, maj] = useState(0);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
   const jeu = JEUX[e.choix];
   const sauver = () => { memoire.ecrire(CLE, e); maj((n) => n + 1); };
-  const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, nomsEquipes: EQUIPES });
+  const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, pistes: e.pistes, nomsEquipes: EQUIPES });
 
   useEffect(() => {
     const i = setInterval(() => { if (e.partie && e.partie.phase !== 'fin' && jeu.tic(e.partie, ctx())) sauver(); }, 250);
@@ -57,6 +62,17 @@ export function Local({ avertir, quitter }) {
     const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
+  const playlist = async (m) => {
+    try {
+      const rep = m.liste ? await fetch('/api/liste', { method: 'POST', body: m.liste }) : await fetch('/api/playlist?lien=' + encodeURIComponent(m.lien));
+      const p = await rep.json();
+      if (!rep.ok) { avertir(p.erreur); return false; }
+      e.pistes = p.pistes;
+      e.reglages.blind = JEUX.blind.reglages({ ...e.reglages.blind, playlist: p });
+      sauver();
+      return false;
+    } catch { avertir('Pas de réseau : le blind test en a besoin.'); return false; }
+  };
   const manque = jeu.min - e.joueurs.length, trop = e.joueurs.length - jeu.max;
   const r = jeu.reglages(e.reglages[e.choix]);
 
@@ -79,9 +95,9 @@ export function Local({ avertir, quitter }) {
         <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
         ${jeu.equipes && e.joueurs.length > 1 && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
       </section>
-      <${Reglages} jeu=${e.choix} r=${r} local onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
+      <${Reglages} jeu=${e.choix} r=${r} local playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
       <footer class="barre-bas">
-        <button class="principal large" disabled=${manque > 0 || trop > 0} onClick=${lancer}>${trop > 0 ? `${jeu.max} joueurs au maximum` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : 'Lancer la partie'}</button>
+        <button class="principal large" disabled=${manque > 0 || trop > 0 || (jeu.reseau && !r.playlist)} onClick=${lancer}>${trop > 0 ? `${jeu.max} joueurs au maximum` : manque > 0 ? `Encore ${manque} joueur${manque > 1 ? 's' : ''} à ajouter` : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
         <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
       </footer>
     </div>

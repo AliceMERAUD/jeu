@@ -1,0 +1,39 @@
+// Morceaux d'écran partagés par plusieurs jeux.
+import { html, Bandeau, nomDe, useEffect, useHaut, useState } from '../ui.js';
+
+/** Une grille de joueurs à toucher. */
+export const ChoixJoueur = ({ v, ids = v.ordre, choisi, onChoix }) => html`<div class="choix-joueur">
+  ${ids.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${choisi === p} onClick=${() => onChoix(p)}>${nomDe(v, p)}</button>`)}
+</div>`;
+
+/** Classement, du meilleur au moins bon (ex aequo compris). */
+export function Classement({ v, points, unite = 'point' }) {
+  const liste = [...v.ordre].map((p) => [p, points[p] ?? 0]).sort((a, b) => b[1] - a[1]);
+  return html`<ol class="classement">${liste.map(([p, n]) => {
+    const rang = liste.filter(([, m]) => m > n).length + 1;
+    return html`<li key=${p} class=${rang === 1 && n > 0 ? 'premier' : ''}><span>${rang}</span><strong>${nomDe(v, p)}</strong><b>${n} ${unite}${n > 1 && !unite.endsWith('s') ? 's' : ''}</b></li>`;
+  })}</ol>`;
+}
+
+export const gagnants = (v, points) => {
+  const max = Math.max(0, ...v.ordre.map((p) => points[p] ?? 0));
+  return max ? v.ordre.filter((p) => points[p] === max).map((p) => nomDe(v, p)) : [];
+};
+
+/** « À 3, pointez quelqu'un » : compte à rebours, puis on touche la personne désignée. */
+export function VoteAuDoigt({ v, consigne, onChoix }) {
+  const [n, compter] = useState(null); // null → 3 → 2 → 1 → 0
+  useEffect(() => {
+    if (!n) return undefined;
+    const t = setTimeout(() => compter(n - 1), 900);
+    return () => clearTimeout(t);
+  }, [n]);
+  if (n === null) return html`<p class="note">${consigne}</p><button class="principal large" onClick=${() => compter(3)}>Lancer le 3, 2, 1</button>`;
+  if (n > 0) return html`<p class="rebours" role="timer">${n}</p>`;
+  return html`<h2>Qui est le plus montré du doigt ?</h2><${ChoixJoueur} v=${v} onChoix=${onChoix} /><button class="simple large" onClick=${() => onChoix(null)}>Égalité</button>`;
+}
+
+export function Ecran({ v, decalage, ligne, texte, etape, children }) {
+  useHaut(etape);
+  return html`<${Bandeau} ligne=${ligne} texte=${texte} fin=${v.fin} decalage=${decalage} /><div class="corps aere">${children}</div>`;
+}

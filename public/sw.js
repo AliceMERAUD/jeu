@@ -1,11 +1,13 @@
 // Garde le site en mémoire : le mode « un seul téléphone » marche sans réseau.
-const CACHE = 'fond-du-bus-3';
+const CACHE = 'fond-du-bus-4';
 const FICHIERS = [
   '/', '/style.css', '/manifest.webmanifest', '/icons/icone.svg', '/icons/icone-192.png',
   '/vendor/preact-htm.js', '/js/app.js', '/js/ui.js', '/js/liaison.js',
-  '/js/jeux/index.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/unique.js', '/js/jeux/bus.js', '/js/jeux/boite.js',
+  '/js/jeux/index.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/unique.js', '/js/jeux/bus.js', '/js/jeux/boite.js', '/js/jeux/contenus.js',
+  '/js/jeux/qui.js', '/js/jeux/billet.js', '/js/jeux/dix.js', '/js/jeux/bingo.js', '/js/jeux/blind.js',
   '/js/ecrans/accueil.js', '/js/ecrans/reglages.js', '/js/ecrans/local.js', '/js/ecrans/salon.js',
-  '/js/ecrans/pieges.js', '/js/ecrans/pieges-local.js', '/js/ecrans/unique.js', '/js/ecrans/unique-local.js', '/js/ecrans/bus.js', '/js/ecrans/bus-local.js', '/js/ecrans/boite.js', '/js/ecrans/boite-local.js',
+  '/js/ecrans/pieges.js', '/js/ecrans/pieges-local.js', '/js/ecrans/unique.js', '/js/ecrans/unique-local.js', '/js/ecrans/bus.js', '/js/ecrans/bus-local.js', '/js/ecrans/boite.js', '/js/ecrans/boite-local.js', '/js/ecrans/commun.js',
+  '/js/ecrans/qui.js', '/js/ecrans/billet.js', '/js/ecrans/dix.js', '/js/ecrans/bingo.js', '/js/ecrans/blind.js',
   '/fonts/figtree-latin-wght-normal.woff2',
 ];
 
@@ -19,7 +21,7 @@ self.addEventListener('activate', (e) => {
 // Réseau d'abord (pour avoir la dernière version), mémoire au bout de 2,5 s ou sans réseau.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/sante') return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/sante' || url.pathname.startsWith('/api/')) return;
   const cle = e.request.mode === 'navigate' ? '/' : e.request;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
