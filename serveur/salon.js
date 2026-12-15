@@ -4,6 +4,8 @@ import { JEUX } from '../public/js/jeux/index.js';
 import { refuser, melanger } from '../public/js/jeux/commun.js';
 import { propre } from '../public/js/jeux/texte.js';
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, reprendreTrajet, rouvrirProchain, ticTrajet } from '../public/js/jeux/trajet.js';
+import { agirKiller, creerKiller, partirKiller, reprendreKiller, ticKiller, vueKiller } from '../public/js/jeux/killer.js';
+import { ouvrir, sceller } from './sceau.js';
 import { photosUtiles } from '../public/js/jeux/bingo.js';
 
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondre
@@ -21,7 +23,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {} }); // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0 }); // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -81,6 +83,7 @@ export class Salon {
     this.joueurs = this.joueurs.filter((j) => j.id !== id);
     delete this.votes[id];
     if (this.partie) this.jeu.partir(this.partie, id, this.ctx());
+    if (this.killer) { partirKiller(this.killer, id, this.ctxTrajet()); this.versionKiller++; }
     this.suivreTrajet(avant);
     if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte) ?? this.joueurs[0])?.id ?? null;
   }
@@ -217,6 +220,28 @@ export class Salon {
     agirTrajet(this.trajet, joueur.id, a, ctx);
   }
 
+  // ————— Le killer, lui aussi à côté de la partie en cours —————
+  tuer(joueur, a) {
+    this.activite = this.horloge();
+    const ctx = this.ctxTrajet(joueur);
+    if (a?.type === 'demarrer') {
+      if (!ctx.hote) refuser('C’est l’hôte qui lance le killer.');
+      if (this.killer && !this.killer.fini) refuser('Le killer est déjà lancé.');
+      this.killer = creerKiller(a.reglages, { ...ctx, joueurs: this.joueurs.filter((j) => j.connecte) });
+    } else {
+      if (!this.killer) refuser('Le killer n’est pas lancé.');
+      agirKiller(this.killer, joueur.id, a, ctx);
+    }
+    this.versionKiller++;
+  }
+
+  /** Copie illisible du killer, à garder sur les téléphones pour survivre à un arrêt du serveur. */
+  copieKiller() {
+    if (!this.killer || this.killer.fini) return null;
+    if (this.sceau?.version !== this.versionKiller) this.sceau = { version: this.versionKiller, texte: sceller({ code: this.code, killer: this.killer }) };
+    return this.sceau.texte;
+  }
+
   /** Une partie vient de finir : « Qui gagne la prochaine partie ? » se règle tout seul. */
   suivreTrajet(avant) {
     if (!this.trajet || !this.partie || avant === 'fin' || this.partie.phase !== 'fin') return;
@@ -226,8 +251,9 @@ export class Salon {
 
   /** Recrée un salon à partir de la copie gardée sur un téléphone (le serveur gratuit s'endort et oublie tout). */
   static restaurer(code, s, horloge = Date.now) {
-    const trajet = reprendreTrajet(s?.trajet), joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
-    if (!trajet || !joueurs.length || trajet.fini || horloge() - trajet.depart > 48 * 3600_000) return null;
+    const lu = reprendreTrajet(s?.trajet), trajet = lu && !lu.fini && horloge() - lu.depart <= 48 * 3600_000 ? lu : null, scelle = s?.sceau ? ouvrir(s.sceau) : null;
+    const killer = scelle?.code === code && horloge() - scelle.killer.depart <= 48 * 3600_000 ? scelle.killer : null, joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
+    if ((!trajet && !killer) || !joueurs.length) return null;
     const salon = new Salon(code, horloge);
     salon.trajet = trajet;
     for (const j of joueurs) {
@@ -236,7 +262,8 @@ export class Salon {
     }
     salon.suivant = 1 + Math.max(0, ...salon.joueurs.map((j) => Number(j.id.slice(1))));
     if (salon.joueurs.some((j) => j.id === s.hote)) salon.hote = s.hote; // s'il ne revient pas dans les 30 s, un autre prend le relais
-    rouvrirProchain(trajet);
+    if (trajet) rouvrirProchain(trajet);
+    if (killer) { salon.killer = reprendreKiller(killer, salon.joueurs.map((j) => j.id), salon.ctxTrajet()); salon.versionKiller = 1; }
     return salon;
   }
 
@@ -251,6 +278,7 @@ export class Salon {
     const avant = this.partie?.phase;
     if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreTrajet(avant); }
     if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
+    if (this.killer && ticKiller(this.killer, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
     if (this.photos.size) {
       const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte);
       if (this.partie?.phase === 'fin') this.finie ??= t; else this.finie = null;
@@ -276,6 +304,7 @@ export class Salon {
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),
       },
       trajet: this.trajet,
+      killer: this.killer ? vueKiller(this.killer, joueur.id) : null,
       partie: this.partie ? this.jeu.vue(this.partie, joueur.id) : null,
     };
   }

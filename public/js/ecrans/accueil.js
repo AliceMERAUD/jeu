@@ -1,6 +1,7 @@
 import { html, Regles, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX, FAMILLES } from '../jeux/index.js';
+import { REGLES } from '../jeux/killer.js';
 import { Demo, Icone } from '../images.js';
 
 /** Le car, avec la bande du fond bien éclairée. */
@@ -71,7 +72,7 @@ export function Accueil({ l, codeLien, local, commenter, enCours }) {
     <section class="jeux">
       <h2>Les jeux</h2>
       ${FAMILLES.map((f) => html`<div key=${f} class="famille"><h3>${f}</h3>${Object.values(JEUX).filter((j) => j.famille === f).map((j) => html`<${Fiche} key=${j.id} jeu=${j} />`)}</div>`)}
-      <div class="famille"><h3>Pendant tout le trajet</h3><${Fiche} jeu=${TRAJET} /></div>
+      <div class="famille"><h3>Pendant tout le trajet</h3><${Fiche} jeu=${TRAJET} /><${Fiche} jeu=${KILLER} /></div>
     </section>
     <section class="jeux avis-site"><h2>Une idée, un problème ?</h2><p>Dis-nous ce qui manque ou ce qui ne marche pas.</p><button class="simple large" onClick=${commenter}>Laisser un commentaire</button></section>
   </main>`;
@@ -82,6 +83,7 @@ const TRAJET = {
   resume: 'Lancez-le au départ, il tourne en fond pendant que vous jouez à autre chose. Chacun a 100 jetons pour parier sur l’heure d’arrivée, sur le gagnant du prochain jeu ou sur vos propres paris.',
   regles: ['Le premier à donner une réponse a la meilleure cote. Les suivants qui disent pareil gagnent de moins en moins.', 'On peut arriver en cours de route, mais miser tard rapporte moins.', 'Plus il y a de monde sur un pari, plus il rapporte : jusqu’au double.', 'Un pari que vous inventez ne rapporte qu’à partir de 3 parieurs. Sinon, les mises sont rendues.', 'À l’arrivée, celui qui a le plus de jetons gagne le trajet.'],
 };
+const KILLER = { id: 'killer', nom: 'Le killer du bus', min: 3, max: 16, resume: 'Chacun a une cible et une mission secrète à lui faire faire, l’air de rien, pendant tout le trajet et au milieu des autres jeux.', regles: REGLES };
 /** L'animation ne tourne que si la fiche est ouverte. */
 function Fiche({ jeu }) {
   const [ouverte, ouvrir] = useState(false);

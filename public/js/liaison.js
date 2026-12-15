@@ -12,7 +12,7 @@ let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, de
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
-  salon: null, partie: null, trajet: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre, voie] } }
+  salon: null, partie: null, trajet: null, killer: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre, voie] } }
 
   session: () => memoire.lire(CLE),
   creer(nom) { ouvrir({ t: 'creer', nom }); },
@@ -27,6 +27,7 @@ export const liaison = {
   jeu(type, a = {}) { envoyer({ t: 'jeu', a: { ...a, type } }); },
   agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
   parier(type, a = {}) { envoyer({ t: 'trajet', a: { ...a, type } }); },
+  tuer(type, a = {}) { envoyer({ t: 'killer', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
   avancer(manche, n, x) { envoyer({ t: 'avance', manche, n, x }, true); },
   quitter() {
@@ -38,6 +39,12 @@ export const liaison = {
 
 const prevenir = () => abonnes.forEach((f) => f());
 
+/** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris et du killer (illisible) pour relancer le salon. */
+function garderCopie() {
+  const { salon, trajet, sceau } = liaison, paris = trajet && !trajet.fini ? trajet : null;
+  memoire.ecrire(COPIE, salon && (paris || sceau) ? { code: salon.code, hote: salon.hote, joueurs: salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: paris, sceau } : null);
+}
+
 function envoyer(m, muet) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
   else if (!muet) liaison.avertir('Pas de réseau pour l’instant. Réessaie dès que c’est reconnecté.');
@@ -48,7 +55,7 @@ function fermer(message) {
   enAttente = null;
   clearTimeout(rappel); clearInterval(battement);
   const ancien = ws; ws = null; ancien?.close();
-  Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null });
+  Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null, killer: null, sceau: null });
   if (message) liaison.avertir(message); else prevenir();
 }
 
@@ -83,10 +90,14 @@ function ouvrir(bonjour) {
       liaison.salon = m.salon;
       liaison.partie = m.partie;
       liaison.trajet = m.trajet;
+      liaison.killer = m.killer;
+      if (!m.killer || m.killer.fini) liaison.sceau = null;
       if (m.partie?.phase !== 'jeu' || liaison.avances?.manche !== m.partie.manche) liaison.avances = null;
-      // Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris pour pouvoir relancer le salon.
-      memoire.ecrire(COPIE, m.trajet && !m.trajet.fini ? { code: m.salon.code, hote: m.salon.hote, joueurs: m.salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: m.trajet } : null);
+      garderCopie();
       prevenir();
+    } else if (m.t === 'copie') {
+      liaison.sceau = m.sceau;
+      garderCopie();
     } else if (m.t === 'avances') {
       liaison.avances = m;
       spectateurs.forEach((f) => f());

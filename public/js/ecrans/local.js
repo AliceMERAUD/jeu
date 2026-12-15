@@ -20,6 +20,8 @@ import { BacLocal } from './bac.js';
 import { CodeLocal } from './code.js';
 import { ImposteurLocal } from './imposteur.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
+import { AccesKiller, PanneauKiller } from './killer.js';
+import { agirKiller, creerKiller, partirKiller, vueKiller } from '../jeux/killer.js';
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
@@ -28,8 +30,8 @@ const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 export function Local({ avertir, quitter }) {
   const etat = useRef(null);
-  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, ...memoire.lire(CLE, {}) };
-  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [parieur, choisirParieur] = useState(null);
+  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, killer: null, ...memoire.lire(CLE, {}) };
+  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [parieur, choisirParieur] = useState(null);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
   const jeu = JEUX[e.choix];
@@ -72,7 +74,9 @@ export function Local({ avertir, quitter }) {
     if (e.trajet && !jeu.coop) fermerProchain(e.trajet);
   });
   const moi = e.joueurs.some((j) => j.id === parieur) ? parieur : e.joueurs[0]?.id;
-  const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />`;
+  const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />
+    <${AccesKiller} k=${e.killer && vueKiller(e.killer, null)} compact=${compact} peut nb=${e.joueurs.length} ouvrir=${() => montrerKiller(true)} demarrer=${(r) => essayer(() => { e.killer = creerKiller(r, ctxTrajet()); montrerKiller(true); })} />
+    ${traque && e.killer && html`<${PanneauKiller} k=${vueKiller(e.killer, null)} vueDe=${(p) => vueKiller(e.killer, p)} agirPour=${(p, type, a = {}) => essayer(() => agirKiller(e.killer, p, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerKiller(false)} />`}`;
   const panneau = paris && e.trajet && moi && html`<${PanneauTrajet} t=${e.trajet} moi=${moi} qui=${choisirParieur} local agir=${(type, a = {}) => essayer(() => agirTrajet(e.trajet, moi, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerParis(false)} />`;
 
   const playlist = async (m) => {
@@ -116,7 +120,7 @@ export function Local({ avertir, quitter }) {
           ${e.joueurs.map((j) => html`<li key=${j.id}>
             <strong>${j.nom}</strong>
             ${possible && jeu.equipes && html`<button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button>`}
-            <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); sauver(); }}>×</button>
+            <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); if (e.killer) partirKiller(e.killer, j.id, ctxTrajet()); sauver(); }}>×</button>
           </li>`)}
         </ul>
         ${possible && jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : le jeu suivra cette liste.</p>`}

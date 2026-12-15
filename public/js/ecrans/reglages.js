@@ -19,12 +19,12 @@ const Puces = ({ choix, actifs, onChange }) => html`<div class="puces">${choix.m
   onClick=${() => onChange(actifs.includes(id) ? actifs.filter((x) => x !== id) : [...actifs, id])}>${nom}</button>`)}</div>`;
 
 /** Ajouts des joueurs, un par ligne. */
-const Perso = ({ titre, exemple, v, onChange }) => html`<div class="perso"><label for="perso">${titre}</label>
-  <textarea id="perso" rows="4" placeholder=${exemple} value=${v.join('\n')} onChange=${(e) => onChange({ perso: e.target.value.split('\n') })}></textarea>
+export const Perso = ({ titre, exemple, v, onChange, id = 'perso' }) => html`<div class="perso"><label for=${id}>${titre}</label>
+  <textarea id=${id} rows="4" placeholder=${exemple} value=${v.join('\n')} onChange=${(e) => onChange({ perso: e.target.value.split('\n') })}></textarea>
   <p class="note">Une par ligne. ${v.length ? `${v.length} dans la liste.` : ''}</p></div>`;
 
 /** Les idées d'un jeu : on coche des paquets, et on peut ouvrir un paquet pour décocher une idée précise. */
-function Idees({ jeu, r, changer, sauf = [] }) {
+export function Idees({ jeu, r, changer, sauf = [] }) {
   const [ouvert, ouvrir] = useState(null), paquets = IDEES[jeu].filter((p) => !sauf.includes(p.id)), tous = paquets.map((p) => p.id);
   const actifs = r.paquets.length ? tous.filter((id) => r.paquets.includes(id)) : tous, non = new Set(r.sans);
   const basculer = (id) => {

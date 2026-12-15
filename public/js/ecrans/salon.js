@@ -17,6 +17,7 @@ import { BacSalon } from './bac.js';
 import { CodeSalon } from './code.js';
 import { ImposteurSalon } from './imposteur.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
+import { AccesKiller, PanneauKiller } from './killer.js';
 
 const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, imposteur: ImposteurSalon };
 
@@ -33,7 +34,14 @@ export function Salon({ l }) {
   const s = l.salon, hote = s.hote === s.moi, jeu = JEUX[s.choix];
   const [paris, montrerParis] = useState(false), [regarde, regarder] = useState(null);
   useEffect(() => regarder(null), [s.choix]); // l'hôte change d'avis : on montre son choix
-  const acces = (compact) => html`<${AccesTrajet} t=${l.trajet} moi=${s.moi} compact=${compact} peut=${hote} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => { l.parier('demarrer', { minutes }); montrerParis(true); }} />`;
+  // Le killer, en fond lui aussi. Si quelqu'un dit t'avoir eu, un bandeau s'affiche au-dessus du jeu en cours.
+  const [traque, montrerKiller] = useState(false), k = l.killer, accuse = k?.accusation, nbLa = s.joueurs.filter((j) => j.connecte).length;
+  useEffect(() => { if (accuse) try { navigator.vibrate?.([150, 80, 150]); } catch { /* pas grave */ } }, [accuse && accuse.par + accuse.quand]);
+  const enPleinJeu = l.partie?.jeu === 'imposteur' && l.partie.phase === 'jeu'; // pas de bandeau qui décale l'écran pendant un mini-jeu
+  const appel = accuse && !traque && !enPleinJeu && html`<button class="appel-killer" onClick=${() => montrerKiller(true)}>Killer : ${s.joueurs.find((j) => j.id === accuse.par)?.nom ?? 'quelqu’un'} dit t’avoir eu. Réponds !</button>`;
+  const panneauKiller = traque && k && html`<${PanneauKiller} k=${k} moi=${s.moi} hote=${hote} agir=${(type, a) => l.tuer(type, a)} fermer=${() => montrerKiller(false)} />`;
+  const acces = (compact) => html`<${AccesTrajet} t=${l.trajet} moi=${s.moi} compact=${compact} peut=${hote} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => { l.parier('demarrer', { minutes }); montrerParis(true); }} />
+    <${AccesKiller} k=${k} compact=${compact} peut=${hote} nb=${nbLa} ouvrir=${() => montrerKiller(true)} demarrer=${(reglages) => { l.tuer('demarrer', { reglages }); montrerKiller(true); }} />${panneauKiller}`;
   const panneau = paris && l.trajet && html`<${PanneauTrajet} t=${l.trajet} moi=${s.moi} hote=${hote} decalage=${l.decalage} agir=${(type, a) => { l.parier(type, a); }} joueurs=${s.joueurs} fermer=${() => montrerParis(false)} />`;
   const coupure = l.statut !== 'ok' && html`<p class="coupure" role="status">Réseau perdu, reconnexion en cours. Ta place est gardée.</p>`;
 
@@ -41,7 +49,7 @@ export function Salon({ l }) {
     const Ecran = ECRANS[l.partie.jeu];
     const fin = l.partie.phase === 'fin';
     return html`<main class="partie">
-      ${coupure}
+      ${coupure}${appel}
       <${Ecran} v=${l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
@@ -64,7 +72,7 @@ export function Salon({ l }) {
   const desequilibre = jeu.equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
   const voter = (id) => { if (s.votes[s.moi] !== id) regarder(id); l.agir('voter', { jeu: id }); };
   return html`<main class="preparation">
-    ${coupure}
+    ${coupure}${appel}
     <${Bandeau} ligne=${s.code} texte="Départ" titre />
     <div class="corps">
       <div class="invitation">

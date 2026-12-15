@@ -93,7 +93,12 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
   const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 160 * 1024 });
   const envoyer = (ws, obj) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj)); };
   const diffuser = (salon) => {
-    for (const [ws, l] of liens) if (l.salon === salon) envoyer(ws, salon.vue(l.joueur));
+    const sceau = salon.copieKiller();
+    for (const [ws, l] of liens) {
+      if (l.salon !== salon) continue;
+      envoyer(ws, salon.vue(l.joueur));
+      if (sceau && l.sceau !== sceau) { l.sceau = sceau; envoyer(ws, { t: 'copie', sceau }); } // seulement quand le killer a bougé
+    }
   };
   const detacher = (ws) => {
     const l = liens.get(ws);
@@ -142,6 +147,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
     if (m.t === 'avance') return l.salon.avancer(l.joueur, m); // part avec le prochain battement
     if (m.t === 'playlist') return choisirPlaylist(ws, l, m);
     if (m.t === 'trajet') l.salon.parier(l.joueur, m.a);
+    else if (m.t === 'killer') l.salon.tuer(l.joueur, m.a);
     else if (m.t === 'jeu') l.salon.jouer(l.joueur, m.a);
     else if (m.t === 'salon') l.salon.agir(l.joueur, m.a);
     for (const [w, x] of liens) { // ceux qui sont partis ou ont été exclus
@@ -190,7 +196,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
         ws.ping();
       }
       for (const s of salons.values()) {
-        if (!s.joueurs.some((j) => j.connecte) && Date.now() - s.activite > (s.trajet && !s.trajet.fini ? 12 * 3600_000 : OUBLI)) salons.delete(s.code);
+        if (!s.joueurs.some((j) => j.connecte) && Date.now() - s.activite > ((s.trajet && !s.trajet.fini) || (s.killer && !s.killer.fini) ? 12 * 3600_000 : OUBLI)) salons.delete(s.code);
       }
     }, 20_000),
   ];

@@ -1069,11 +1069,87 @@ export const ESTIMATIONS = lignes(`
   Année où la ceinture devient obligatoire dans les cars français équipés | 2003 |
 `).map((l) => { const [texte, n, unite] = l.split('|').map((x) => x.trim()); return { texte, n: Number(n), unite: unite ?? '' }; });
 
+/** Le killer du bus. {X} devient le prénom de la cible. Rien de dangereux, et rien qui gêne le chauffeur ou des inconnus. */
+const KILLER = ranger(`
+  # dire | Faire dire
+  Fais dire « ananas » à {X}
+  Fais dire « je ne sais pas » à {X}
+  Fais dire « n’importe quoi » à {X}
+  Fais dire « c’est pas faux » à {X}
+  Fais dire « promis » à {X}
+  Fais dire « mais non ! » à {X}
+  Fais dire « t’es sérieux ? » à {X}
+  Fais dire « quoi ? » trois fois de suite à {X}
+  Fais dire un mot en anglais à {X}
+  Fais dire le nom d’une ville à {X}, sans le demander
+  Fais dire un chiffre à {X}, sans le demander
+  Fais dire le prénom de quelqu’un d’autre à {X}
+  Fais dire « j’ai faim » à {X}
+  Fais dire « bus » à {X}
+  Fais dire une couleur à {X}, sans le demander
+  Fais citer trois fruits à {X}
+  Fais demander « pourquoi ? » à {X}
+  Fais-toi faire un compliment par {X}
+  Fais répéter la même phrase deux fois à {X}
+  Fais avouer une petite bêtise à {X}
+  # faire | Faire faire
+  Fais bâiller {X}
+  Fais chanter {X}
+  Fais rire {X} sans parler
+  Fais imiter un animal à {X}
+  Fais faire un check à {X}
+  Fais applaudir {X}
+  Fais lever les deux bras à {X}
+  Fais faire une grimace à {X}
+  Fais montrer sa langue à {X}
+  Fais se recoiffer {X}
+  Fais chuchoter {X}
+  Fais compter {X} à voix haute
+  Fais parler {X} avec un accent
+  Fais fermer les yeux à {X} pendant cinq secondes
+  Fais toucher son nez à {X}
+  Fais raconter une blague à {X}
+  Fais raconter un souvenir de vacances à {X}
+  Fais choisir {X} entre deux choses absurdes
+  Fais deviner un film à {X} en mimant
+  Fais prendre un selfie à {X}
+  Fais croire un tout petit mensonge à {X}, puis avoue
+  # objets | Objets et goûter
+  Fais-toi offrir à manger par {X}
+  Fais goûter quelque chose à {X}
+  Fais-toi prêter un objet par {X}
+  Fais tenir un objet inutile à {X} pendant une minute
+  Fais chercher quelque chose dans son sac à {X}
+  Fais-toi montrer une photo par {X}
+  Fais ramasser quelque chose à {X}
+  Fais ouvrir une bouteille ou un paquet à {X}
+  Fais porter la casquette ou les lunettes de quelqu’un d’autre à {X}
+  Échange un objet avec {X}
+  Fais écrire ou dessiner quelque chose à {X}
+  Fais retirer un écouteur à {X}
+  # bus | Dans le bus
+  Fais regarder {X} par la fenêtre en disant « t’as vu ? »
+  Fais demander « on arrive quand ? » à {X}
+  Fais deviner à {X} l’heure d’arrivée
+  Fais regarder l’heure à {X}
+  Fais changer {X} de place à une pause
+  Fais compter les voitures rouges à {X}
+  Fais faire coucou par la fenêtre à {X}
+  Fais lire un panneau à voix haute à {X}
+  Fais imiter un klaxon à {X}
+  Fais imiter la voix du GPS à {X}
+  Fais dessiner sur la buée de la vitre à {X}
+  Fais chercher une vache par la fenêtre à {X}
+  Fais chercher le nom de la prochaine ville à {X}
+  Fais expliquer une règle de jeu à {X}
+  Fais parler {X} de nourriture pendant une minute
+`);
+
 const toutes = (paquets) => paquets.flatMap((p) => p.idees);
 export const QUESTIONS = toutes(QUI), DESTINATIONS = toutes(LIEUX), THEMES_DIX = toutes(DIX), THEMES_VALISE = toutes(VALISE), CATEGORIES_BAC = toutes(BAC);
 
 /** Les idées de chaque jeu, rangées en paquets. C'est ce qu'on coche dans les réglages. */
-export const IDEES = { qui: QUI, billet: LIEUX, dix: DIX, valise: VALISE, bac: BAC, bingo: Object.entries(VUES).map(([id, v]) => ({ id, nom: v.nom, idees: v.choses })) };
+export const IDEES = { qui: QUI, billet: LIEUX, dix: DIX, valise: VALISE, bac: BAC, bingo: Object.entries(VUES).map(([id, v]) => ({ id, nom: v.nom, idees: v.choses })), killer: KILLER };
 export const texteIdee = (x) => x.texte ?? x;
 
 /** Réglage des idées : paquets choisis (aucun = tous) et idées décochées une par une, notées « paquet.numéro ». */

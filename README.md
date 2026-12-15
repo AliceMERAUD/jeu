@@ -37,6 +37,9 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **L'imposteur a triché** (3 à 12 joueurs). Quinze mini-jeux. À chaque manche, un ou plusieurs imposteurs (au choix, jusqu'à 4 à dix joueurs) reçoivent une aide secrète, puis on vote pour les démasquer. Les points suivent le modèle de Wii Party : 10 points au dernier, 10 de plus par place (40, 30, 20, 10 à quatre), et un vote juste ou faux déplace 10 points. Sur les 10 points d'un vote faux, 7 vont à l'imposteur et 3 à la personne accusée à tort. On ne perd donc jamais plus que ce que le mini-jeu vient de rapporter. En ligne, tout le monde démarre ensemble et voit les autres avancer en haut de l'écran.
 
+**Le killer du bus** (3 à 16 joueurs) se lance au départ et tourne en fond, comme les paris. Chacun a une cible et une mission secrète (« Fais bâiller Léa »). La cible confirme, puis on récupère la sienne. Deux façons de jouer : dernier survivant, ou revanche où personne n'est éliminé. On peut entrer en cours de route.
+Chaque téléphone garde une copie chiffrée du killer, pour qu'il reprenne si le serveur s'endort sans que personne ne puisse lire les missions des autres. La clé vient de l'identifiant du service Render ; on peut en mettre une autre dans la variable `SECRET`.
+
 **Le pari du trajet** (2 à 16 joueurs) se lance au départ et tourne en fond pendant qu'on joue à tout le reste. Chaque téléphone du salon en garde une copie : si le serveur s'endort, les paris reprennent là où ils en étaient. La partie en cours, elle, est perdue.
 
 | Règle des paris | Effet |
@@ -93,6 +96,8 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `serveur/commentaires.js` | L'envoi des commentaires vers GitHub. |
 | `public/js/jeux/enigmes.js` | Les énigmes et les histoires du code du chauffeur. |
 | `public/js/jeux/minis.js` | Les 15 mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |
+| `public/js/jeux/killer.js` | Le killer du bus (missions dans `contenus.js`). |
+| `serveur/sceau.js` | La copie chiffrée du killer gardée sur les téléphones. |
 | `public/js/jeux/trajet.js` | Le pari du trajet et ses cotes. |
 | `public/js/jeux/texte.js` | La comparaison de mots : accents, pluriels, fautes, phonétique. |
 | `public/js/ecrans/` | Les écrans. |

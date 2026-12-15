@@ -413,6 +413,24 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .fiche-jeu summary span { color: var(--doux); font-weight: 500; font-size: .95rem; white-space: nowrap; }
 .fiche-jeu ol { display: grid; gap: .4rem; margin: .6rem 0 1rem; padding-left: 1.3rem; list-style: decimal; }
 
+/* Le killer du bus */
+.killer .fiche h2 { font-size: 1.7rem; }
+.ma-mission { display: grid; gap: .7rem; }
+.mission-cachee { display: grid; gap: .3rem; place-content: center; min-height: 9rem; padding: 1rem; border: 0; border-radius: 1.4rem; background: var(--encre); color: #fff; text-align: center; }
+.mission-cachee strong { font-size: 1.5rem; font-weight: 850; }
+.mission-cachee span { font-weight: 500; }
+.contrat { display: grid; gap: .2rem; padding: 1.1rem 1rem 1.3rem; border-radius: 1.4rem; background: var(--encre); color: #fff; text-align: center; }
+.contrat strong { color: var(--vert); font-size: 2.6rem; font-weight: 900; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.contrat .mission { margin-top: .5rem; font-size: 1.3rem; font-weight: 750; line-height: 1.25; text-wrap: balance; }
+.accusation { display: grid; gap: .8rem; padding: 1.1rem; border-radius: 1.4rem; background: #FFE9A8; }
+.vivants { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.vivants li { padding: .3rem .9rem; border-radius: 2rem; background: var(--vert-pale); font-weight: 650; }
+.vivants .dehors { background: none; color: var(--doux); text-decoration: line-through; box-shadow: inset 0 0 0 2px var(--trait); }
+.acces-trajet.urgent { background: #FFC93C; }
+.appel-killer { width: 100%; padding: .7rem 1rem; border: 0; background: #FFC93C; color: var(--encre); line-height: 1.25; }
+.lancer-trajet .reglages { display: grid; gap: .7rem; }
+.lancer-trajet .regles .demo { margin-bottom: .6rem; }
+
 /* Le pari du trajet */
 .acces-trajet { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.1rem; padding: .5rem 1.1rem; border: 0; border-radius: 1rem; background: var(--vert-pale); text-align: left; }
 .partie > .acces-trajet { margin: .6rem 1rem; }
