@@ -1,6 +1,7 @@
-// Les 15 mini-jeux, côté écran. Chacun reçoit le tirage (d), l'aide (vrai pour l'imposteur) et appelle fini(score).
+// Les 15 mini-jeux, côté écran. Chacun reçoit le tirage (d), l'aide (vrai pour l'imposteur) et appelle fini(score, départage).
+// Le départage sert quand deux scores sont égaux : le plus petit passe devant. Sans lui, c'est le temps passé sur le mini-jeu.
 import { html, pluriel, useEffect, useRef, useState } from '../ui.js';
-import { miniDe } from '../jeux/minis.js';
+import { euros, miniDe } from '../jeux/minis.js';
 
 const vibrer = (n) => { try { navigator.vibrate?.(n); } catch { /* pas grave */ } };
 
@@ -21,6 +22,18 @@ function useRebours(s, fin) {
   f.current = fin;
   useImages(true, (t) => { const r = 1 - t / (s * 1000); dire(Math.max(0, r)); if (r <= 0) { f.current(); return false; } return true; });
   return reste;
+}
+/** Temps de réflexion cumulé, en ms : il ne compte pas les démonstrations. */
+function useChrono() {
+  const r = useRef(null);
+  r.current ??= { somme: 0, t: null, lancer() { this.t = performance.now(); }, arreter() { if (this.t !== null) this.somme += performance.now() - this.t; this.t = null; }, total() { return this.somme; } };
+  return r.current;
+}
+/** Moment de la dernière réponse, en ms : à score égal, celui qui y est arrivé le plus tôt passe devant. */
+function useDernier() {
+  const r = useRef(null);
+  if (!r.current) { const debut = performance.now(); r.current = { t: 0, noter() { this.t = performance.now() - debut; } }; }
+  return r.current;
 }
 const Jauge = ({ v }) => html`<div class="jauge"><i style=${{ transform: `scaleX(${v})` }}></i></div>`;
 const Etapes = ({ n, total }) => html`<p class="note">${n} sur ${total}</p>`;
@@ -53,11 +66,12 @@ function Chrono({ d, aide, fini }) {
   useImages(etat === 'court', (x) => { vrai.current = x; dire(x); if (x > cible + 8000) { stop(); return false; } return true; });
   const stop = () => { const e = Math.abs(vrai.current - cible); dire(vrai.current); mettre('bilan'); cumuler(total + e); };
   const visible = etat !== 'court' || t < 2000 || (aide && t < cible - 1000);
-  return html`<${Etapes} n=${tour + 1} total=${2} /><p class="attente">Arrête à ${d.cibles[tour]} secondes pile.</p>
+  return html`<${Etapes} n=${tour + 1} total=${2} /><p class="attente">Ouvre les portes à ${d.cibles[tour]} secondes pile.</p>
+    <div class=${'portes' + (etat === 'bilan' ? ' ouvertes' : '')} aria-hidden="true"><b></b><i></i><i></i></div>
     <p class="grand-chiffre">${visible ? (t / 1000).toFixed(2).replace('.', ',') : '· · ·'}</p>
-    ${etat === 'pret' && html`<button class="principal large geant" onPointerDown=${() => mettre('court')}>Démarrer</button>`}
-    ${etat === 'court' && html`<button class="stop large geant" onPointerDown=${stop}>Stop</button>`}
-    ${etat === 'bilan' && html`<button class="principal large" onClick=${() => { if (tour) fini(total); else { aller(1); dire(0); mettre('pret'); } }}>${tour ? 'Valider' : 'Deuxième essai'}</button>`}`;
+    ${etat === 'pret' && html`<button class="principal large geant" onPointerDown=${() => mettre('court')}>Arriver à l’arrêt</button>`}
+    ${etat === 'court' && html`<button class="stop large geant" onPointerDown=${stop}>Ouvrir les portes</button>`}
+    ${etat === 'bilan' && html`<button class="principal large" onClick=${() => { if (tour) fini(total); else { aller(1); dire(0); mettre('pret'); } }}>${tour ? 'Valider' : 'Arrêt suivant'}</button>`}`;
 }
 
 function Nombre({ fini, unite, placeholder = 'Ta réponse' }) {
@@ -66,28 +80,30 @@ function Nombre({ fini, unite, placeholder = 'Ta réponse' }) {
 }
 
 function Compte({ d, aide, fini }) {
-  const [tour, aller] = useState(0), [voit, montrer] = useState(true), [total, cumuler] = useState(0), t = d.tours[tour];
-  useEffect(() => { montrer(true); const x = setTimeout(() => montrer(false), 2600); return () => clearTimeout(x); }, [tour]);
-  const repondre = (n) => { const e = total + Math.min(60, Math.abs(n - t.n)); if (tour >= 2) fini(e); else { cumuler(e); aller(tour + 1); } };
+  const pense = useChrono(), [tour, aller] = useState(0), [voit, montrer] = useState(true), [total, cumuler] = useState(0), t = d.tours[tour];
+  useEffect(() => { montrer(true); const x = setTimeout(() => { montrer(false); pense.lancer(); }, 2600); return () => clearTimeout(x); }, [tour]);
+  const repondre = (n) => { const e = total + Math.min(60, Math.abs(n - t.n)); pense.arreter(); if (tour >= 2) fini(e, pense.total()); else { cumuler(e); aller(tour + 1); } };
   return html`<${Etapes} n=${tour + 1} total=${3} /><div class="foule">${voit && t.places.map(([x, y], i) => html`<i key=${i} style=${{ left: `${x}%`, top: `${y}%` }}></i>`)}${!voit && html`<p>Combien étaient-ils ?</p>`}</div>
     ${aide && html`<p class="aide-secrete">Entre ${t.n - t.decalage} et ${t.n - t.decalage + 2}</p>`}
     ${!voit && html`<${Nombre} key=${tour} fini=${repondre} placeholder="Nombre de passagers" />`}`;
 }
 
 function Suite({ d, aide, fini }) {
-  const [niveau, monter] = useState(1), [allume, allumer] = useState(-1), [pos, avancer] = useState(-1); // pos -1 : démonstration
+  const pense = useChrono(), [niveau, monter] = useState(1), [allume, allumer] = useState(-1), [pos, avancer] = useState(-1); // pos -1 : démonstration
   useEffect(() => {
     if (pos !== -1) return undefined;
     const ts = [];
     d.suite.slice(0, niveau).forEach((s, i) => { ts.push(setTimeout(() => allumer(s), 500 + i * 480), setTimeout(() => allumer(-1), 500 + i * 480 + 330)); });
-    ts.push(setTimeout(() => avancer(0), 500 + niveau * 480));
+    ts.push(setTimeout(() => { avancer(0); pense.lancer(); }, 500 + niveau * 480));
     return () => ts.forEach(clearTimeout);
   }, [niveau, pos]);
   const toucher = (s) => {
     if (pos < 0) return;
-    if (s !== d.suite[pos]) { vibrer(150); fini(niveau - 1); return; }
+    if (s !== d.suite[pos]) { vibrer(150); pense.arreter(); fini(niveau - 1, pense.total()); return; }
     allumer(s); setTimeout(() => allumer(-1), 150);
-    if (pos + 1 < niveau) avancer(pos + 1); else if (niveau >= d.suite.length) fini(niveau); else { monter(niveau + 1); avancer(-1); }
+    if (pos + 1 < niveau) { avancer(pos + 1); return; }
+    pense.arreter();
+    if (niveau >= d.suite.length) fini(niveau, pense.total()); else { monter(niveau + 1); avancer(-1); }
   };
   return html`<p class="attente">${pos < 0 ? 'Regarde bien…' : 'À toi !'}</p><p class="note">Suite de ${niveau}</p><div class="sieges-jeu">${[0, 1, 2, 3, 4, 5].map((s) => html`<button key=${s} aria-label=${`Siège ${s + 1}`} class=${`s${s}` + (allume === s ? ' allume' : '') + (aide && pos >= 0 && d.suite[pos] === s ? ' souffle' : '')} onPointerDown=${() => toucher(s)}></button>`)}</div>`;
 }
@@ -106,22 +122,23 @@ function Paires({ d, aide, fini }) {
 }
 
 function Calcul({ d, aide, fini }) {
-  const [i, aller] = useState(0), score = useRef(0), [flash, dire] = useState(''), reste = useRebours(25, () => fini(score.current)), q = d.questions[i % d.questions.length];
-  const choisir = (x) => { const ok = x === q.bon; score.current += ok ? 1 : -1; dire(ok ? 'juste' : 'rate'); if (!ok) vibrer(60); aller(i + 1); };
-  return html`<${Jauge} v=${reste} /><p class=${`grand-chiffre ${flash}`} key=${i}>${q.t}</p><div class="quatre">${q.choix.map((x) => html`<button key=${x} class=${'simple' + (aide && x === q.bon ? ' gros' : '')} onPointerDown=${() => choisir(x)}>${x}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
+  const [i, aller] = useState(0), score = useRef(0), [flash, dire] = useState(''), dernier = useDernier(), reste = useRebours(25, () => fini(score.current, dernier.t)), q = d.questions[i % d.questions.length];
+  const choisir = (x) => { const ok = x === q.bon; dernier.noter(); score.current += ok ? 1 : -1; dire(ok ? 'juste' : 'rate'); if (!ok) vibrer(60); aller(i + 1); };
+  return html`<${Jauge} v=${reste} /><div class=${`monnaie ${flash}`} key=${i}><p class="billet-prix"><small>Billet de bus</small>${euros(q.prix)}</p><p class="recu"><small>On te donne</small>${euros(q.donne)}</p></div><p class="attente">Tu rends combien ?</p>
+    <div class="quatre">${q.choix.map((x) => html`<button key=${x} class=${'simple' + (aide && x === q.bon ? ' gros' : '')} onPointerDown=${() => choisir(x)}>${euros(x)}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
 }
 
 function Intrus({ d, aide, fini }) {
-  const [i, aller] = useState(0), score = useRef(0), reste = useRebours(25, () => fini(score.current)), q = d.tours[i % d.tours.length];
-  const choisir = (k) => { if (k === q.i) { score.current++; aller(i + 1); } else { score.current--; vibrer(60); aller(i + 1); } };
-  return html`<${Jauge} v=${reste} /><div key=${i} class="couleurs" style=${{ '--t': q.t }}>${Array.from({ length: q.t * q.t }, (_, k) => html`<button key=${k} aria-label=${`Case ${k + 1}`} class=${aide && k === q.i ? 'fremit' : ''} style=${{ background: `hsl(${q.teinte} 60% ${k === q.i ? 50 + q.ecart : 50}%)` }} onPointerDown=${() => choisir(k)}></button>`)}</div><p class="note">${pluriel(score.current, 'trouvé')}</p>`;
+  const [i, aller] = useState(0), score = useRef(0), dernier = useDernier(), reste = useRebours(25, () => fini(score.current, dernier.t)), q = d.tours[i % d.tours.length];
+  const choisir = (k) => { dernier.noter(); if (k === q.i) score.current++; else { score.current--; vibrer(60); } aller(i + 1); };
+  return html`<${Jauge} v=${reste} /><div key=${i} class="couleurs sieges-couleur" style=${{ '--t': q.t }}>${Array.from({ length: q.t * q.t }, (_, k) => html`<button key=${k} aria-label=${`Siège ${k + 1}`} class=${aide && k === q.i ? 'fremit' : ''} style=${{ background: `hsl(${q.teinte} 60% ${k === q.i ? 50 + q.ecart : 50}%)` }} onPointerDown=${() => choisir(k)}></button>`)}</div><p class="note">${pluriel(score.current, 'trouvé')}</p>`;
 }
 
 function Klaxons({ d, aide, fini }) {
-  const PAS = 760, [i, aller] = useState(-1), [pris, prendre] = useState(null), score = useRef(0);
-  useEffect(() => { const t = setTimeout(() => { if (i + 1 >= d.suite.length) fini(score.current); else { aller(i + 1); prendre(null); } }, i < 0 ? 700 : PAS); return () => clearTimeout(t); }, [i]);
+  const PAS = 760, pense = useChrono(), [i, aller] = useState(-1), [pris, prendre] = useState(null), score = useRef(0);
+  useEffect(() => { const t = setTimeout(() => { pense.arreter(); if (i + 1 >= d.suite.length) fini(score.current, pense.total()); else { aller(i + 1); prendre(null); pense.lancer(); } }, i < 0 ? 700 : PAS); return () => clearTimeout(t); }, [i]);
   const q = d.suite[i], suivant = d.suite[i + 1];
-  const toucher = (c) => { if (pris !== null || !q || c !== q.c) { if (q && pris === null) score.current--; return; } prendre(c); score.current += q.rouge ? -2 : 1; vibrer(q.rouge ? 150 : 20); };
+  const toucher = (c) => { if (pris !== null || !q || c !== q.c) { if (q && pris === null) score.current--; return; } prendre(c); if (!q.rouge) pense.arreter(); score.current += q.rouge ? -2 : 1; vibrer(q.rouge ? 150 : 20); };
   return html`<${Jauge} v=${1 - Math.max(0, i) / d.suite.length} /><div class="klaxons">${Array.from({ length: 9 }, (_, c) => html`<button key=${c} aria-label=${q?.c === c ? (q.rouge ? 'Klaxon rouge' : 'Klaxon vert') : 'Vide'} class=${(q?.c === c && pris !== c ? (q.rouge ? 'rouge' : 'vert') : '') + (aide && suivant?.c === c && q?.c !== c ? (suivant.rouge ? ' ombre non' : ' ombre') : '')} onPointerDown=${() => toucher(c)}>${q?.c === c && pris !== c ? (q.rouge ? '✕' : '!') : ''}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
 }
 
@@ -135,28 +152,29 @@ function Frein({ d, aide, fini }) {
 }
 
 function Slalom({ d, aide, fini }) {
-  const [voie, changer] = useState(1), [p, avancer] = useState(0), jeu = useRef({ voie: 1, p: 0, t: 0, vu: -1, vie: aide ? 1 : 0, choc: 0 }), [touche, choquer] = useState(false);
+  const [voie, changer] = useState(1), [p, avancer] = useState(0), jeu = useRef({ voie: 1, p: 0, t: 0, vu: -1, vie: aide ? 1 : 0, coups: 0 }), [touche, choquer] = useState(false);
   jeu.current.voie = voie;
   useImages(true, (t) => {
     const j = jeu.current, dt = Math.min(60, t - j.t); j.t = t;
-    j.p += (dt / 1000) * Math.min(4.6, 1.7 + j.p * 0.055); // rangées par seconde, de plus en plus vite
+    j.p += (dt / 1000) * Math.min(7.5, 1.7 + j.p * 0.055); // rangées par seconde, de plus en plus vite
     const i = Math.floor(j.p - 3);
-    if (i > j.vu) { j.vu = i; if (d.rangs[i]?.[j.voie]) { vibrer(120); if (!j.vie) { fini(Math.round(j.p * 8)); return false; } j.vie--; choquer(true); setTimeout(() => choquer(false), 500); } }
-    if (j.p >= d.rangs.length) { fini(Math.round(j.p * 8)); return false; }
+    if (i > j.vu) { j.vu = i; if (d.rangs[i]?.[j.voie]) { vibrer(120); if (!j.vie) { fini(Math.round(j.p * 8), j.coups); return false; } j.vie--; choquer(true); setTimeout(() => choquer(false), 500); } }
+    if (j.p >= d.rangs.length) { fini(Math.round(j.p * 8), j.coups); return false; }
     avancer(j.p); return true;
   });
-  const aller = (k) => changer((v) => Math.min(2, Math.max(0, v + k)));
+  const aller = (k) => { jeu.current.coups++; changer((v) => Math.min(2, Math.max(0, v + k))); };
   return html`<p class="note">${Math.round(p * 8)} m</p><div class="slalom" onPointerDown=${(e) => { const r = e.currentTarget.getBoundingClientRect(); aller(e.clientX - r.left < r.width / 2 ? -1 : 1); }}>
     ${d.rangs.map((r, i) => { const y = p - i; return y > -0.6 && y < 4.4 && r.map((c, v) => c && html`<b key=${`${i}-${v}`} style=${{ left: `${v * 33.33}%`, top: `${(y / 4) * 100 - 12}%` }}></b>`); })}
     <i class=${touche ? 'touche' : ''} style=${{ left: `${voie * 33.33}%` }}></i></div><p class="note">Touche à gauche ou à droite pour changer de voie.</p>`;
 }
 
 function Doigts({ aide, fini }) {
-  const [parti, partir] = useState(false), [n, compter] = useState(0), vrai = useRef(0), f = useRef(0);
-  const reste = useRef(1), [r, dire] = useState(1);
-  useImages(parti, (t) => { reste.current = 1 - t / 8000; dire(Math.max(0, reste.current)); if (reste.current <= 0) { fini(vrai.current); return false; } return true; });
-  const taper = () => { if (!parti) partir(true); f.current++; vrai.current += aide && f.current % 4 === 0 ? 2 : 1; compter(vrai.current); };
-  return html`<${Jauge} v=${r} /><button class="feu vert" onPointerDown=${taper}>${parti ? n : 'Tape pour commencer'}</button>`;
+  const [parti, partir] = useState(false), [n, compter] = useState(0), vrai = useRef(0), f = useRef(0), t0 = useRef(0), dernier = useRef(0);
+  const [r, dire] = useState(1);
+  useImages(parti, (t) => { const reste = 1 - t / 8000; dire(Math.max(0, reste)); if (reste <= 0) { fini(vrai.current, dernier.current); return false; } return true; });
+  const taper = () => { if (!parti) { partir(true); t0.current = performance.now(); } dernier.current = performance.now() - t0.current; f.current++; vrai.current += aide && f.current % 4 === 0 ? 2 : 1; compter(vrai.current); };
+  const gonfle = 0.55 + 0.45 * (1 - Math.exp(-n / 35)); // toujours plus rond, sans jamais déborder
+  return html`<${Jauge} v=${r} /><button class="pompe" onPointerDown=${taper}><span class="pneu" style=${{ transform: `scale(${0.8 + gonfle * 0.2}, ${gonfle})` }}><i></i></span><b>${parti ? n : 'Pompe pour commencer'}</b></button>`;
 }
 
 function Ordre({ d, aide, fini }) {
@@ -166,25 +184,25 @@ function Ordre({ d, aide, fini }) {
 }
 
 function Estime({ d, aide, fini }) {
-  const [i, aller] = useState(0), [total, cumuler] = useState(0), q = d.questions[i];
-  const repondre = (x) => { const e = total + Math.min(100, q.annee ? Math.abs(x - q.n) : (Math.abs(x - q.n) / q.n) * 100); if (i >= 2) fini(e / 3); else { cumuler(e); aller(i + 1); } };
-  return html`<${Etapes} n=${i + 1} total=${3} /><p class="grande-question">${q.texte}</p>${aide && html`<p class="aide-secrete">Entre ${q.fourchette[0]} et ${q.fourchette[1]}</p>`}<${Nombre} key=${i} fini=${repondre} unite=${q.unite ? `en ${q.unite}` : 'une année'} placeholder="Ton estimation" />`;
+  const debut = useRef(performance.now()), [i, aller] = useState(0), [total, cumuler] = useState(0), q = d.questions[i];
+  const repondre = (x) => { const e = total + Math.min(100, q.annee ? Math.abs(x - q.n) : (Math.abs(x - q.n) / q.n) * 100); if (i >= 2) fini(e / 3, performance.now() - debut.current); else { cumuler(e); aller(i + 1); } };
+  return html`<${Etapes} n=${i + 1} total=${3} /><p class="grande-question">${q.texte}</p>${aide && html`<p class="aide-secrete">Entre ${q.fourchette[0]} et ${q.fourchette[1]}</p>`}<${Nombre} key=${i} fini=${repondre} unite=${q.unite ? `en ${q.unite}` : q.annee ? 'une année' : 'un numéro'} placeholder="Ton estimation" />`;
 }
 
-const ENCRES = [['Rouge', '#CF2A1B'], ['Bleu', '#1557D6'], ['Vert', '#1D8A12'], ['Jaune', '#E0A800']];
+const ENCRES = [['Rouge', '#CF2A1B', 'rouge'], ['Bleu', '#1557D6', 'bleue'], ['Vert', '#1D8A12', 'verte'], ['Jaune', '#E0A800', 'jaune']];
 function Couleurs({ d, aide, fini }) {
-  const [i, aller] = useState(0), score = useRef(0), reste = useRebours(20, () => fini(score.current)), q = d.mots[i % d.mots.length];
-  const choisir = (c) => { if (c === q.encre) score.current++; else { score.current--; vibrer(60); } aller(i + 1); };
-  return html`<${Jauge} v=${reste} /><p class="mot-encre" style=${{ color: ENCRES[q.encre][1] }}>${ENCRES[q.mot][0]}</p><div class="quatre encres">${q.ordre.map((c) => html`<button key=${c} style=${{ background: ENCRES[c][1] }} class=${aide && c === q.encre ? 'point-coin' : ''} onPointerDown=${() => choisir(c)}>${ENCRES[c][0]}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
+  const [i, aller] = useState(0), score = useRef(0), dernier = useDernier(), reste = useRebours(20, () => fini(score.current, dernier.t)), q = d.mots[i % d.mots.length];
+  const choisir = (c) => { dernier.noter(); if (c === q.encre) score.current++; else { score.current--; vibrer(60); } aller(i + 1); };
+  return html`<${Jauge} v=${reste} /><p class="ligne-bus" style=${{ background: ENCRES[q.encre][1] }}><small>Ligne</small>${ENCRES[q.mot][2]}</p><div class="quatre encres">${q.ordre.map((c) => html`<button key=${c} style=${{ background: ENCRES[c][1] }} class=${aide && c === q.encre ? 'point-coin' : ''} onPointerDown=${() => choisir(c)}>${ENCRES[c][0]}</button>`)}</div><p class="note">${pluriel(score.current, 'point')}</p>`;
 }
 
 function Chemin({ d, aide, fini }) {
-  const [n, aller] = useState(0), [vu, montrer] = useState(0), [pos, avancer] = useState(0), [faux, rater] = useState(null), total = useRef(0), c = d.niveaux[n], PAS = 260 - n * 25;
-  useEffect(() => { const ts = Array.from({ length: 6 }, (_, i) => setTimeout(() => montrer(i + 1), 400 + i * PAS)); ts.push(setTimeout(() => montrer(7), 400 + 6 * PAS + 500)); return () => ts.forEach(clearTimeout); }, [n]);
-  const fin = () => setTimeout(() => { if (n >= 3) fini(total.current); else { montrer(0); avancer(0); rater(null); aller(n + 1); } }, 700);
+  const pense = useChrono(), [n, aller] = useState(0), [vu, montrer] = useState(0), [pos, avancer] = useState(0), [faux, rater] = useState(null), total = useRef(0), c = d.niveaux[n], PAS = 260 - n * 25;
+  useEffect(() => { const ts = Array.from({ length: 6 }, (_, i) => setTimeout(() => montrer(i + 1), 400 + i * PAS)); ts.push(setTimeout(() => { montrer(7); pense.lancer(); }, 400 + 6 * PAS + 500)); return () => ts.forEach(clearTimeout); }, [n]);
+  const fin = () => { pense.arreter(); setTimeout(() => { if (n >= 3) fini(total.current, pense.total()); else { montrer(0); avancer(0); rater(null); aller(n + 1); } }, 700); };
   const toucher = (ligne, col) => { if (vu < 7 || faux || pos >= 6 || ligne !== pos) return; if (c[ligne] === col) { total.current++; avancer(pos + 1); if (pos === 5) fin(); } else { vibrer(120); rater([ligne, col]); fin(); } };
-  return html`<${Etapes} n=${n + 1} total=${4} /><p class="attente">${vu < 7 ? 'Regarde le chemin…' : 'À toi, de bas en haut.'}</p><div class="chemin">${[5, 4, 3, 2, 1, 0].map((l) => [0, 1, 2, 3, 4].map((x) => {
-    const bon = c[l] === x; return html`<button key=${`${l}-${x}`} aria-label=${`Ligne ${l + 1}, case ${x + 1}`} class=${((vu < 7 && bon && l < vu) || (bon && (l < pos || (faux && l <= pos))) ? 'plein' : '') + (faux?.[0] === l && faux[1] === x ? ' faux' : '') + (vu >= 7 && l === pos && !faux ? ' rang' : '') + (aide && vu >= 7 && bon ? ' voile' : '')} onPointerDown=${() => toucher(l, x)}></button>`; }))}</div>`;
+  return html`<${Etapes} n=${n + 1} total=${4} /><p class="attente">${vu < 7 ? 'Retiens l’itinéraire…' : 'À toi, de bas en haut.'}</p><p class="borne">Arrivée</p><div class="chemin">${[5, 4, 3, 2, 1, 0].map((l) => [0, 1, 2, 3, 4].map((x) => {
+    const bon = c[l] === x; return html`<button key=${`${l}-${x}`} aria-label=${`Ligne ${l + 1}, case ${x + 1}`} class=${((vu < 7 && bon && l < vu) || (bon && (l < pos || (faux && l <= pos))) ? 'plein' : '') + (faux?.[0] === l && faux[1] === x ? ' faux' : '') + (vu >= 7 && l === pos && !faux ? ' rang' : '') + (aide && vu >= 7 && bon ? ' voile' : '')} onPointerDown=${() => toucher(l, x)}></button>`; }))}</div><p class="borne">Départ</p>`;
 }
 
 const ECRANS = { reflexe: Reflexe, chrono: Chrono, compte: Compte, suite: Suite, paires: Paires, calcul: Calcul, intrus: Intrus, klaxons: Klaxons, frein: Frein, slalom: Slalom, doigts: Doigts, ordre: Ordre, estime: Estime, couleurs: Couleurs, chemin: Chemin };
@@ -192,9 +210,9 @@ const ECRANS = { reflexe: Reflexe, chrono: Chrono, compte: Compte, suite: Suite,
 /** Carte de consigne, puis le mini-jeu. La carte a la même forme avec ou sans aide. */
 export function Mini({ id, tirage, aide, fini }) {
   const [etape, aller] = useState('carte'), envoye = useRef(false), m = miniDe(id), Jeu = ECRANS[id];
-  const finir = (x) => { if (!envoye.current) { envoye.current = true; fini(x); } };
+  const debut = useRef(0), finir = (x, d) => { if (!envoye.current) { envoye.current = true; fini(x, d ?? performance.now() - debut.current); } };
   if (etape === 'jeu') return html`<div class="mini"><${Jeu} d=${tirage} aide=${aide} fini=${finir} /></div>`;
   return html`<h2>${m.nom}</h2><p>${m.consigne}</p>
     <div class="mot-secret"><p>${aide ? 'C’est toi l’imposteur. Ton aide :' : 'Tu joues sans aide'}</p><strong class="long">${aide ? m.aide : 'Quelqu’un d’autre triche. Observe bien les scores.'}</strong></div>
-    <footer class="barre-bas"><button class="principal large" onClick=${() => aller('jeu')}>Jouer</button></footer>`;
+    <footer class="barre-bas"><button class="principal large" onClick=${() => { debut.current = performance.now(); aller('jeu'); }}>Jouer</button></footer>`;
 }

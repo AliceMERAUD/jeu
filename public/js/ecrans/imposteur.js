@@ -6,27 +6,38 @@ import { Mini } from './minis.js';
 
 const TITRES = { jeu: 'Mini-jeu', vote: 'Qui a triché ?', resultat: 'Démasqué ?', fin: 'Terminus' };
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${TITRES[v.phase]} etape=${v.phase + v.manche}>${corps}<//>`;
-const Scores = ({ v }) => { const m = miniDe(v.mini); return html`<section><h2>${m.nom}</h2><ol class="classement">${v.classement.map((x) => html`<li key=${x.joueur} class=${x.place === 1 ? 'premier' : ''}><span>${x.place}</span><strong>${nomDe(v, x.joueur)}<small>${x.score === null ? 'pas joué' : m.dire(x.score)}</small></strong><b>+${x.points}</b></li>`)}</ol></section>`; };
+const Scores = ({ v }) => {
+  const m = miniDe(v.mini), dit = (x) => (x?.score == null ? null : m.dire(x.score));
+  const detail = (x, i) => (dit(x) === null ? 'pas joué' : dit(x) === dit(v.classement[i + 1]) ? `${dit(x)}, devant : ${x.score === v.classement[i + 1].score ? m.egalite ?? 'plus rapide' : 'un cheveu plus précis'}` : dit(x));
+  return html`<section><h2>${m.nom}</h2><ol class="classement">${v.classement.map((x, i) => html`<li key=${x.joueur} class=${x.place === 1 ? 'premier' : ''}><span>${x.place}</span><strong>${nomDe(v, x.joueur)}<small>${detail(x, i)}</small></strong><b>+${x.points}</b></li>`)}</ol></section>`;
+};
+const signe = (n) => (n < 0 ? `−${-n}` : `+${n}`);
+
+function Trouve(v) {
+  const r = v.resultat, i = nomDe(v, r.imposteur), rates = v.ordre.filter((p) => p !== r.imposteur && !r.bons.includes(p) && (!r.joue || r.vote[p])).map((p) => nomDe(v, p));
+  const bons = r.bons.length ? `${liste(r.bons.map((p) => nomDe(v, p)))} ${r.bons.length > 1 ? 'ont trouvé et gagnent 10 points chacun.' : 'a trouvé et gagne 10 points.'}` : 'Personne n’a trouvé.';
+  return `${bons} ${r.bons.length === v.ordre.length - 1 ? 'Tout le monde a vu clair !' : !rates.length ? '' : r.joue ? `${i} vole 10 points à ${liste(rates)}.` : `${i} n’a pas joué et ne vole rien.`}`;
+}
 
 function Resultat({ v, suivant }) {
   const r = v.resultat, i = nomDe(v, r.imposteur);
   return html`<section class=${'resultat ' + (r.echappe ? 'faux' : 'bon')}><h2>${i} avait l’aide !</h2>
     <p>Son aide : « ${miniDe(v.mini).aide.replace('Pour toi, ', '').replace(/^./, (c) => c.toLowerCase())} »</p>
-    <p>${r.bons.length ? `${liste(r.bons.map((p) => nomDe(v, p)))} ${r.bons.length > 1 ? 'ont' : 'a'} trouvé et ${r.bons.length > 1 ? 'volent' : 'vole'} ${pluriel(r.vole, 'point')}${r.bons.length > 1 ? ' en tout' : ''}.` : 'Personne n’a trouvé.'}${r.bonus ? ` ${i} s’en tire et gagne ${pluriel(r.bonus, 'point')} de bonus.` : ''}</p>
-    <${Classement} v=${v} points=${v.points} />
+    <p>${Trouve(v)}</p>
+    <${Classement} v=${v} points=${v.points} rangs=${v.rangs} detail=${(p) => `mini-jeu ${signe(v.gains[p] ?? 0)}, vote ${signe(r.vote[p] ?? 0)}`} />
     <button class="principal large" onClick=${() => suivant({ manche: v.manche })}>${v.manche < v.total ? 'Mini-jeu suivant' : 'Voir le classement'}</button></section>`;
 }
 function Final({ v, children }) {
-  const g = gagnants(v, v.points);
-  return html`<section class="resultat bon"><h2>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} !` : 'Terminus'}</h2>${v.motif && html`<p>${v.motif}</p>`}${children}<${Classement} v=${v} points=${v.points} />
+  const g = gagnants(v, v.rangs);
+  return html`<section class="resultat bon"><h2>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} !` : 'Terminus'}</h2>${v.motif && html`<p>${v.motif}</p>`}${children}<${Classement} v=${v} points=${v.points} rangs=${v.rangs} /><p class="note">À égalité de points, c’est celui qui a démasqué le plus d’imposteurs qui passe devant, puis celui qui a le plus de premières places.</p>
     <table class="historique"><thead><tr><th>Mini-jeu</th><th>Premier</th><th>Imposteur</th></tr></thead><tbody>${v.historique.map((h) => html`<tr><td>${miniDe(h.mini).nom}</td><td>${nomDe(v, h.gagnant)}</td><td>${nomDe(v, h.imposteur)}</td></tr>`)}</tbody></table></section>`;
 }
-const regle = (v) => html`<p class="note">Trouver l’imposteur rapporte ${pluriel(v.vol, 'point')}, pris dans sa poche. S’il échappe à plus de la moitié d’entre vous, il gagne ${pluriel(v.bonus, 'point')}.</p>`;
+const regle = (v) => html`<p class="note">Si tu trouves l’imposteur, tu lui voles ${v.vol} points. Si tu te trompes ou si tu ne votes pas, il t’en vole ${v.vol}.</p>`;
 
 export function ImposteurSalon({ v, jeu, decalage, boutonsFin }) {
   const joue = v.role === 'joueur';
   return cadre(v, decalage, {
-    jeu: () => (joue && !v.ontFini.includes(v.moi) ? html`<${Mini} key=${v.manche} id=${v.mini} tirage=${v.tirage} aide=${v.aide} fini=${(valeur) => jeu('score', { manche: v.manche, valeur })} />`
+    jeu: () => (joue && !v.ontFini.includes(v.moi) ? html`<${Mini} key=${v.manche} id=${v.mini} tirage=${v.tirage} aide=${v.aide} fini=${(valeur, depart) => jeu('score', { manche: v.manche, valeur, depart })} />`
       : html`<p class="attente">${joue ? 'C’est fini pour toi. On attend les autres.' : 'Tu joueras à la prochaine manche.'}</p><p class="note">${v.ontFini.length} sur ${v.ordre.length} ont terminé.</p>`),
     vote: () => html`<${Scores} v=${v} />${regle(v)}
       ${joue && html`<section><h2>Qui avait l’aide ?</h2>${v.aide && html`<p class="note">Vote pour quelqu’un d’autre, l’air de rien.</p>`}<${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.moi)} choisi=${v.monVote} onChoix=${(pour) => jeu('voter', { pour })} /></section>`}
@@ -40,7 +51,7 @@ export function ImposteurLocal({ vueDe, agir, boutonsFin }) {
   const tous = vueDe(null), { phase, manche, ordre } = tous;
   const joueur = phase === 'jeu' ? ordre.find((p) => !tous.ontFini.includes(p)) : phase === 'vote' ? ordre.find((p) => !tous.ontVote.includes(p)) : ordre[0], v = vueDe(joueur), cle = `${phase}${manche}${joueur}`;
   return cadre(tous, 0, {
-    jeu: () => html`<${Relais} key=${cle} cle=${cle} a=${nomDe(v, joueur)} detail=${`${miniDe(v.mini).nom}. Joue sans montrer l’écran.`}><${Mini} id=${v.mini} tirage=${v.tirage} aide=${v.aide} fini=${(valeur) => agir(joueur, 'score', { manche, valeur })} /><//>`,
+    jeu: () => html`<${Relais} key=${cle} cle=${cle} a=${nomDe(v, joueur)} detail=${`${miniDe(v.mini).nom}. Joue sans montrer l’écran.`}><${Mini} id=${v.mini} tirage=${v.tirage} aide=${v.aide} fini=${(valeur, depart) => agir(joueur, 'score', { manche, valeur, depart })} /><//>`,
     vote: () => html`${tous.ontVote.length === 0 && html`<${Scores} v=${tous} />`}
       <${Relais} key=${cle} cle=${cle} a=${nomDe(v, joueur)} bouton="Voter en secret" detail=${tous.ontVote.length ? 'Vote sans montrer l’écran.' : 'Regardez d’abord tous les scores, puis votez chacun votre tour.'}>
         <${Scores} v=${tous} />${regle(v)}<h2>Qui avait l’aide ?</h2>${v.aide && html`<p class="note">C’était toi. Vote pour quelqu’un d’autre, l’air de rien.</p>`}<${ChoixJoueur} v=${v} ids=${ordre.filter((p) => p !== joueur)} onChoix=${(pour) => agir(joueur, 'voter', { pour })} /><//>`,

@@ -35,7 +35,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Le code du chauffeur** (2 à 8 joueurs, coopératif). Un escape game où chacun voit un morceau différent de l'énigme. Six histoires, huit types d'énigmes, toutes tirées au hasard.
 
-**L'imposteur a triché** (3 à 12 joueurs). Quinze mini-jeux. À chaque manche, une personne reçoit une aide secrète, puis on vote pour la démasquer.
+**L'imposteur a triché** (3 à 12 joueurs). Quinze mini-jeux. À chaque manche, une personne reçoit une aide secrète, puis on vote pour la démasquer. Les points suivent le modèle de Wii Party : 10 points au dernier, 10 de plus par place (40, 30, 20, 10 à quatre), et un vote juste ou faux déplace 10 points. On ne perd donc jamais plus que ce que le mini-jeu vient de rapporter.
 
 **Le pari du trajet** (2 à 16 joueurs) se lance au départ et tourne en fond pendant qu'on joue à tout le reste. Chaque téléphone du salon en garde une copie : si le serveur s'endort, les paris reprennent là où ils en étaient. La partie en cours, elle, est perdue.
 

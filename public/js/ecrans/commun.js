@@ -7,11 +7,11 @@ export const ChoixJoueur = ({ v, ids = v.ordre, choisi, onChoix }) => html`<div 
 </div>`;
 
 /** Classement, du meilleur au moins bon (ex aequo compris). */
-export function Classement({ v, points, unite = 'point' }) {
-  const liste = [...v.ordre].map((p) => [p, points[p] ?? 0]).sort((a, b) => b[1] - a[1]);
+export function Classement({ v, points, unite = 'point', rangs = points, detail }) { // rangs : valeur qui classe, si les points ne suffisent pas
+  const r = (p) => rangs[p] ?? 0, liste = [...v.ordre].map((p) => [p, points[p] ?? 0]).sort((a, b) => r(b[0]) - r(a[0]));
   return html`<ol class="classement">${liste.map(([p, n]) => {
-    const rang = liste.filter(([, m]) => m > n).length + 1;
-    return html`<li key=${p} class=${rang === 1 && n > 0 ? 'premier' : ''}><span>${rang}</span><strong>${nomDe(v, p)}</strong><b>${n} ${unite}${n > 1 && !unite.endsWith('s') ? 's' : ''}</b></li>`;
+    const rang = liste.filter(([q]) => r(q) > r(p)).length + 1;
+    return html`<li key=${p} class=${rang === 1 && n > 0 ? 'premier' : ''}><span>${rang}</span><strong>${nomDe(v, p)}${detail && html`<small>${detail(p)}</small>`}</strong><b>${n} ${unite}${n > 1 && !unite.endsWith('s') ? 's' : ''}</b></li>`;
   })}</ol>`;
 }
 

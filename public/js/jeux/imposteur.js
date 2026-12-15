@@ -3,7 +3,8 @@ import { MINIS, miniDe } from './minis.js';
 import { refuser, entier, melanger, nouveautes, presents, faire, meilleurs } from './commun.js';
 
 const DUREE_JEU = 100_000, DUREE_VOTE = 45_000;
-export const POINTS_PREMIER = 10;
+/** Écart entre deux places, points du dernier, et ce qu'un vote peut prendre : on ne perd jamais plus que ce que le mini-jeu vient de rapporter. */
+export const PAS = 10;
 
 export const imposteur = {
   id: 'imposteur',
@@ -16,25 +17,27 @@ export const imposteur = {
   regles: [
     'Tout le monde joue au même mini-jeu sur le téléphone : réflexes, mémoire, calcul, adresse…',
     'À chaque manche, une seule personne reçoit une aide secrète qui lui facilite le jeu. C’est l’imposteur.',
-    'Le classement du mini-jeu rapporte des points : 10 au premier, 0 au dernier.',
+    'Le mini-jeu classe tout le monde. Le dernier gagne 10 points, l’avant-dernier 20, et ainsi de suite. À 4, ça donne 40, 30, 20 et 10. À score égal, le plus rapide passe devant.',
     'Ensuite, tout le monde vote : qui avait l’aide ? L’imposteur vote aussi, pour ne pas se trahir.',
-    'Si tu le trouves, tu lui voles des points. Si moins de la moitié des joueurs le trouvent, il gagne un bonus.',
-    'L’imposteur a donc intérêt à bien jouer… mais pas trop. Tout le monde l’est aussi souvent, si le nombre de manches est un multiple du nombre de joueurs.',
+    'Si tu trouves l’imposteur, tu lui voles 10 points. Si tu te trompes ou si tu ne votes pas, c’est lui qui t’en vole 10.',
+    'Un vote ne te prend jamais plus que ce que le mini-jeu vient de te rapporter.',
+    'L’imposteur a donc intérêt à bien jouer… mais pas trop. Chacun l’est aussi souvent que les autres.',
   ],
 
   reglages(r = {}) {
     const jeux = Array.isArray(r.jeux) ? MINIS.map((m) => m.id).filter((m) => r.jeux.includes(m)) : [];
-    // Avec un vol de 12 et un bonus de 5, être imposteur n'avantage ni ne pénalise quand environ 4 joueurs sur 10 le repèrent.
-    return { manches: entier(r.manches, 3, 15, 6), vol: entier(r.vol, 0, 30, 12), bonus: entier(r.bonus, 0, 20, 5), jeux };
+    return { tours: entier(r.tours, 1, 4, 1), jeux }; // tours : combien de fois chacun est imposteur
   },
 
   creer(joueurs, reglages, ctx) {
     if (joueurs.length < 3) refuser('Il faut au moins 3 joueurs.');
     const s = this.reglages(reglages), dispo = s.jeux.length >= 3 ? s.jeux : MINIS.map((m) => m.id);
     const etat = {
-      jeu: 'imposteur', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id), points: {}, manche: 0, historique: [], vus: [],
+      jeu: 'imposteur', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id), points: {}, trouves: {}, premiers: {}, manche: 0, historique: [], vus: [],
       pile: nouveautes(dispo.map((m) => `mini|${m}`), ctx.vus, ctx.rand).map((m) => m.slice(5)), dispo, sac: [], attente: [], fin: null,
     };
+    // L'ordre des imposteurs est tiré d'avance : autant de fois chacun, jamais deux fois de suite.
+    for (let k = 0; k < s.tours; k++) { const t = melanger(etat.ordre, ctx.rand); if (t[0] === etat.sac.at(-1)) t.push(t.shift()); etat.sac.push(...t); }
     nouvelleManche(etat, ctx);
     return etat;
   },
@@ -44,8 +47,9 @@ export const imposteur = {
     faire({
       score() {
         if (etat.phase !== 'jeu' || a.manche !== etat.manche || !joue || pid in etat.scores) return;
-        const x = Number(a.valeur);
-        etat.scores[pid] = Number.isFinite(x) ? Math.min(m.max, Math.max(m.min, Math.round(x))) : null;
+        const x = Number(a.valeur), d = Number(a.depart), net = (v, min, max) => Math.round(Math.min(max, Math.max(min, v)) * 1000) / 1000;
+        // valeur : le score. depart : ce qui départage deux scores égaux, le plus petit gagne (presque toujours un temps).
+        etat.scores[pid] = a.valeur != null && Number.isFinite(x) ? { v: net(x, m.min, m.max), d: Number.isFinite(d) ? net(d, 0, 1e6) : 1e6 } : null;
         verifierScores(etat, ctx);
       },
       voter() {
@@ -69,7 +73,10 @@ export const imposteur = {
     return etat.phase !== avant;
   },
 
-  arriver(etat, j) { etat.joueurs.push({ id: j.id, nom: j.nom }); etat.attente.push(j.id); },
+  arriver(etat, j, ctx) {
+    etat.joueurs.push({ id: j.id, nom: j.nom }); etat.attente.push(j.id);
+    if (etat.phase !== 'fin') etat.sac.splice(Math.floor((ctx?.rand ?? Math.random)() * (etat.sac.length + 1)), 0, j.id); // lui aussi sera imposteur
+  },
 
   partir(etat, pid, ctx) {
     etat.attente = etat.attente.filter((p) => p !== pid);
@@ -79,16 +86,16 @@ export const imposteur = {
     for (const p of Object.keys(etat.votes)) if (p === pid || etat.votes[p] === pid) delete etat.votes[p];
     if (etat.ordre.length + etat.attente.length < 3) Object.assign(etat, { phase: 'fin', fin: null, motif: 'Il ne reste plus assez de joueurs.' });
     else if (pid === etat.imposteur && etat.phase !== 'resultat') { // manche annulée, sans points
-      if (etat.phase === 'vote') for (const [p, n] of Object.entries(etat.gains)) etat.points[p] -= n;
+      if (etat.phase === 'vote') { for (const [p, n] of Object.entries(etat.gains)) etat.points[p] -= n; if (etat.classement[0].score !== null) etat.premiers[etat.classement[0].joueur]--; }
       etat.manche--;
       nouvelleManche(etat, ctx);
     }
   },
-  vainqueurs: (etat) => meilleurs(etat.ordre, etat.points),
+  vainqueurs: (etat) => meilleurs(etat.ordre, rangs(etat)),
 
   vue(etat, pid) {
     const { phase, fin, local, joueurs, ordre, points, manche, mini, historique, motif } = etat, joue = ordre.includes(pid);
-    const v = { jeu: 'imposteur', phase, fin, local, moi: pid, joueurs, ordre, points, manche, total: etat.reglages.manches, mini, motif, historique, vol: partVol(etat), bonus: etat.reglages.bonus, role: joue ? 'joueur' : 'spectateur' };
+    const v = { jeu: 'imposteur', phase, fin, local, moi: pid, joueurs, ordre, points, manche, total: manche + etat.sac.length, mini, motif, historique, vol: PAS, rangs: rangs(etat), role: joue ? 'joueur' : 'spectateur' };
     if (phase === 'jeu') {
       v.ontFini = Object.keys(etat.scores);
       if (joue) Object.assign(v, { tirage: etat.tirage, aide: pid === etat.imposteur });
@@ -101,32 +108,31 @@ export const imposteur = {
   },
 };
 
-/** Ce que chaque bon détective vole : le vol total se partage, pour rester juste quel que soit le nombre de joueurs. */
-const partVol = (etat) => Math.max(etat.reglages.vol ? 1 : 0, Math.round(etat.reglages.vol / Math.max(1, etat.ordre.length - 1)));
+/** Classement général : les points, puis le nombre d'imposteurs démasqués, puis le nombre de premières places. */
+const rangs = (etat) => Object.fromEntries(etat.ordre.map((p) => [p, (etat.points[p] ?? 0) * 1e4 + (etat.trouves[p] ?? 0) * 100 + (etat.premiers[p] ?? 0)]));
 
-/** Points selon la place : 10 au premier, 0 au dernier, et les ex aequo partagent la moyenne de leurs places. */
-export function pointsDePlace(scores, sens) {
-  const ids = Object.keys(scores), n = ids.length, mieux = (a, b) => (scores[a] === null ? false : scores[b] === null ? true : sens === 'haut' ? scores[a] > scores[b] : scores[a] < scores[b]);
-  return ids.map((p) => {
-    const devant = ids.filter((q) => mieux(q, p)).length, pareil = ids.filter((q) => q !== p && !mieux(q, p) && !mieux(p, q)).length;
-    return { joueur: p, score: scores[p], place: devant + 1, points: scores[p] === null ? 0 : Math.round((POINTS_PREMIER * (n - 1 - devant - pareil / 2)) / Math.max(1, n - 1)) };
-  }).sort((a, b) => a.place - b.place);
+/** Classe tout le monde, sans ex aequo : score, puis départage, puis l'ordre de ids (tiré au sort). 10 points au dernier, 10 de plus par place. Pas joué : 0. */
+export function pointsDePlace(scores, sens, ids = Object.keys(scores)) {
+  const signe = sens === 'haut' ? -1 : 1, n = ids.length;
+  return [...ids].sort((a, b) => {
+    const x = scores[a], y = scores[b];
+    return !x || !y ? (x ? -1 : y ? 1 : 0) : signe * (x.v - y.v) || x.d - y.d;
+  }).map((p, i) => ({ joueur: p, score: scores[p]?.v ?? null, place: i + 1, points: scores[p] ? PAS * (n - i) : 0 }));
 }
 
 function nouvelleManche(etat, ctx) {
   etat.ordre.push(...etat.attente);
   etat.attente = [];
   Object.assign(etat, { scores: {}, votes: {}, gains: {}, classement: null, resultat: null, fin: null });
-  if (etat.manche >= etat.reglages.manches) { etat.phase = 'fin'; return; }
+  if (!etat.sac.length) { etat.phase = 'fin'; return; }
   etat.manche++;
   if (!etat.pile.length) etat.pile = melanger(etat.dispo.filter((m) => m !== etat.mini || etat.dispo.length === 1), ctx.rand);
   etat.mini = etat.pile.shift();
   etat.vus.push(`mini|${etat.mini}`);
   etat.tirage = miniDe(etat.mini).creer(ctx.rand ?? Math.random);
-  // Chacun est imposteur une fois avant que quelqu'un le soit deux fois.
-  etat.sac = etat.sac.filter((p) => etat.ordre.includes(p));
-  if (!etat.sac.length) { etat.sac = melanger(etat.ordre, ctx.rand); if (etat.sac.length > 1 && etat.sac[0] === etat.imposteur) etat.sac.push(etat.sac.shift()); }
-  etat.imposteur = etat.sac.shift();
+  // Le prochain imposteur qui est bien là. Si tous les suivants sont déconnectés, on garde l'ordre prévu.
+  const la = presents(etat.sac, ctx);
+  [etat.imposteur] = etat.sac.splice(la.length ? etat.sac.indexOf(la[0]) : 0, 1);
   etat.phase = 'jeu';
   if (!etat.local) etat.fin = ctx.maintenant + DUREE_JEU;
 }
@@ -138,10 +144,11 @@ function verifierScores(etat, ctx) {
 
 function classer(etat, ctx) {
   for (const p of etat.ordre) etat.scores[p] ??= null; // pas joué à temps
-  const c = pointsDePlace(Object.fromEntries(etat.ordre.map((p) => [p, etat.scores[p]])), miniDe(etat.mini).sens);
+  const c = pointsDePlace(etat.scores, miniDe(etat.mini).sens, melanger(etat.ordre, ctx.rand));
   etat.classement = c;
   etat.gains = Object.fromEntries(c.map((x) => [x.joueur, x.points]));
   for (const x of c) etat.points[x.joueur] = (etat.points[x.joueur] ?? 0) + x.points;
+  if (c[0].score !== null) etat.premiers[c[0].joueur] = (etat.premiers[c[0].joueur] ?? 0) + 1;
   etat.phase = 'vote';
   etat.fin = etat.local ? null : ctx.maintenant + DUREE_VOTE;
 }
@@ -152,15 +159,15 @@ function verifierVotes(etat, ctx) {
 }
 
 function depouiller(etat) {
-  const i = etat.imposteur, votants = etat.ordre.filter((p) => p !== i), bons = votants.filter((p) => etat.votes[p] === i), part = partVol(etat);
-  let vole = 0;
-  for (const p of bons) { // on ne peut voler que ce qu'il a
-    const n = Math.min(part, Math.max(0, etat.points[i]));
-    etat.points[i] -= n; etat.points[p] += n; vole += n;
+  const i = etat.imposteur, votants = etat.ordre.filter((p) => p !== i), bons = votants.filter((p) => etat.votes[p] === i), joue = !!etat.scores[i];
+  const vote = Object.fromEntries(etat.ordre.map((p) => [p, 0]));
+  let perdu = 0, vole = 0;
+  for (const p of votants) {
+    if (bons.includes(p)) { vote[p] = PAS; perdu += PAS; etat.trouves[p] = (etat.trouves[p] ?? 0) + 1; } else if (joue) { const n = Math.min(PAS, etat.gains[p] ?? 0); vote[p] = -n; vole += n; } // un imposteur qui n'a pas joué ne vole rien
   }
-  const echappe = bons.length < votants.length / 2;
-  if (echappe) etat.points[i] += etat.reglages.bonus;
-  etat.resultat = { imposteur: i, bons, part, vole, echappe, bonus: echappe ? etat.reglages.bonus : 0, votes: { ...etat.votes } };
+  vote[i] = vole - Math.min(perdu, (etat.gains[i] ?? 0) + vole); // il peut tout rendre, mais jamais plus que ce que la manche lui a rapporté
+  for (const p of etat.ordre) etat.points[p] = (etat.points[p] ?? 0) + vote[p];
+  etat.resultat = { imposteur: i, bons, vote, joue, votes: { ...etat.votes } };
   etat.historique.push({ mini: etat.mini, imposteur: i, gagnant: etat.classement[0].joueur, bons: bons.length });
   etat.phase = 'resultat';
   etat.fin = null;

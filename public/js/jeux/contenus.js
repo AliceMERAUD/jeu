@@ -633,32 +633,38 @@ export const CATEGORIES_BAC = lignes(`
 export const ESTIMATIONS = lignes(`
   Distance entre Paris et Marseille par la route | 775 | km
   Distance entre Paris et Lyon par la route | 465 | km
-  Hauteur de la tour Eiffel, antennes comprises | 330 | m
-  Altitude du mont Blanc, arrondie à la dizaine | 4810 | m
-  Altitude de l’Everest, arrondie à la dizaine | 8850 | m
-  Longueur de la Seine | 777 | km
-  Longueur d’un marathon, arrondie | 42 | km
-  Nombre d’os dans un squelette adulte | 206 | os
-  Nombre de dents d’un adulte, sagesse comprise | 32 | dents
-  Nombre de touches sur un piano classique | 88 | touches
-  Nombre de cases sur un échiquier | 64 | cases
-  Nombre de cartes dans un jeu de tarot français | 78 | cartes
+  Distance entre Paris et Bordeaux par la route | 585 | km
+  Distance entre Paris et Lille par la route | 225 | km
+  Distance entre Paris et Strasbourg par la route | 490 | km
+  Distance entre Paris et Nantes par la route | 385 | km
+  Distance entre Paris et Toulouse par la route | 680 | km
+  Distance entre Paris et Nice par la route | 930 | km
+  Distance entre Lyon et Marseille par la route | 315 | km
+  Distance entre Paris et Bruxelles par la route | 310 | km
+  Distance entre Paris et Amsterdam par la route | 510 | km
+  Distance entre Paris et Berlin par la route | 1050 | km
+  Distance entre Paris et Barcelone par la route | 1035 | km
+  Distance entre Paris et Rome par la route | 1420 | km
+  Distance entre Paris et Madrid par la route | 1270 | km
+  Vitesse maximale d’un car sur autoroute en France | 100 | km/h
+  Vitesse maximale d’une voiture sur autoroute quand il pleut | 110 | km/h
+  Durée maximale de conduite d’un chauffeur de car sans pause, de jour | 270 | minutes
+  Pause obligatoire d’un chauffeur après 4 h 30 de conduite | 45 | minutes
+  Longueur maximale d’un car à trois essieux | 15 | m
+  Mètres parcourus en une seconde à 90 km/h | 25 | m
+  Temps pour faire 195 km à 130 km/h | 90 | minutes
+  Longueur du viaduc de Millau | 2460 | m
+  Hauteur du viaduc de Millau, en haut des pylônes | 343 | m
+  Hauteur de la route au-dessus du Tarn sur le viaduc de Millau | 270 | m
+  Longueur du tunnel sous la Manche, arrondie | 50 | km
+  Nombre de caractères sur une plaque d’immatriculation française, sans les tirets | 7 | caractères
+  Numéro d’urgence qui marche partout en Europe | 112 |
   Nombre de départements français, outre-mer compris | 101 | départements
-  Nombre d’étoiles sur le drapeau américain | 50 | étoiles
-  Nombre d’étoiles sur le drapeau européen | 12 | étoiles
-  Année du premier pas sur la Lune | 1969 |
-  Année de la prise de la Bastille | 1789 |
-  Année du couronnement de Napoléon empereur | 1804 |
-  Année de la chute du mur de Berlin | 1989 |
-  Année de sortie du tout premier iPhone | 2007 |
-  Nombre de secondes dans une heure | 3600 | secondes
-  Nombre d’heures dans une semaine | 168 | heures
-  Nombre de minutes dans une journée | 1440 | minutes
-  Distance moyenne entre la Terre et la Lune | 384 | milliers de km
-  Vitesse du son dans l’air, arrondie | 340 | m/s
-  Longueur d’une piscine olympique | 50 | m
-  Longueur d’un tour de piste d’athlétisme | 400 | m
-  Nombre de pièces dans un jeu d’échecs | 32 | pièces
-  Nombre de marches de la tour Eiffel jusqu’au 2e étage | 674 | marches
-  Température d’ébullition de l’eau au niveau de la mer | 100 | degrés
+  Nombre de régions françaises, outre-mer compris | 18 | régions
+  Année d’ouverture du viaduc de Millau | 2004 |
+  Année d’inauguration du tunnel sous la Manche | 1994 |
+  Année du premier TGV entre Paris et Lyon | 1981 |
+  Année d’ouverture de la première ligne du métro de Paris | 1900 |
+  Année du permis à points en France | 1992 |
+  Année où la ceinture devient obligatoire dans les cars français équipés | 2003 |
 `).map((l) => { const [texte, n, unite] = l.split('|').map((x) => x.trim()); return { texte, n: Number(n), unite: unite ?? '' }; });
