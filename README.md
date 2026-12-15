@@ -25,7 +25,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **De 1 à 10** (4 à 10 joueurs, coopératif), d'après *Top Ten*. Chacun répond à une question selon son numéro secret, et le capitaine remet tout le monde dans l'ordre.
 
-**Bingo de la fenêtre** (2 à 16 joueurs). On coche ce qu'on voit dehors, selon le trajet : autoroute, ville ou campagne.
+**Bingo de la fenêtre** (2 à 16 joueurs). On coche ce qu'on voit dehors (autoroute, ville, campagne) ou dans le bus. Quand chacun a son téléphone, on peut ajouter des missions secrètes façon killer, par exemple « Fais bâiller Léa ». Les photos sont au choix : jamais, si on veut, ou obligatoires.
 
 **Blind test** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
 
@@ -66,6 +66,14 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 2. L'ajouter dans `public/js/jeux/index.js`.
 3. Créer ses écrans dans `public/js/ecrans/` et les brancher dans `salon.js`, `local.js` et `reglages.js`.
 4. Ajouter les nouveaux fichiers à la liste de `public/sw.js`, pour qu'ils marchent sans réseau.
+
+## Les photos du bingo
+
+- L'appareil photo s'ouvre dans la page. Le site ne demande jamais l'accès à la galerie, et n'enregistre rien sur le téléphone.
+- Sur un seul téléphone, les photos ne quittent pas la page.
+- En salon, elles passent par le serveur, qui les garde en mémoire vive, jamais sur un disque. Elles ne contiennent ni le lieu ni le modèle du téléphone.
+- Une photo est effacée dès que la case est décochée, que quelqu'un du groupe la supprime, que son auteur part, ou que la partie est quittée. Sinon, elles partent toutes 10 minutes après la fin, ou 10 minutes après que tout le monde s'est déconnecté.
+- Comme pour toute image affichée à l'écran, rien n'empêche quelqu'un du groupe de faire une capture.
 
 ## Crédits
 

@@ -16,6 +16,7 @@ const TYPES = {
 };
 const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
+const MAX_POIDS = 150_000_000; // toutes les photos en cours, en mémoire
 
 export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
   const salons = new Map();
@@ -43,6 +44,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
   async function api(req, res, chemin) {
     const json = (code, v) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(v)); };
     const qui = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();
+    if (chemin === '/api/photo' && req.method === 'GET') return montrerPhoto(res, new URL(req.url, 'http://x').searchParams);
     demandes.set(qui, (demandes.get(qui) ?? 0) + 1);
     if (demandes.get(qui) > 90) return json(429, { erreur: 'Trop de demandes. Attends une minute.' });
     const params = new URL(req.url, 'http://x').searchParams;
@@ -50,6 +52,16 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));
+      if (chemin === '/api/photo' && req.method === 'POST') {
+        const salon = salons.get(params.get('salon')), joueur = salon?.joueurs.find((j) => j.jeton === req.headers['x-jeton']);
+        if (!joueur) throw new Refus('Tu n’es plus dans ce salon.');
+        if (poidsPhotos() > MAX_POIDS) throw new Refus('Le serveur est plein de photos. Coche sans photo pour l’instant.');
+        const octets = await lire(req, 400_000);
+        if (octets.length < 100 || octets[0] !== 0xff || octets[1] !== 0xd8 || octets[2] !== 0xff) throw new Refus('Ce n’est pas une photo.');
+        salon.ajouterPhoto(joueur, Number(params.get('i')), octets);
+        diffuser(salon);
+        return json(200, {});
+      }
       if (chemin === '/api/extrait') {
         // En ligne, on demande « le morceau en cours du salon » : l'adresse ne trahit pas la réponse.
         const partie = salons.get(params.get('salon'))?.partie;
@@ -62,6 +74,14 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
       if (!(e instanceof Refus)) console.error(e);
       return json(e instanceof Refus ? 400 : 500, { erreur: e instanceof Refus ? e.message : 'Le serveur a trébuché. Réessaie.' });
     }
+  }
+
+  const poidsPhotos = () => { let n = 0; for (const s of salons.values()) for (const o of s.photos.values()) n += o.length; return n; };
+  function montrerPhoto(res, params) {
+    const octets = salons.get(params.get('salon'))?.photos.get(params.get('id'));
+    if (!octets) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex', 'Cross-Origin-Resource-Policy': 'same-origin' });
+    return res.end(octets);
   }
 
   const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 32 * 1024 });
@@ -173,14 +193,18 @@ export function demarrer(port = 3000, { deezer = creerDeezer() } = {}) {
   });
 }
 
-async function corps(req) {
-  let texte = '';
+async function lire(req, max) {
+  const bouts = [];
+  let poids = 0;
   for await (const bout of req) {
-    texte += bout;
-    if (texte.length > 20_000) throw new Refus('Cette liste est trop longue.');
+    poids += bout.length;
+    if (poids > 5_000_000) break; // envoi abusif : on coupe la connexion
+    if (poids <= max) bouts.push(bout);
   }
-  return texte;
+  if (poids > max) throw new Refus('C’est trop lourd.');
+  return Buffer.concat(bouts);
 }
+const corps = async (req) => (await lire(req, 20_000)).toString('utf8');
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { port } = await demarrer(Number(process.env.PORT) || 3000);

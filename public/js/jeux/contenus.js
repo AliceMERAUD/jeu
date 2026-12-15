@@ -282,6 +282,9 @@ export const THEMES_DIX = lignes(`
   Que dit un bébé qui saurait parler ? | mignon | très inquiétant
 `).map((l) => { const [texte, bas, haut] = l.split('|').map((x) => x.trim()); return { texte, bas, haut }; });
 
+/** Cases qui montrent des inconnus : on les coche sans photo, même si les photos sont obligatoires. */
+export const SANS_PHOTO = new Set(['Passager qui dort', 'Quelqu’un qui chante en voiture', 'Quelqu’un qui court', 'Quelqu’un qui fait coucou', 'Personne en costume', 'Poussette', 'Agent de police']);
+
 /** Bingo de la fenêtre, selon le trajet. */
 export const VUES = {
   route: { nom: 'Autoroute', choses: lignes(`
@@ -403,5 +406,86 @@ export const VUES = {
     Panneau « vente de miel »
     Montagne ou colline
     Cabane
+  `) },
+  bus: { nom: 'Dans le bus', choses: lignes(`
+    Quelqu’un du groupe qui bâille
+    Quelqu’un du groupe qui dort la bouche ouverte
+    Quelqu’un du groupe qui mange
+    Quelqu’un du groupe qui se recoiffe
+    Quelqu’un du groupe qui cherche un truc dans son sac
+    Quelqu’un du groupe qui rit tout seul devant son téléphone
+    Quelqu’un du groupe qui demande « on arrive quand ? »
+    Quelqu’un du groupe qui chante
+    Quelqu’un du groupe qui a perdu un écouteur
+    Quelqu’un du groupe qui raconte une histoire déjà racontée
+    Quelqu’un du groupe qui se plaint du froid ou du chaud
+    Quelqu’un du groupe qui emprunte un chargeur
+    Quelqu’un du groupe qui fait une partie sans nous
+    Deux personnes du groupe habillées pareil
+    Chaussettes dépareillées
+    Lacet défait
+    Gourde
+    Paquet de chips
+    Bonbons
+    Sandwich
+    Miettes sur un siège
+    Livre en papier
+    Jeu de cartes
+    Écouteurs emmêlés
+    Téléphone à moins de 10 %
+    Écran de téléphone cassé
+    Coque de téléphone rigolote
+    Porte-clés
+    Peluche
+    Oreiller de voyage
+    Casquette à l’envers
+    Lunettes de soleil à l’intérieur
+    Pull de couleur vive
+    Sac jaune ou orange
+    Sac posé sur un siège
+    Marteau brise-vitre
+    Ceinture de sécurité attachée
+    Panneau « issue de secours »
+    Rideau ou pare-soleil
+    Reflet de quelqu’un dans la vitre
+  `) },
+  // {X} devient le prénom de quelqu'un du groupe, tiré au hasard.
+  missions: { nom: 'Missions secrètes', choses: lignes(`
+    Fais bâiller {X}
+    Fais dire « ananas » à {X}
+    Fais chanter {X}
+    Fais rire {X} sans parler
+    Fais-toi offrir à manger par {X}
+    Fais raconter un souvenir de vacances à {X}
+    Fais regarder {X} par la fenêtre en disant « t’as vu ? »
+    Fais dire « je ne sais pas » à {X}
+    Fais dire un chiffre à {X}, sans le demander
+    Fais imiter un animal à {X}
+    Fais retirer un écouteur à {X}
+    Fais-toi montrer une photo par {X}
+    Fais dire « n’importe quoi » à {X}
+    Fais chercher quelque chose dans son sac à {X}
+    Fais faire un check à {X}
+    Fais applaudir {X}
+    Fais deviner un film à {X} en mimant
+    Fais répéter la même phrase deux fois à {X}
+    Fais-toi faire un compliment par {X}
+    Fais compter {X} à voix haute
+    Fais parler {X} avec un accent
+    Fais regarder l’heure à {X}
+    Fais dire le prénom de quelqu’un d’autre à {X}
+    Fais choisir {X} entre deux choses absurdes
+    Fais dire « c’est pas faux » à {X}
+    Fais-toi prêter un objet par {X}
+    Fais lever les deux bras à {X}
+    Fais expliquer une règle de jeu à {X}
+    Fais parler {X} de nourriture pendant une minute
+    Fais dire « promis » à {X}
+    Fais faire une grimace à {X}
+    Fais demander « pourquoi ? » à {X}
+    Fais raconter une blague à {X}
+    Fais se recoiffer {X}
+    Fais dire un mot en anglais à {X}
+    Fais croire un tout petit mensonge à {X}, puis avoue
   `) },
 };

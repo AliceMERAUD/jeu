@@ -3,10 +3,13 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { JEUX } from '../public/js/jeux/index.js';
 import { refuser, melanger } from '../public/js/jeux/commun.js';
 import { propre } from '../public/js/jeux/texte.js';
+import { photosUtiles } from '../public/js/jeux/bingo.js';
 
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondre
 export const GRACE = 30_000; // un tunnel, ça arrive : on attend 30 s avant de considérer quelqu'un absent
 const MAX_JOUEURS = 16;
+const MAX_PHOTOS = 150;
+export const OUBLI_PHOTOS = 10 * 60_000; // après la fin de la partie, ou si tout le monde est parti
 
 export const nouveauCode = (pris) => {
   for (;;) {
@@ -17,7 +20,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [] });
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map() });
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -76,6 +79,10 @@ export class Salon {
 
   /** Actions du salon (hors jeu). */
   agir(joueur, a) {
+    try { return this.faire(joueur, a); } finally { this.effacerPhotos(); }
+  }
+
+  faire(joueur, a) {
     const hote = () => { if (joueur.id !== this.hote) refuser('Seul l’hôte du salon peut faire ça.'); };
     const attente = () => { if (this.partie) refuser('La partie est déjà lancée.'); };
     switch (a?.type) {
@@ -112,6 +119,25 @@ export class Salon {
     }
   }
 
+  /** Coche une case avec une photo. Les photos ne vivent qu'ici, en mémoire : jamais sur un disque. */
+  ajouterPhoto(joueur, i, octets) {
+    if (this.partie?.jeu !== 'bingo' || this.partie.phase !== 'jeu') refuser('La partie est en pause, la photo n’a pas été gardée.');
+    if (this.partie.reglages.photos === 'non') refuser('Les photos sont désactivées pour cette partie.');
+    if (this.photos.size >= MAX_PHOTOS) refuser('Il y a déjà beaucoup de photos dans cette partie. Supprimes-en une.');
+    if (this.partie.coches[joueur.id]?.includes(i)) refuser('Cette case est déjà cochée.');
+    const id = randomBytes(16).toString('hex'); // impossible à deviner
+    this.photos.set(id, octets);
+    try { this.jeu.agir(this.partie, joueur.id, { type: 'cocher', i, photo: id }, this.ctx(joueur)); } finally { this.effacerPhotos(); }
+    this.activite = this.horloge();
+  }
+
+  /** Efface toute photo qui ne sert plus : case décochée, photo supprimée, joueur parti, partie quittée. */
+  effacerPhotos() {
+    if (!this.photos.size) return;
+    const utiles = this.partie?.jeu === 'bingo' ? photosUtiles(this.partie) : new Set();
+    for (const id of this.photos.keys()) if (!utiles.has(id)) this.photos.delete(id);
+  }
+
   poserPlaylist({ titre, nb, pistes }) {
     this.pistes = pistes;
     this.reglages.blind = JEUX.blind.reglages({ ...this.reglages.blind, playlist: { titre, nb } });
@@ -132,7 +158,9 @@ export class Salon {
   jouer(joueur, action) {
     if (!this.partie) refuser('La partie n’est pas lancée.');
     this.activite = this.horloge();
+    if (action) delete action.photo; // une photo passe toujours par ajouterPhoto
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
+    this.effacerPhotos();
   }
 
   /** Fait avancer les chronos. Renvoie vrai s'il y a du neuf à envoyer. */
@@ -144,6 +172,15 @@ export class Salon {
       if (autre) { this.hote = autre.id; neuf = true; }
     }
     if (this.partie && this.partie.phase !== 'fin' && this.jeu.tic(this.partie, this.ctx())) neuf = true;
+    if (this.photos.size) {
+      const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte);
+      if (this.partie?.phase === 'fin') this.finie ??= t; else this.finie = null;
+      if ((this.finie != null && t - this.finie > OUBLI_PHOTOS) || (seuls && t - this.activite > OUBLI_PHOTOS)) {
+        if (this.partie) this.partie.photos = {};
+        this.photos.clear();
+        neuf = true;
+      }
+    } else this.finie = null;
     return neuf;
   }
 

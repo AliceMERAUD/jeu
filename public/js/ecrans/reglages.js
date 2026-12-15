@@ -93,8 +93,12 @@ const CHAMPS = {
     <${Curseur} nom="Nombre de manches" v=${r.manches} min=${3} max=${10} onChange=${m('manches')} />
     <${Perso} titre="Vos thèmes" exemple="Que fais-tu si tu croises un ours ?" v=${r.perso} onChange=${changer} />`,
   bingo: (r, m, local, changer) => html`
-    <p class="titre-champ">Ce qu’on voit par la fenêtre</p>
-    <${Puces} choix=${Object.entries(VUES).map(([id, x]) => [id, x.nom])} actifs=${r.lieux} onChange=${m('lieux')} />
+    <p class="titre-champ">Ce qu’il y a dans la grille</p>
+    <${Puces} choix=${Object.entries(VUES).filter(([id]) => !local || id !== 'missions').map(([id, x]) => [id, x.nom])} actifs=${r.lieux} onChange=${m('lieux')} />
+    ${r.lieux.includes('missions') && !local && html`<p class="note">Missions : chacun reçoit des cibles dans le groupe, par exemple « Fais bâiller Léa ».</p>`}
+    <p class="titre-champ">Photos pour prouver</p>
+    <div class="segments trois" role="radiogroup" aria-label="Photos">${[['non', 'Jamais'], ['libre', 'Si on veut'], ['obligatoire', 'Toujours']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.photos === id} onClick=${() => m('photos')(id)}>${nom}</button>`)}</div>
+    ${r.photos !== 'non' && html`<p class="note">Le site n’a pas accès à ta galerie et n’enregistre rien sur ton téléphone. Les photos sont effacées quand vous quittez la partie.</p>`}
     <${Curseur} nom="Taille de la grille" v=${r.taille} min=${3} max=${5} dire=${(t) => `${t} × ${t}`} onChange=${m('taille')} />
     ${!local && html`<${Case} nom="Grille entière" v=${r.plein} onChange=${m('plein')} aide="Il faut tout cocher pour gagner, au lieu d’une seule ligne. Pour les longs trajets." />`}
     <${Perso} titre="Vos choses à voir" exemple="Une voiture avec un sapin" v=${r.perso} onChange=${changer} />`,
@@ -130,7 +134,7 @@ const RESUMES = {
   qui: (r) => `${r.questions} questions${r.seulement ? ', seulement les vôtres' : ''}.`,
   billet: (r) => `${pluriel(r.manches, 'manche')} de ${duree(r.duree)}.`,
   dix: (r) => `${pluriel(r.manches, 'manche')}.`,
-  bingo: (r) => `Grille de ${r.taille} × ${r.taille} : ${r.lieux.map((l) => VUES[l].nom.toLowerCase()).join(', ')}.`,
+  bingo: (r) => `Grille de ${r.taille} × ${r.taille} : ${r.lieux.map((l) => VUES[l].nom.toLowerCase()).join(', ')}. ${{ non: 'Sans photos', libre: 'Photos si on veut', obligatoire: 'Photo obligatoire' }[r.photos]}.`,
   blind: (r) => `${r.titres} morceaux. ${r.playlist ? `Playlist : ${r.playlist.titre}.` : 'L’hôte choisit la playlist.'}`,
 };
 export const Resume = ({ jeu, r }) => html`<p class="note">${RESUMES[jeu](r)}</p>`;
