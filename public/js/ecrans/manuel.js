@@ -10,6 +10,8 @@ const ET = (t) => html`<p class="note">${t}</p>`;
 /** « Si…, fais… ». La première phrase vraie gagne. */
 const Suite = ({ l, faire }) => html`<ol class="suite-ia">${l.map((x, i) => html`<li key=${i}>${x.si ? html`${si(x.si)}, ` : 'Sinon, '}<b>${faire(x)}</b>.</li>`)}</ol>`;
 const PREMIERE = 'Lis dans l’ordre et arrête-toi à la première phrase vraie.';
+/** Destinations barrées par ce guide. Gardées quand il change de page ou passe le téléphone, oubliées au manuel suivant. */
+const barres = { graine: null, mots: new Set() };
 const PLACES = ['en haut à gauche', 'en haut à droite', 'au milieu à gauche', 'au milieu à droite', 'en bas à gauche', 'en bas à droite'];
 
 const PAGES = {
@@ -24,15 +26,24 @@ const PAGES = {
   bouton: (R) => html`${ET(PREMIERE)}<${Suite} l=${R.regles} faire=${(x) => (x.geste === 'bref' ? 'appuie et relâche aussitôt' : 'garde le doigt appuyé')} />
     <h3>S’il faut garder appuyé</h3>${ET('Une lumière s’allume sous le bouton. Le pilote relâche quand le chrono contient le bon chiffre, n’importe où.')}
     <ul class="lumieres-ia">${BANDES.map((c) => html`<li key=${c}><${Pastille} c=${c} /><span>Lumière ${{ blanc: 'blanche', bleu: 'bleue' }[c] ?? c}</span><b>un ${R.bandes[c]}</b></li>`)}</ul>`,
-  girouette: (R) => html`${ET('Une seule de ces destinations peut s’écrire avec les lettres du pilote. Demande-lui toutes les lettres de la première colonne, puis de la deuxième, et élimine.')}<ul class="mots-ia">${R.map((m) => html`<li key=${m}>${m}</li>`)}</ul>`,
+  girouette(R) {
+    const [, maj] = useState(0), l = barres.mots, reste = R.filter((m) => !l.has(m)), changer = (f) => { f(); maj((n) => n + 1); };
+    return html`${ET('Une seule de ces destinations peut s’écrire avec les lettres du pilote. Demande-lui toutes les lettres de la première colonne, puis de la deuxième. Touche un mot impossible pour le barrer, et encore une fois pour le remettre.')}
+      <div class="mots-ia">${R.map((m) => html`<button key=${m} type="button" aria-pressed=${l.has(m)} aria-label=${`${m}${l.has(m) ? ', barré' : ''}`} onClick=${() => changer(() => { if (!l.delete(m)) l.add(m); })}>${m}</button>`)}</div>
+      <p class="reste-mots" role="status">${reste.length === 1 ? html`Il ne reste que <b>${reste[0]}</b>.` : reste.length ? `Il reste ${reste.length} mots sur ${R.length}.` : 'Tu as tout barré : il y a une erreur quelque part.'}</p>
+      ${l.size > 0 && html`<button type="button" class="simple large" onClick=${() => changer(() => l.clear())}>Tout remettre</button>`}`;
+  },
   clignotants: (R, erreurs) => html`${ET(`Pour chaque couleur qui clignote, le pilote en touche une autre. La colonne surlignée suit vos erreurs : elle change à chaque fois.`)}
     ${[['oui', si(R.si)], ['non', 'Sinon']].map(([k, t]) => html`<h3>${t} :</h3><table class="table-ia feux"><thead><tr><th>Il voit</th>${['0 erreur', '1 erreur', '2 erreurs'].map((t2, i) => html`<th class=${i === erreurs ? 'ici' : ''}>${t2}</th>`)}</tr></thead><tbody>${FEUX.map((c) => html`<tr key=${c}><th><${Pastille} c=${c} />${c}</th>${R[k].map((t2, i) => html`<td class=${i === erreurs ? 'ici' : ''}><${Pastille} c=${t2[c]} />${t2[c]}</td>`)}</tr>`)}</tbody></table>`)}`,
   composteur: (R) => html`${ET('Le ticket est écrit sur le module du pilote. Si un résultat dépasse 9, garde seulement le chiffre de droite (14 donne 4).')}<ol class="suite-ia">${R.map((l, i) => html`<li key=${i}><b>${nieme(i + 1)} chiffre</b> : ${direTerme(l.a)}${l.b ? ` plus ${direTerme(l.b)}` : ''}${l.plus ? ` plus ${l.plus}` : ''}.${l.si ? html` ${si(l.si)}, ajoute ${l.bonus}.` : ''}</li>`)}</ol>`,
   annonces(R) {
-    const [m, choisir] = useState(null);
-    return html`<h3>1. Le mot sur l’écran</h3>${ET('Il te dit quel bouton le pilote doit te lire. Fais épeler !')}<table class="table-ia serree"><tbody>${Object.entries(R.lire).map(([a, p]) => html`<tr key=${a}><th>${a}</th><td>${PLACES[p]}</td></tr>`)}</tbody></table>
-      <h3>2. Le mot sur ce bouton</h3>${ET('Touche-le ici. Le pilote appuie sur le premier mot de la liste qu’il a sur un bouton.')}<div class="puces">${Object.keys(R.listes).map((x) => html`<button key=${x} type="button" aria-pressed=${m === x} onClick=${() => choisir(x)}>${x}</button>`)}</div>
-      ${m && html`<ol class="priorites-ia" aria-live="polite">${R.listes[m].map((x) => html`<li key=${x}>${x}</li>`)}</ol>`}`;
+    const [a, lireEcran] = useState(null), [m, lireBouton] = useState(null), p = R.lire[a];
+    return html`${ET('Le pilote a un mot sur un écran noir, et six boutons avec un mot chacun. Tu dois trouver sur lequel il appuie, en trois étapes. Attention, beaucoup de mots se prononcent pareil : il doit les épeler.')}
+      <h3>1. Quel mot est sur l’écran noir ?</h3><div class="puces">${Object.keys(R.lire).map((x) => html`<button key=${x} type="button" aria-pressed=${a === x} onClick=${() => { lireEcran(x); lireBouton(null); }}>${x}</button>`)}</div>
+      ${a && html`<div class="dire-ia" aria-live="polite"><span class="six-ia" aria-hidden="true">${PLACES.map((_, i) => html`<i key=${i} class=${i === p ? 'ici' : ''}></i>`)}</span><p>Dis au pilote : « N’appuie pas encore. Épelle-moi le bouton <b>${PLACES[p]}</b>. »</p></div>
+        <h3>2. Quel mot est sur ce bouton ?</h3><div class="puces">${Object.keys(R.listes).map((x) => html`<button key=${x} type="button" aria-pressed=${m === x} onClick=${() => lireBouton(x)}>${x}</button>`)}</div>`}
+      ${a && m && html`<h3>3. Lis-lui cette liste, dans l’ordre</h3>${ET('Épelle le premier mot. S’il l’a sur un de ses boutons, il appuie dessus et c’est fini. Sinon, passe au mot suivant.')}<ol class="priorites-ia" aria-live="polite">${R.listes[m].map((x) => html`<li key=${x}>${x}</li>`)}</ol>
+        <button type="button" class="simple large" onClick=${() => { lireEcran(null); lireBouton(null); }}>Il a appuyé, annonce suivante</button>`}`;
   },
   gps(R) {
     const [k, choisir] = useState(null);
@@ -51,6 +62,7 @@ function Page({ id, R, erreurs }) { const P = PAGES[id]; return html`<article cl
 export function Manuel({ v }) {
   const { graine, pages, version, partage } = v.manuel, [ouverte, ouvrir] = useState(pages[0]), page = pages.includes(ouverte) ? ouverte : pages[0];
   if (version !== VERSION) return html`<section class="page-ia"><h2>Ton manuel est trop vieux</h2><p>Le site a été mis à jour. Recharge la page, ta place est gardée.</p><button class="principal large" onClick=${() => location.reload()}>Recharger la page</button></section>`;
+  if (barres.graine !== graine) Object.assign(barres, { graine, mots: new Set() });
   return html`${partage && html`<p class="note">Vous vous partagez le manuel : les autres guides ont d’autres pages.</p>`}
     <div class="onglets-ia" role="tablist" aria-label="Pages du manuel">${pages.map((id) => html`<button key=${id} type="button" role="tab" aria-selected=${page === id} onClick=${() => ouvrir(id)}>${MODULES[id].court}</button>`)}</div>
     <${Page} key=${`${v.essai}-${page}`} id=${page} R=${manuel(graine, v.niveau)[page]} erreurs=${v.erreurs} />`;

@@ -121,8 +121,9 @@ function Composteur({ d, jouer, note }) {
     <div class="duo"><button class="simple" disabled=${!x} onClick=${() => mettre(x.slice(0, -1))}>Effacer</button><button class="principal" disabled=${x.length < 3} onClick=${() => { jouer({ valeur: x }); mettre(''); }}>Composter</button></div>`;
 }
 
-const Annonces = ({ d, jouer }) => html`<p class="consigne-ia">Beaucoup de mots se prononcent pareil : épelle-les !</p><p class="led-ia grand">${d.affiche}</p>
-  <div class="annonces-ia">${d.boutons.map((m, i) => html`<button key=${m} type="button" onClick=${() => jouer({ i })}>${m}</button>`)}</div><p class="etat-ia">Annonce ${d.etape + 1} sur ${d.total}</p>`;
+const Annonces = ({ d, jouer }) => html`<ol class="etapes-ia"><li>Épelle à ton guide le mot de l’écran noir.</li><li>Il te demande le mot d’un de tes boutons : épelle-le, sans appuyer.</li><li>Il te lit une liste. Appuie sur le premier mot que tu as.</li></ol>
+  <p class="led-ia grand">${d.affiche}</p>
+  <div class="annonces-ia">${d.boutons.map((m, i) => html`<button key=${m} type="button" onClick=${() => jouer({ i })}>${m}</button>`)}</div><p class="etat-ia">Annonce ${d.etape + 1} sur ${d.total}${d.etape ? '. Tous les mots ont changé, on recommence.' : ''}</p>`;
 
 const Gps = ({ d, jouer }) => html`<p class="consigne-ia">Amène le bus au drapeau. Tu ne vois pas les murs, et les toucher est une erreur.</p><${Plan} ...${d} />
   <div class="croix-ia">${[['haut', '▲'], ['gauche', '◀'], ['droite', '▶'], ['bas', '▼']].map(([sens, f]) => html`<button key=${sens} type="button" class=${sens} aria-label=${sens} onClick=${() => jouer({ sens })}>${f}</button>`)}</div>`;
