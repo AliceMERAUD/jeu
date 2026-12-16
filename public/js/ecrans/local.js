@@ -131,13 +131,13 @@ export function Local({ avertir, quitter }) {
       </section>
       ${acces(false)}${panneau}
       <section><h2>À quoi on joue ?</h2>${nb < 2 && html`<p class="note">Ajoutez-vous d’abord : les jeux s’ouvrent selon votre nombre.</p>`}
-        <${ChoixJeu} choix=${possible ? e.choix : null} nb=${nb} onChoix=${(id) => { e.choix = id; sauver(); }} /></section>
+        <${ChoixJeu} choix=${possible ? e.choix : null} nb=${nb} onChoix=${(id) => { e.choix = id; sauver(); }} onRegles=${montrerRegles} /></section>
       ${possible && html`<${FicheJeu} key=${jeu.id} jeu=${jeu} />
       <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />`}
       <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
-      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      ${regles && html`<${PanneauRegles} jeu=${JEUX[regles]} fermer=${() => montrerRegles(false)} />`}
       <footer class="barre-bas">
-        ${possible && html`<button class="simple large voir-regles" onClick=${() => montrerRegles(true)}>Voir les règles : ${jeu.nom}</button>`}
+        <button class="simple large voir-regles" onClick=${() => montrerRegles(possible ? jeu.id : true)}>${possible ? `Voir les règles : ${jeu.nom}` : 'Voir les règles des jeux'}</button>
         <button class="principal large" disabled=${!possible || (jeu.reseau && !r.playlist)} onClick=${lancer}>${nb < 2 ? 'Ajoutez au moins deux prénoms' : !possible ? 'Choisissez un jeu' : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : `Lancer ${jeu.nom}`}</button>
       </footer>
     </div>

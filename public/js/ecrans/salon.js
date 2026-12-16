@@ -85,7 +85,7 @@ export function Salon({ l }) {
       <section><h2>À quoi on joue ?</h2>
         <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voter. ${s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte'} décide à la fin.`}</p>
         ${tete && html`<p class="annonce bon">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
-        <${ChoixJeu} choix=${possible ? s.choix : null} nb=${nb} onChoix=${hote ? (id) => l.agir('choisir', { jeu: id }) : undefined} onVote=${voter} vote=${{ votes: s.votes, moi: s.moi, joueurs: s.joueurs }} /></section>
+        <${ChoixJeu} choix=${possible ? s.choix : null} nb=${nb} onChoix=${hote ? (id) => l.agir('choisir', { jeu: id }) : undefined} onVote=${voter} vote=${{ votes: s.votes, moi: s.moi, joueurs: s.joueurs }} onRegles=${montrerRegles} /></section>
       ${(possible || regarde) && html`<${FicheJeu} key=${montre.id} jeu=${montre} />`}
       ${possible && html`
       ${jeu.equipes && html`<section><h2>${montre === jeu ? 'Les équipes' : `${jeu.nom} : les équipes`}</h2>
@@ -103,9 +103,9 @@ export function Salon({ l }) {
         <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${connectes.length} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`${montre !== jeu && html`<h2>${jeu.nom}, le choix de l’hôte</h2>`}<${Resume} jeu=${s.choix} r=${s.reglages} />`}`}
       <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
-      ${regles && html`<${PanneauRegles} jeu=${montre} fermer=${() => montrerRegles(false)} />`}
+      ${regles && html`<${PanneauRegles} jeu=${JEUX[regles]} fermer=${() => montrerRegles(false)} />`}
       <footer class="barre-bas">
-        ${(possible || regarde) && html`<button class="simple large voir-regles" onClick=${() => montrerRegles(true)}>Voir les règles : ${montre.nom}</button>`}
+        <button class="simple large voir-regles" onClick=${() => montrerRegles(possible || regarde ? montre.id : true)}>${possible || regarde ? `Voir les règles : ${montre.nom}` : 'Voir les règles des jeux'}</button>
         ${hote ? html`<button class="principal large" disabled=${!possible || desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
           ${nb < 2 ? 'Invite au moins une personne' : !possible ? 'Choisis un jeu' : desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : `Lancer ${jeu.nom}`}
         </button>` : html`<p class="attente">${possible ? `${jeu.nom} : l’hôte va lancer la partie.` : 'L’hôte choisit le jeu.'}</p>`}
