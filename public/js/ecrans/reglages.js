@@ -134,6 +134,11 @@ const CHAMPS = {
     <p class="titre-champ">L’histoire</p>
     <div class="puces">${[{ id: 'hasard', nom: 'Au hasard' }, ...SCENARIOS].map((s) => html`<button key=${s.id} type="button" aria-pressed=${r.histoire === s.id} onClick=${() => m('histoire')(s.id)}>${s.nom}</button>`)}</div>
     <${Curseur} nom="Temps pour s’en sortir" v=${r.minutes} min=${5} max=${20} dire=${(x) => `${x} min`} onChange=${m('minutes')} />`,
+  ia: (r, m, local) => html`
+    <${Curseur} nom="Niveau de départ" v=${r.niveau} min=${1} max=${10} onChange=${m('niveau')} />
+    <p class="titre-champ">Temps</p>
+    <div class="segments trois" role="radiogroup" aria-label="Temps">${[['tranquille', 'Tranquille'], ['normal', 'Normal'], ['rapide', 'Serré']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.vitesse === id} onClick=${() => m('vitesse')(id)}>${nom}</button>`)}</div>
+    ${!local && html`<${Case} nom="Se partager le manuel" v=${r.partage} onChange=${m('partage')} aide="Chaque guide n’a qu’une partie des pages. Sinon, tous les guides ont le manuel complet." />`}`,
   imposteur: (r, m, local, changer, plus) => html`
     ${maxImposteurs(plus.nb) > 1 ? html`<${Curseur} nom="Imposteurs par mini-jeu" v=${Math.min(r.imposteurs, maxImposteurs(plus.nb))} min=${1} max=${Math.min(5, maxImposteurs(plus.nb))} onChange=${m('imposteurs')} />` : html`<p class="note">À partir de 5 joueurs, vous pourrez mettre plusieurs imposteurs.</p>`}
     <${Curseur} nom="Nombre de mini-jeux" v=${r.manches} min=${3} max=${15} onChange=${m('manches')} />
@@ -175,6 +180,7 @@ const RESUMES = {
   valise: (r) => `${pluriel(r.vies, 'vie')} chacun${r.nerveuse ? ', valise nerveuse' : ''}.`,
   bac: (r) => `${pluriel(r.manches, 'lettre')}, ${r.categories} catégories, ${duree(r.categories * r.parCategorie)} par lettre.`,
   code: (r) => `${SCENARIOS.find((s) => s.id === r.histoire)?.nom ?? 'Histoire au hasard'}, ${r.minutes} minutes.`,
+  ia: (r) => `Départ au niveau ${r.niveau}, temps ${{ tranquille: 'tranquille', normal: 'normal', rapide: 'serré' }[r.vitesse]}${r.partage ? ', manuel partagé' : ''}.`,
   imposteur: (r) => `${r.imposteurs > 1 ? `${r.imposteurs} imposteurs` : 'Un imposteur'} par mini-jeu, ${r.manches} mini-jeux.`,
   blind: (r) => `${r.playlist ? `${r.titres} morceaux de la playlist « ${r.playlist.titre} ».` : 'L’hôte choisit la playlist.'}`,
 };

@@ -35,6 +35,10 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Le code du chauffeur** (2 à 8 joueurs, coopératif). Un escape game où chacun voit un morceau différent de l'énigme. Six histoires, huit types d'énigmes, toutes tirées au hasard.
 
+**L'IA a pris le volant** (2 à 10 joueurs, coopératif), dans l'idée de *Keep Talking and Nobody Explodes*. TURBO, l'IA du bus, refuse de s'arrêter. Une personne est au tableau de bord et voit des modules ; les autres ont le manuel. Il faut tout débrancher avant la fin du chrono, avec trois erreurs maximum.
+Treize types de modules arrivent petit à petit, sur vingt niveaux. À chaque essai, le bus, les modules et tout le manuel sont tirés au hasard : on ne peut pas apprendre les réponses. Le manuel ne passe pas par le réseau : le serveur envoie une graine, et le téléphone des guides réécrit les pages.
+Pour ajouter un module : une entrée dans `MODULES` (`public/js/jeux/modules.js`), un dessin dans `ecrans/tableau.js`, une page dans `ecrans/manuel.js`, puis augmenter `VERSION`.
+
 **L'imposteur a triché** (3 à 12 joueurs). Quinze mini-jeux. À chaque manche, un ou plusieurs imposteurs (au choix, jusqu'à 4 à dix joueurs) reçoivent une aide secrète, puis on vote pour les démasquer. Les points suivent le modèle de Wii Party : 10 points au dernier, 10 de plus par place (40, 30, 20, 10 à quatre), et un vote juste ou faux déplace 10 points. Sur les 10 points d'un vote faux, 7 vont à l'imposteur et 3 à la personne accusée à tort. On ne perd donc jamais plus que ce que le mini-jeu vient de rapporter. En ligne, tout le monde démarre ensemble et voit les autres avancer en haut de l'écran.
 
 **Le killer du bus** (3 à 16 joueurs) se lance au départ et tourne en fond, comme les paris. Chacun a une cible et une mission secrète (« Fais bâiller Léa »). La cible confirme, puis on récupère la sienne. Deux façons de jouer : dernier survivant, ou revanche où personne n'est éliminé. On peut entrer en cours de route.
@@ -94,6 +98,7 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `public/js/jeux/contenus.js` | Les questions, destinations, thèmes et choses à voir. |
 | `public/js/images.js` | Les icônes et les animations qui expliquent les règles. |
 | `serveur/commentaires.js` | L'envoi des commentaires vers GitHub. |
+| `public/js/jeux/modules.js` | Les modules de TURBO et le manuel tiré au hasard. |
 | `public/js/jeux/enigmes.js` | Les énigmes et les histoires du code du chauffeur. |
 | `public/js/jeux/minis.js` | Les 15 mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |
 | `public/js/jeux/killer.js` | Le killer du bus (missions dans `contenus.js`). |
