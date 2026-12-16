@@ -1,8 +1,8 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, Confirmer, Bandeau, Regles, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
+import { html, Confirmer, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { Reglages, Resume } from './reglages.js';
-import { ChoixJeu, FicheJeu, jouable, plusVote } from './choix.js';
+import { ChoixJeu, FicheJeu, PanneauRegles, jouable, plusVote } from './choix.js';
 import { PiegesSalon } from './pieges.js';
 import { UniqueSalon } from './unique.js';
 import { BusSalon } from './bus.js';
@@ -33,7 +33,7 @@ async function inviter(code, avertir) {
 export function Salon({ l }) {
   useEcranAllume();
   const s = l.salon, hote = s.hote === s.moi, jeu = JEUX[s.choix];
-  const [paris, montrerParis] = useState(false), [regarde, regarder] = useState(null);
+  const [paris, montrerParis] = useState(false), [regarde, regarder] = useState(null), [regles, montrerRegles] = useState(false);
   useEffect(() => regarder(null), [s.choix]); // l'hôte change d'avis : on montre son choix
   // Le killer, en fond lui aussi. Si quelqu'un dit t'avoir eu, un bandeau s'affiche au-dessus du jeu en cours.
   const [traque, montrerKiller] = useState(false), k = l.killer, accuse = k?.accusation, nbLa = s.joueurs.filter((j) => j.connecte).length;
@@ -51,20 +51,20 @@ export function Salon({ l }) {
     const fin = l.partie.phase === 'fin';
     return html`<main class="partie">
       ${coupure}${appel}
-      <${Ecran} v=${l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
+      <${Ecran} v=${l.partie.passage ? { ...l.partie, passage: { ...l.partie.passage, decalage: l.decalage } } : l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
       ${acces(true)}${panneau}
-      <details class="menu">
+      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      <div class="menu"><button class="bouton-regles" onClick=${() => montrerRegles(true)}>Voir les règles</button><details>
         <summary>Salon ${s.code}</summary>
-        <${Regles} jeu=${jeu} />
         <${Joueurs} l=${l} s=${s} hote=${hote} />
         <div class="actions">
           ${hote && !fin && html`<${Confirmer} question="Passer cette étape ?" onOui=${() => l.jeu('forcer')}>Débloquer : passer l’étape<//>`}
           ${hote && !fin && html`<${Confirmer} question="Arrêter pour tout le monde ?" onOui=${() => l.agir('retour')}>Arrêter la partie<//>`}
           <${Confirmer} question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
         </div>
-      </details>
+      </details></div>
     </main>`;
   }
 
@@ -102,11 +102,13 @@ export function Salon({ l }) {
         <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
         <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${connectes.length} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`${montre !== jeu && html`<h2>${jeu.nom}, le choix de l’hôte</h2>`}<${Resume} jeu=${s.choix} r=${s.reglages} />`}`}
+      <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
+      ${regles && html`<${PanneauRegles} jeu=${montre} fermer=${() => montrerRegles(false)} />`}
       <footer class="barre-bas">
+        ${(possible || regarde) && html`<button class="simple large voir-regles" onClick=${() => montrerRegles(true)}>Voir les règles : ${montre.nom}</button>`}
         ${hote ? html`<button class="principal large" disabled=${!possible || desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
           ${nb < 2 ? 'Invite au moins une personne' : !possible ? 'Choisis un jeu' : desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : `Lancer ${jeu.nom}`}
         </button>` : html`<p class="attente">${possible ? `${jeu.nom} : l’hôte va lancer la partie.` : 'L’hôte choisit le jeu.'}</p>`}
-        <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
       </footer>
     </div>
   </main>`;

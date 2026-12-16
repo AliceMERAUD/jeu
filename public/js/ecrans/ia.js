@@ -2,7 +2,7 @@
 import { html, Bandeau, Plan, duree, liste, nomDe, pluriel, useEffect, useHaut, useRef, useState } from '../ui.js';
 import { MODULES } from '../jeux/modules.js';
 import { NIVEAU_MAX } from '../jeux/ia.js';
-import { ChoixJoueur } from './commun.js';
+import { ChoixJoueur, Suivant } from './commun.js';
 import { Manuel } from './manuel.js';
 import { Module } from './tableau.js';
 
@@ -36,7 +36,7 @@ const Depart = ({ v, children, faire, demarrer }) => html`
     <dl class="roles"><dt>À débrancher</dt><dd>${pluriel(v.total, 'module')}</dd><dt>Temps</dt><dd>${duree(v.secondes)}</dd><dt>Au tableau de bord</dt><dd>${nomDe(v, v.pilote)}</dd></dl>
     ${v.neufs.length > 0 && html`<p class="nouveau-ia">Nouveau : ${liste(v.neufs.map((x) => x[0].toLowerCase() + x.slice(1)))}.</p>`}${v.avecPortes && html`<p class="nouveau-ia">Nouveau : TURBO ouvre parfois les portes en roulant. Le pilote a 20 secondes pour les refermer.</p>`}</section>
   ${children}
-  <footer class="barre-bas"><button class="principal large" onClick=${() => faire('commencer', { essai: v.essai })}>${demarrer}</button></footer>`;
+  <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => faire('commencer', { essai: v.essai })}>${demarrer}<//></footer>`;
 
 // ————— Le pilote —————
 function Bus({ b }) {
@@ -91,7 +91,7 @@ export function IaSalon({ v, jeu, decalage, salon, boutonsFin }) {
   if (v.phase === 'jeu') return pilote && v.modules
     ? cadre('Au volant', html`<${Barre} v=${v} /><${TableauDeBord} key=${v.essai} v=${v} faire=${jeu} decalage=${decalage} brouillons=${brouillons} /><${Turbo} dit=${dit(v)} humeur=${v.erreurs} />`, 'cockpit')
     : cadre('Manuel', html`<${Barre} v=${v} /><${Manuel} key=${v.essai} v=${v} />`);
-  if (v.phase === 'bilan') return cadre('Arrêt', html`<${Bilan} v=${v} /><footer class="barre-bas"><button class="principal large" onClick=${() => jeu('suivant', { essai: v.essai })}>${suite(v)}</button>${hote && html`<button class="lien" onClick=${() => jeu('arreter')}>On s’arrête là</button>`}</footer>`);
+  if (v.phase === 'bilan') return cadre('Arrêt', html`<${Bilan} v=${v} /><footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { essai: v.essai })}>${suite(v)}<//>${hote && html`<button class="lien" onClick=${() => jeu('arreter')}>On s’arrête là</button>`}</footer>`);
   return cadre('Terminus', html`<${Final} v=${v}>${boutonsFin}<//>`);
 }
 
@@ -111,6 +111,6 @@ export function IaLocal({ vueDe, agir, boutonsFin }) {
       ? cadre('Au volant', html`<${Barre} v=${v} /><${TableauDeBord} key=${v.essai} v=${p} faire=${(t, a) => agir(v.pilote, t, a)} decalage=${0} brouillons=${brouillons} verrou /><footer class="barre-bas"><button class="simple large" onClick=${() => aller('vers-guides')}>Passer aux guides</button></footer>`, 'cockpit')
       : cadre('Manuel', html`<${Barre} v=${v} /><${Manuel} key=${v.essai} v=${v} /><footer class="barre-bas"><button class="principal large" onClick=${() => aller('vers-pilote')}>Rendre à ${nomDe(v, v.pilote)}</button></footer>`);
   }
-  if (v.phase === 'bilan') return cadre('Arrêt', html`<${Bilan} v=${v} /><footer class="barre-bas"><button class="principal large" onClick=${() => faire('suivant', { essai: v.essai })}>${suite(v)}</button><button class="lien" onClick=${() => faire('arreter')}>On s’arrête là</button></footer>`);
+  if (v.phase === 'bilan') return cadre('Arrêt', html`<${Bilan} v=${v} /><footer class="barre-bas"><${Suivant} v=${v} onClick=${() => faire('suivant', { essai: v.essai })}>${suite(v)}<//><button class="lien" onClick=${() => faire('arreter')}>On s’arrête là</button></footer>`);
   return cadre('Terminus', html`<${Final} v=${v}>${boutonsFin}<//>`);
 }

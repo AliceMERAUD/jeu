@@ -1,5 +1,5 @@
 // Choisir un jeu : d'abord ceux qu'on peut lancer à ce nombre de joueurs, puis ceux où il manque du monde.
-import { html, Regles, liste, nomDe, pluriel } from '../ui.js';
+import { html, Regles, liste, pluriel, useEffect } from '../ui.js';
 import { JEUX, FAMILLES } from '../jeux/index.js';
 import { Demo, Icone } from '../images.js';
 
@@ -36,3 +36,12 @@ export function plusVote(votes) {
 
 /** Présentation d'un jeu : animation, résumé, règles. */
 export const FicheJeu = ({ jeu, id }) => html`<section class="fiche-choisie" id=${id}><h2>${jeu.nom}</h2><p>${jeu.resume}</p><${Demo} id=${jeu.id} /><${Regles} jeu=${jeu} /></section>`;
+
+/** Les règles par-dessus l'écran, avec l'animation. Sert avant la partie comme pendant. */
+export function PanneauRegles({ jeu, fermer }) {
+  useEffect(() => { const f = (e) => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  return html`<div class="par-dessus panneau-regles" role="dialog" aria-label=${`Règles : ${jeu.nom}`}>
+    <div class="fiche"><h2>${jeu.nom}</h2><button class="croix" aria-label="Fermer" onClick=${fermer}>×</button></div>
+    <p>${jeu.resume}</p><${Demo} id=${jeu.id} /><ol class="suite-regles">${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol>
+    <footer class="barre-bas"><button class="principal large" onClick=${fermer}>J’ai compris</button></footer></div>`;
+}

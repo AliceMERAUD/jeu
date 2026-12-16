@@ -12,11 +12,12 @@ export const euros = (c) => `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', '
 /** sens 'haut' : le plus grand score gagne. 'bas' : le plus petit. dire : score en toutes lettres. max : score plausible.
  *  but : chiffre du bout de la petite route où l'on voit les autres avancer ; etapes : ce chiffre compte des étapes, arrivé au bout on affiche ✓.
  *  discret : les autres voient seulement qui est encore en jeu. Sinon, on verrait l'imposteur se prendre un camion et continuer.
+ *  sansHorloge : le chrono de la manche est caché, il aiderait à compter.
  *  egalite : ce qui départage deux scores identiques (« plus rapide » par défaut). */
 export const MINIS = [
   { id: 'reflexe', but: 5, etapes: true, nom: 'Feu vert', consigne: 'Tape dès que le feu passe au vert. Cinq fois.', aide: 'Un petit point jaune s’allume juste avant chaque feu vert.', sens: 'bas', min: 60, max: 3000, dire: (x) => `${Math.round(x)} ms`,
     creer: (r) => ({ delais: fois(5, () => h(r, 1200, 3800)) }) },
-  { id: 'chrono', but: 2, etapes: true, nom: 'Attention à l’ouverture', consigne: 'Ouvre les portes pile à la bonne seconde. Le chrono se cache : compte dans ta tête.', aide: 'Pour toi, le chrono reste visible jusqu’à une seconde de la fin.', sens: 'bas', min: 0, max: 30_000, dire: (x) => `${s1(x)} s d’écart`,
+  { id: 'chrono', sansHorloge: true, but: 2, etapes: true, nom: 'Attention à l’ouverture', consigne: 'Ouvre les portes pile à la bonne seconde. Le chrono se cache : compte dans ta tête.', aide: 'Pour toi, le chrono reste visible jusqu’à une seconde de la fin.', sens: 'bas', min: 0, max: 30_000, dire: (x) => `${s1(x)} s d’écart`,
     creer: (r) => ({ cibles: [h(r, 5, 7), h(r, 7, 9)] }) },
   { id: 'compte', but: 3, etapes: true, nom: 'Compte les passagers', consigne: 'Des passagers apparaissent, puis disparaissent. Combien étaient-ils ?', aide: 'On te donne une fourchette très serrée avant chaque réponse.', sens: 'bas', min: 0, max: 200, dire: (x) => `${x} d’écart`,
     creer: (r) => ({ tours: fois(3, (i) => { const n = h(r, 10 + i * 5, 20 + i * 7); return { n, decalage: h(r, 0, 2), places: fois(n, () => [h(r, 4, 94), h(r, 4, 90)]) }; }) }) },
@@ -38,8 +39,9 @@ export const MINIS = [
     creer: (r) => { let avant = -1; return { suite: fois(26, () => { let c; do c = h(r, 0, 8); while (c === avant); avant = c; return { c, rouge: r() < 0.25 }; }) }; } },
   { id: 'frein', but: 5, etapes: true, nom: 'Coup de frein', consigne: 'Freine pile au panneau. Cinq arrêts, de plus en plus rapides.', aide: 'Ton bus roule un quart moins vite que celui des autres.', sens: 'bas', min: 0, max: 100, dire: (x) => `${s1(x * 1000)} m d’écart en moyenne`,
     creer: (r) => ({ arrets: fois(5, (i) => ({ x: h(r, 35, 88), duree: 1900 - i * 230 })) }) },
-  { id: 'slalom', discret: true, nom: 'Slalom sur l’autoroute', consigne: 'Touche à gauche ou à droite pour éviter les camions.', aide: 'Tu as droit à un choc gratuit.', sens: 'haut', min: 0, max: 900, dire: (x) => `${x} m`, egalite: 'moins de coups de volant',
-    creer: (r) => { let l = 1; return { rangs: fois(110, () => { const libre = Math.min(2, Math.max(0, l + h(r, -1, 1))); l = libre; return [0, 1, 2].map((v) => v !== libre && r() < 0.72); }) }; } },
+  { id: 'slalom', discret: true, nom: 'Slalom sur l’autoroute', consigne: 'Touche la voie où tu veux aller, ou glisse le doigt. Évite les camions.', aide: 'Tu as droit à un choc gratuit.', sens: 'haut', min: 0, max: 900, dire: (x) => `${x} m`, egalite: 'moins de coups de volant',
+    // La voie libre ne change qu'une rangée sur deux : on a toujours le temps de se déporter. Les premières rangées n'ont qu'un camion.
+    creer: (r) => { let l = 1; return { rangs: fois(110, (i) => { if (i && i % 2 === 0 && r() < 0.8) l = l !== 1 ? (i > 30 && r() < 0.25 ? 2 - l : 1) : r() < 0.5 ? 0 : 2; const pris = [0, 1, 2].map((v) => v !== l && r() < Math.min(0.9, 0.55 + i * 0.008)); if (i < 8 && pris.filter(Boolean).length > 1) pris[pris.indexOf(true)] = false; return pris; }) }; } },
   { id: 'doigts', but: 60, nom: 'Gonfle le pneu', consigne: 'Donne le plus de coups de pompe possible en 8 secondes.', aide: 'Pour toi, un coup de pompe sur quatre compte double.', sens: 'haut', min: 0, max: 220, dire: (x) => `${x} ${x > 1 ? 'coups' : 'coup'} de pompe`, creer: () => ({}) },
   { id: 'ordre', but: 16, etapes: true, nom: 'Les numéros de siège', consigne: 'Touche les sièges de 1 à 16, dans l’ordre.', aide: 'Le prochain numéro est un peu plus gras que les autres.', sens: 'bas', min: 2500, max: 120_000, dire: (x) => `${s1(x)} s`,
     creer: (r) => ({ places: melanger(fois(16, (i) => i + 1), r) }) },

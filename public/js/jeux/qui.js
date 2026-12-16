@@ -47,6 +47,8 @@ export const qui = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', numero: etat.numero } : null),
+
   agir(etat, pid, a, ctx) {
     faire({
       voter() {

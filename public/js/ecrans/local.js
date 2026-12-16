@@ -4,7 +4,7 @@ import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
 import { Reglages } from './reglages.js';
-import { ChoixJeu, FicheJeu, jouable } from './choix.js';
+import { ChoixJeu, FicheJeu, PanneauRegles, jouable } from './choix.js';
 import { RejouerBlind } from './salon.js';
 import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
@@ -32,7 +32,7 @@ const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 export function Local({ avertir, quitter }) {
   const etat = useRef(null);
   etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, killer: null, ...memoire.lire(CLE, {}) };
-  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [parieur, choisirParieur] = useState(null);
+  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [parieur, choisirParieur] = useState(null), [regles, montrerRegles] = useState(false);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
   const jeu = JEUX[e.choix];
@@ -99,7 +99,8 @@ export function Local({ avertir, quitter }) {
         boutonsFin=${html`${e.choix === 'blind' ? html`<${RejouerBlind} r=${jeu.reglages(e.reglages.blind)} local playlist=${playlist} regler=${(c) => { e.reglages.blind = jeu.reglages({ ...e.reglages.blind, ...c }); sauver(); }} rejouer=${lancer} />` : html`<button class="principal large" onClick=${lancer}>Rejouer</button>`}
           <button class="simple large" onClick=${() => { ranger(); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
       ${acces(true)}${panneau}
-      ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); sauver(); }}>Arrêter la partie<//></div>`}
+      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      ${e.partie.phase !== 'fin' && html`<div class="sortie"><button class="bouton-regles" onClick=${() => montrerRegles(true)}>Voir les règles</button><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); sauver(); }}>Arrêter la partie<//></div>`}
     <//>`;
   }
 
@@ -133,9 +134,11 @@ export function Local({ avertir, quitter }) {
         <${ChoixJeu} choix=${possible ? e.choix : null} nb=${nb} onChoix=${(id) => { e.choix = id; sauver(); }} /></section>
       ${possible && html`<${FicheJeu} key=${jeu.id} jeu=${jeu} />
       <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />`}
+      <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
+      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
       <footer class="barre-bas">
+        ${possible && html`<button class="simple large voir-regles" onClick=${() => montrerRegles(true)}>Voir les règles : ${jeu.nom}</button>`}
         <button class="principal large" disabled=${!possible || (jeu.reseau && !r.playlist)} onClick=${lancer}>${nb < 2 ? 'Ajoutez au moins deux prénoms' : !possible ? 'Choisissez un jeu' : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : `Lancer ${jeu.nom}`}</button>
-        <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
       </footer>
     </div>
   </main>`;

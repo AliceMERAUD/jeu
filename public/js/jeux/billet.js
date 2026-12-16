@@ -78,6 +78,8 @@ export const billet = {
     }, a);
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', manche: etat.manche } : null),
+
   tic(etat, ctx) {
     const avant = etat.phase;
     if (etat.fin && ctx.maintenant >= etat.fin) echeance(etat, ctx);

@@ -1,6 +1,6 @@
 // Le code du chauffeur
 import { html, Confirmer, Secret, liste, nomDe, pluriel, useEffect, useState } from '../ui.js';
-import { Ecran } from './commun.js';
+import { Ecran, Suivant } from './commun.js';
 
 const FILS = { rouge: '#CF2A1B', bleu: '#1557D6', jaune: '#E0A800', vert: '#1D8A12', blanc: '#FFFFFF' };
 const mmss = (ms) => `${Math.floor(ms / 60_000)} min ${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -41,7 +41,7 @@ function Enigme({ v, faire, children }) {
 }
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'enigme' ? `${v.etape + 1}/${v.total}` : null} texte=${v.phase === 'fin' ? 'Terminus' : v.histoire.nom} etape=${v.phase + v.etape}>${corps}<//>`;
 const Intro = ({ v, faire }) => html`<p class="grande-question">${v.histoire.intro}</p><p>${v.local ? `Cinq serrures à ouvrir. À chacune, ${liste(v.ordre.map((p) => nomDe(v, p)))} regardez chacun votre morceau en secret, puis racontez-le.` : 'Cinq serrures à ouvrir. Chacun voit des informations que les autres n’ont pas : ne montrez pas vos écrans, parlez.'}</p>
-  <footer class="barre-bas"><button class="principal large" onClick=${() => faire('commencer')}>Lancer le chrono</button></footer>`;
+  <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => faire('commencer')}>Lancer le chrono<//></footer>`;
 const Final = ({ v, children }) => html`<section class=${'resultat ' + (v.gagne ? 'bon' : 'faux')}><h2>${v.gagne ? 'Vous avez réussi !' : 'Temps écoulé'}</h2><p>${v.gagne ? v.histoire.fin : `Il restait ${pluriel(v.total - v.etape, 'serrure')}. ${v.bloque ?? ''}`}</p>
   <p>${v.gagne && v.reste !== null ? `Il restait ${mmss(v.reste)}. ` : ''}${v.erreurs ? pluriel(v.erreurs, 'erreur') : 'Aucune erreur'}, ${v.indices ? `${pluriel(v.indices, 'indice')} demandé${v.indices > 1 ? 's' : ''}` : 'aucun indice demandé'}.</p>${children}</section>`;
 

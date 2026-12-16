@@ -1,5 +1,6 @@
 // Indice unique, chacun son téléphone. Les morceaux sont réutilisés par la version à un téléphone.
 import { html, Bandeau, Plan, Saisie, liste, nomDe, pluriel, useHaut, useState } from '../ui.js';
+import { Suivant } from './commun.js';
 import { appreciation } from '../jeux/unique.js';
 import { MotSecret } from './pieges.js';
 
@@ -53,7 +54,7 @@ export function Tri({ v, basculer, montrer }) {
         <strong>${i.texte}</strong><span>${nomDe(v, i.par)}${i.annule ? `, ${i.raison}` : ''}</span>
       </button></li>`)}
     </ul>
-    <footer class="barre-bas"><button class="principal large" onClick=${montrer}>${reste ? `Montrer ${pluriel(reste, 'indice')} à ${nomDe(v, v.devin)}` : 'Tout est annulé, carte suivante'}</button></footer>`;
+    <footer class="barre-bas"><${Suivant} v=${v} onClick=${montrer}>${reste ? `Montrer ${pluriel(reste, 'indice')} à ${nomDe(v, v.devin)}` : 'Tout est annulé, carte suivante'}<//></footer>`;
 }
 
 const Ardoises = ({ v, indices }) => html`<ul class="ardoises">${indices.map((i) => html`<li key=${i.id}><div class=${i.annule ? 'annule' : ''}><strong>${i.texte}</strong><span>${nomDe(v, i.par)}</span></div></li>`)}</ul>`;
@@ -76,7 +77,7 @@ export function Resultat({ v, accepter, suivant }) {
     ${r.reponse && html`<p>${nomDe(v, v.devin)} a répondu « ${r.reponse} ».</p>`}
     ${v.mot && html`<${MotSecret} mot=${v.mot}>Le mot était<//>`}
     ${v.indices.length > 0 && html`<${Ardoises} v=${v} indices=${v.indices} />`}
-    <button class="principal large" onClick=${() => suivant({ numero: v.numero })}>${v.restantes ? 'Carte suivante' : 'Voir le score final'}</button>
+    <${Suivant} v=${v} onClick=${() => suivant({ numero: v.numero })}>${v.restantes ? 'Carte suivante' : 'Voir le score final'}<//>
     ${r.type === 'faux' && accepter && html`<button class="simple large" onClick=${accepter}>C’était assez proche, on compte le point</button>`}
   </section>`;
 }

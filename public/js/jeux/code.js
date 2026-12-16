@@ -34,6 +34,8 @@ export const code = {
     };
   },
 
+  passage: (etat) => (etat.phase === 'intro' ? { type: 'commencer' } : null),
+
   agir(etat, pid, a, ctx) {
     faire({
       commencer() {

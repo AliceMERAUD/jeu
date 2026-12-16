@@ -42,6 +42,8 @@ export const dix = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', manche: etat.manche } : null),
+
   agir(etat, pid, a, ctx) {
     const capitaine = pid === etat.capitaine;
     faire({

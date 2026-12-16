@@ -94,6 +94,8 @@ export const blind = {
     }, a);
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', numero: etat.numero } : null),
+
   tic(etat, ctx) {
     if (etat.phase !== 'ecoute' || etat.local) return false;
     if (ctx.maintenant >= etat.fin) reveler(etat); else verifier(etat, ctx);

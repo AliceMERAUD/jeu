@@ -13,6 +13,8 @@ const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondr
 export const GRACE = 30_000; // un tunnel, ça arrive : on attend 30 s avant de considérer quelqu'un absent
 const MAX_JOUEURS = 16;
 const MAX_PHOTOS = 150;
+/** Pour passer à la suite, il faut tout le monde. Après 30 s d'attente, la moitié suffit. */
+export const ATTENTE = 30_000;
 export const OUBLI_PHOTOS = 10 * 60_000; // après la fin de la partie, ou si tout le monde est parti
 
 export const nouveauCode = (pris) => {
@@ -24,7 +26,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0 }); // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0, pret: null }); // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -181,11 +183,45 @@ export class Salon {
   jouer(joueur, action) {
     if (!this.partie) refuser('La partie n’est pas lancée.');
     this.activite = this.horloge();
-    const avant = this.partie.phase;
     if (action) delete action.photo; // une photo passe toujours par ajouterPhoto
+    const p = this.passage();
+    if (p && action?.type === p.action.type) return this.etrePret(joueur, action, p);
+    this.appliquer(joueur, action);
+  }
+
+  appliquer(joueur, action) {
+    const avant = this.partie.phase;
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
     this.suivreTrajet(avant);
     this.effacerPhotos();
+  }
+
+  // ————— Passer à la suite ensemble : personne ne coupe la lecture des autres —————
+  /** Où en est le passage : qui on attend, qui a déjà fini. null si l'étape ne se passe pas ensemble. */
+  passage() {
+    const brut = this.partie && this.jeu.passage?.(this.partie);
+    if (!brut) return null;
+    const { qui, ...action } = brut, cle = JSON.stringify(action), attendus = this.joueurs.filter((j) => j.connecte && (!qui || qui.includes(j.id)));
+    if (this.pret?.partie !== this.partie || this.pret.cle !== cle) this.pret = { partie: this.partie, cle, qui: [], depuis: null };
+    return { action, attendus, prets: attendus.filter((j) => this.pret.qui.includes(j.id)) };
+  }
+
+  etrePret(joueur, action, p) {
+    if (Object.keys(p.action).some((k) => k in action && action[k] !== p.action[k])) return; // appui en retard, pour l'étape d'avant
+    if (!p.attendus.includes(joueur) || this.pret.qui.includes(joueur.id)) return;
+    this.pret.qui.push(joueur.id);
+    this.pret.depuis ??= this.horloge();
+    this.passerSiPret();
+  }
+
+  passerSiPret() {
+    const p = this.passage();
+    if (!p?.prets.length) return false;
+    const assez = this.horloge() - this.pret.depuis >= ATTENTE ? Math.ceil(p.attendus.length / 2) : p.attendus.length;
+    if (p.prets.length < assez) return false;
+    this.pret = null; // si le jeu refuse (il manque du monde…), on recommence l'attente
+    this.appliquer(p.prets.at(-1), { ...p.action });
+    return true;
   }
 
   /** Avancée dans le mini-jeu en cours : un chiffre, juste pour l'affichage. Ça ne compte pas dans le score. Rien ne sort d'un mini-jeu discret. */
@@ -278,6 +314,7 @@ export class Salon {
     }
     const avant = this.partie?.phase;
     if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreTrajet(avant); }
+    try { if (this.partie && this.passerSiPret()) neuf = true; } catch { neuf = true; }
     if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
     if (this.killer && ticKiller(this.killer, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
     if (this.photos.size) {
@@ -290,6 +327,11 @@ export class Salon {
       }
     } else this.finie = null;
     return neuf;
+  }
+
+  vuePassage() {
+    const p = this.passage();
+    return p && { passage: { prets: p.prets.map((j) => j.id), attendus: p.attendus.map((j) => j.id), moitie: this.pret.depuis === null ? null : this.pret.depuis + ATTENTE } };
   }
 
   vue(joueur) {
@@ -306,7 +348,7 @@ export class Salon {
       },
       trajet: this.trajet,
       killer: this.killer ? vueKiller(this.killer, joueur.id) : null,
-      partie: this.partie ? this.jeu.vue(this.partie, joueur.id) : null,
+      partie: this.partie ? { ...this.jeu.vue(this.partie, joueur.id), ...this.vuePassage() } : null,
     };
   }
 }

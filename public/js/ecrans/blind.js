@@ -1,6 +1,6 @@
 // Blind test : lecture des extraits, réponses et points.
 import { html, Saisie, liste, nomDe, useEffect, useState } from '../ui.js';
-import { Classement, ChoixJoueur, Ecran, gagnants } from './commun.js';
+import { Classement, ChoixJoueur, Ecran, gagnants, Suivant } from './commun.js';
 
 // Un seul lecteur pour toute la partie : les téléphones n'autorisent le son qu'après un toucher, une fois par lecteur.
 const son = new Audio();
@@ -56,7 +56,7 @@ export function BlindSalon({ v, jeu, decalage, boutonsFin, salon }) {
       <footer class="barre-bas">${!fini && html`<${Saisie} key=${v.numero} auto label="Titre ou artiste" max=${120} bouton="Répondre" onEnvoi=${(texte) => { jeu('repondre', { texte }); }} />`}
         ${hote && html`<button class="simple large" onClick=${() => jeu('reveler')}>Révéler la réponse</button>`}</footer>`,
     resultat: () => html`<${Reponse} v=${v} />${suivis}<${Classement} v=${v} points=${v.points} />
-      <footer class="barre-bas"><button class="principal large" onClick=${() => jeu('suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}</button></footer>`,
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}<//></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());
 }
@@ -72,7 +72,7 @@ export function BlindLocal({ vueDe, agir, boutonsFin }) {
       <footer class="barre-bas"><button class="principal large" onClick=${() => agir(un, 'reveler')}>Révéler la réponse</button><button class="simple large" onClick=${s.lancer}>Réécouter du début</button></footer>`,
     resultat: () => html`<${Reponse} v=${v} />
       ${['titre', 'artiste'].filter((c) => v.quoi === 'deux' || v.quoi === c).map((c) => html`<section key=${c}><h2>Qui a trouvé ${quoi[c]} ?</h2><${ChoixJoueur} v=${v} choisi=${quiA(c)} onChoix=${(qui) => agir(un, 'attribuer', { cle: c, qui })} /></section>`)}
-      <footer class="barre-bas"><button class="principal large" onClick=${() => agir(un, 'suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}</button></footer>`,
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => agir(un, 'suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}<//></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());
 }

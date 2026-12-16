@@ -1,5 +1,6 @@
 // Mots piégés, chacun son téléphone.
 import { html, Bandeau, Plan, Saisie, nomDe, liste, useEffect, useHaut, useRef, useState } from '../ui.js';
+import { Suivant } from './commun.js';
 
 const TITRES = { pret: 'Mot secret', passage: 'Mot secret', pieges: 'Pièges', 'pieges-poses': 'Prêts ?', devine: 'Devinez', vote: 'Vote', resultat: 'Arrêt', fin: 'Terminus' };
 const ISSUES = { trouve: (v) => `eq${v.gagnante}`, piege: (v) => `eq${v.gagnante}`, temps: () => 'nul', passe: () => 'nul' };
@@ -33,7 +34,7 @@ export function Resultat({ v, suivant }) {
     <${MotSecret} mot=${v.mot}>Le mot était<//>
     ${v.pieges.length > 0 && html`<p class="sous">Les pièges posés</p>
       <ul class="etiquettes">${v.pieges.map((p) => html`<li key=${p.id} class=${p.mot === r.piege ? 'touche' : ''}>${p.mot}</li>`)}</ul>`}
-    <button class="principal large" onClick=${() => suivant({ tour: v.tour })}>${v.tour + 1 >= v.total ? 'Voir le score final' : `Au tour de « ${e[1 - v.active].nom} »`}</button>
+    <${Suivant} v=${v} onClick=${() => suivant({ tour: v.tour })}>${v.tour + 1 >= v.total ? 'Voir le score final' : `Au tour de « ${e[1 - v.active].nom} »`}<//>
   </section>`;
 }
 

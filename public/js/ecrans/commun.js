@@ -1,5 +1,5 @@
 // Morceaux d'écran partagés par plusieurs jeux.
-import { html, Bandeau, nomDe, useEffect, useHaut, useState } from '../ui.js';
+import { html, Bandeau, nomDe, useEffect, useHaut, useState, liste, pluriel, useReste } from '../ui.js';
 
 /** Une grille de joueurs à toucher. */
 export const ChoixJoueur = ({ v, ids = v.ordre, choisi, onChoix }) => html`<div class="choix-joueur">
@@ -36,4 +36,13 @@ export function VoteAuDoigt({ v, consigne, onChoix }) {
 export function Ecran({ v, decalage, ligne, texte, etape, children }) {
   useHaut(etape);
   return html`<${Bandeau} ligne=${ligne} texte=${texte} fin=${v.fin} decalage=${decalage} /><div class="corps aere">${children}</div>`;
+}
+
+/** Bouton pour passer à la suite. En ligne, on attend tout le monde, ou la moitié après 30 s. Sur un seul téléphone, il passe tout de suite. */
+export function Suivant({ v, onClick, children }) {
+  const p = v.passage, reste = useReste(p?.moitie ?? null, p?.decalage);
+  if (!p || p.attendus.length < 2) return html`<button class="principal large" onClick=${onClick}>${children}</button>`;
+  const moi = p.prets.includes(v.moi), manque = p.attendus.filter((x) => !p.prets.includes(x)), n = p.attendus.length;
+  return html`<div class="passage"><button class="principal large" disabled=${moi} onClick=${onClick}>${moi ? `C’est noté : ${p.prets.length} sur ${n}` : children}</button>
+    ${p.prets.length > 0 && html`<p class="note" role="status">${moi ? `On attend ${manque.length > 3 ? pluriel(manque.length, 'joueur') : liste(manque.map((x) => nomDe(v, x)))}.` : `${p.prets.length} sur ${n} ${p.prets.length > 1 ? 'ont' : 'a'} fini.`} ${reste ? `Dans ${reste} s, la moitié suffira.` : 'La moitié suffit maintenant.'}</p>`}</div>`;
 }

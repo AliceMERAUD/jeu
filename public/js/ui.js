@@ -10,7 +10,7 @@ export const duree = (s) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}
 
 const vibrer = (motif) => { try { navigator.vibrate?.(motif); } catch { /* pas grave */ } };
 
-function useReste(fin, decalage = 0) {
+export function useReste(fin, decalage = 0) {
   const calcul = () => (fin ? Math.max(0, Math.ceil((fin - Date.now() - decalage) / 1000)) : null);
   const [, maj] = useState(0);
   useEffect(() => {

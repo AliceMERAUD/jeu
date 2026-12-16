@@ -1,6 +1,6 @@
 // La valise piégée
 import { html, nomDe, useEffect, useRef } from '../ui.js';
-import { Ecran } from './commun.js';
+import { Ecran, Suivant } from './commun.js';
 
 let audio = null; // le son n'est autorisé qu'après un toucher
 const preparerSon = () => { try { audio ??= new AudioContext(); audio.resume(); } catch { /* sans son */ } };
@@ -40,7 +40,7 @@ function Valises({ v, faire, moi, boutonsFin }) {
       ${tiens ? html`<button class="stop large geant" onPointerDown=${() => faire('passer', { n: v.passages })}>C’est dit, à ${nomDe(v, v.suivant)} !</button>` : ''}
       ${v.avant && (v.local || v.avant !== moi) && html`<button class="simple large" onClick=${() => faire('renvoyer', { n: v.passages })}>Mot refusé, retour à ${nomDe(v, v.avant)}</button>`}
       ${!v.local && html`<${Vies} v=${v} />`}`,
-    boum: () => html`<section class="resultat faux"><h2>${nomDe(v, v.perdant)} explose !</h2><p>${v.vies[v.perdant] ? `Il lui reste ${v.vies[v.perdant] > 1 ? `${v.vies[v.perdant]} vies` : 'une vie'}.` : 'Plus de vie : descente du bus.'}</p><${Vies} v=${v} /><button class="principal large" onClick=${() => faire('suivant', { manche: v.manche })}>Continuer</button></section>`,
+    boum: () => html`<section class="resultat faux"><h2>${nomDe(v, v.perdant)} explose !</h2><p>${v.vies[v.perdant] ? `Il lui reste ${v.vies[v.perdant] > 1 ? `${v.vies[v.perdant]} vies` : 'une vie'}.` : 'Plus de vie : descente du bus.'}</p><${Vies} v=${v} /><${Suivant} v=${v} onClick=${() => faire('suivant', { manche: v.manche })}>Continuer<//></section>`,
     fin: () => html`<section class="resultat bon"><h2>${v.gagnant ? `${nomDe(v, v.gagnant)} reste dans le bus !` : 'Terminus'}</h2>${boutonsFin}<${Vies} v=${v} /></section>`,
   }[v.phase]()}<//>`;
 }

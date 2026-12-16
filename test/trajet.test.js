@@ -229,7 +229,7 @@ test('imposteur en ligne : départ commun, et avancée de chacun', () => {
   assert.deepEqual(p.scores, {}, 'l’avancée ne compte pas dans le score');
   const avant = p.mini; p.mini = 'slalom'; s.avancer(a, { manche: 1, n: 80, x: 1 }); assert.equal(s.nouvellesAvances(), null, 'au slalom, personne ne sait où en sont les autres'); p.mini = avant;
   for (const j of [a, b, c]) s.jouer(j, { type: 'score', manche: 1, valeur: 60, depart: 1 }); s.avancer(a, { manche: 1, n: 5 }); assert.equal(p.phase, 'vote'); assert.equal(s.nouvellesAvances(), null);
-  for (const [x, y] of [[a, b], [b, c], [c, a]].sort(([x], [y]) => p.imposteurs.includes(y.id) - p.imposteurs.includes(x.id))) s.jouer(x, { type: 'voter', pour: y.id }); s.jouer(a, { type: 'suivant', manche: 1 });
+  for (const [x, y] of [[a, b], [b, c], [c, a]].sort(([x], [y]) => p.imposteurs.includes(y.id) - p.imposteurs.includes(x.id))) s.jouer(x, { type: 'voter', pour: y.id }); for (const j of [a, b, c]) s.jouer(j, { type: 'suivant', manche: 1 });
   assert.equal(p.depart, null); s.jouer(a, { type: 'pret', manche: 2 }); s.jouer(b, { type: 'pret', manche: 2 }); s.deconnecter(c); assert.equal(s.tic(), false, 'un tunnel : on l’attend 30 s'); t += 30_001; assert.ok(s.tic()); assert.equal(p.depart, t + 3000, 'on n’attend pas un absent');
   const q = partie('imposteur', 3); q.agir('a', 'pret', { manche: 1 }); assert.equal(q.tic(89_000), false); assert.equal(q.tic(2000), true); assert.ok(q.etat.depart, 'un distrait ne bloque personne');
   const l = partie('imposteur', 3, {}, { local: true }); assert.equal(l.etat.fin, null);

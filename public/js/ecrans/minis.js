@@ -163,23 +163,39 @@ function Frein({ d, aide, fini, avance }) {
     ${etat === 'pret' ? html`<button class="principal large geant" onPointerDown=${() => mettre('roule')}>Rouler</button>` : html`<button class="stop large geant" disabled=${etat !== 'roule'} onPointerDown=${freiner}>Freiner</button>`}`;
 }
 
-const vitesse = (p) => Math.min(7.5, 1.7 + p * 0.055); // rangées par seconde, de plus en plus vite
+/** Slalom. Tout est en rangées : 3,2 rangées tiennent à l'écran, un véhicule en fait 0,42, donc il reste de la place pour passer entre deux.
+ *  On écrit directement dans la page à chaque image, sans repasser par Preact : sur un vieux téléphone, le bus répond tout de suite. */
+const VUE = 3.2, BUS = 2.4, CHOC = [2.14, 2.56], vitesse = (p) => Math.min(4.2, 1.2 + p * 0.024);
+const Vehicule = ({ c }) => html`<svg viewBox="0 0 40 52" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="36" height="48" rx="7" fill=${c === 'bus' ? '#6FCF1F' : '#CF2A1B'} stroke="#10261A" stroke-width="3" />${c === 'bus' ? html`<rect x="7" y="7" width="26" height="9" rx="3" fill="#10261A" /><path d="M8 22v20M32 22v20" stroke="#10261A" stroke-width="3" stroke-linecap="round" /><path d="M14 45h12" stroke="#fff" stroke-width="3" stroke-linecap="round" />` : html`<rect x="7" y="7" width="26" height="27" rx="3" fill="#E8584B" /><rect x="8" y="38" width="24" height="7" rx="2.500" fill="#10261A" />`}</svg>`;
 function Slalom({ d, aide, fini }) {
-  const [voie, changer] = useState(1), [p, avancer] = useState(0), jeu = useRef({ voie: 1, p: 0, t: 0, vu: -1, vie: aide ? 1 : 0, coups: 0 }), [touche, choquer] = useState(false);
-  jeu.current.voie = voie;
+  const route = useRef(), bus = useRef(), traits = useRef(), metres = useRef(), rangs = useRef([]), jeu = useRef({ voie: 1, p: 0, t: 0, vie: aide ? 1 : 0, touche: -1, coups: 0, mort: false });
+  const aller = (voie) => { const j = jeu.current; voie = Math.min(2, Math.max(0, voie)); if (j.mort || voie === j.voie) return; j.voie = voie; j.coups++; bus.current.style.transform = `translateX(${voie * 100}%)`; };
+  const viser = (e) => { const r = route.current?.getBoundingClientRect(); if (!r) return; aller(Math.floor(((e.clientX - r.left) / r.width) * 3)); };
   useImages(true, (t) => {
-    const j = jeu.current, dt = Math.min(60, t - j.t); j.t = t;
+    const j = jeu.current, dt = Math.min(60, t - j.t), haut = route.current.clientHeight / VUE; j.t = t;
     j.p += (dt / 1000) * vitesse(j.p);
-    const i = Math.floor(j.p - 3);
-    if (i > j.vu) { j.vu = i; if (d.rangs[i]?.[j.voie]) { vibrer(120); if (!j.vie) { fini(Math.round(j.p * 8), j.coups); return false; } j.vie--; choquer(true); setTimeout(() => choquer(false), 500); } }
-    if (j.p >= d.rangs.length) { fini(Math.round(j.p * 8), j.coups); return false; }
-    avancer(j.p);
+    for (let k = 0; k < 5; k++) { // cinq rangées de camions qui resservent en boucle
+      const bas = Math.floor(j.p) + 1, i = bas - ((((bas - k) % 5) + 5) % 5), el = rangs.current[k], r = d.rangs[i];
+      if (el.i !== i) { el.i = i; [...el.children].forEach((c, v) => { c.style.visibility = r?.[v] ? 'visible' : 'hidden'; }); }
+      el.style.transform = `translateY(${(j.p - i) * haut}px)`;
+    }
+    traits.current.style.transform = `translateY(${((j.p * 2) % 1) * (haut / 2)}px)`;
+    const m = Math.round(j.p * 8);
+    if (m !== j.m) { j.m = m; metres.current.textContent = `${m} m`; }
+    const i = Math.floor(j.p - CHOC[0]);
+    if (i !== j.touche && j.p - i < CHOC[1] && d.rangs[i]?.[j.voie]) {
+      j.touche = i; vibrer(120); bus.current.classList.add('touche');
+      if (!j.vie) { j.mort = true; setTimeout(() => fini(m, j.coups), 700); return false; } // le temps de voir le choc
+      j.vie--; setTimeout(() => bus.current?.classList.remove('touche'), 600);
+    }
+    if (j.p >= d.rangs.length) { fini(m, j.coups); return false; }
     return true;
   });
-  const aller = (k) => { jeu.current.coups++; changer((v) => Math.min(2, Math.max(0, v + k))); };
-  return html`<p class="note">${Math.round(p * 8)} m</p><div class="slalom" onPointerDown=${(e) => { const r = e.currentTarget.getBoundingClientRect(); aller(e.clientX - r.left < r.width / 2 ? -1 : 1); }}>
-    ${d.rangs.map((r, i) => { const y = p - i; return y > -0.6 && y < 4.4 && r.map((c, v) => c && html`<b key=${`${i}-${v}`} style=${{ left: `${v * 33.33}%`, top: `${(y / 4) * 100 - 12}%` }}></b>`); })}
-    <i class=${touche ? 'touche' : ''} style=${{ left: `${voie * 33.33}%` }}></i></div><p class="note">Touche à gauche ou à droite pour changer de voie.</p>`;
+  useEffect(() => { const f = (e) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); aller(jeu.current.voie + s); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  return html`<p class="note" ref=${metres}>0 m</p><div class="slalom" ref=${route} role="application" aria-label="Route à trois voies. Touche une voie, ou utilise les flèches." onPointerDown=${(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pas grave */ } viser(e); }} onPointerMove=${(e) => { if (e.buttons || e.pointerType === 'touch') viser(e); }}>
+    <div class="traits" ref=${traits}></div>
+    ${[0, 1, 2, 3, 4].map((k) => html`<div key=${k} class="rang" ref=${(el) => { rangs.current[k] = el; }}>${[0, 1, 2].map((v) => html`<span key=${v}><${Vehicule} /></span>`)}</div>`)}
+    <div class="mon-bus" ref=${bus} style=${{ top: `${(BUS / VUE) * 100}%`, transform: 'translateX(100%)' }}><${Vehicule} c="bus" /></div></div><p class="note">Touche la voie où tu veux aller, ou glisse le doigt.</p>`;
 }
 
 function Doigts({ aide, fini, avance }) {

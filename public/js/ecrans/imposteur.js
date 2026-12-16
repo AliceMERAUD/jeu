@@ -1,12 +1,12 @@
 // L'imposteur a triché : mini-jeu, classement, vote, révélation.
 import { html, Relais, liste, nomDe, pluriel } from '../ui.js';
 import { miniDe } from '../jeux/minis.js';
-import { ChoixJoueur, Classement, Ecran, gagnants } from './commun.js';
+import { ChoixJoueur, Classement, Ecran, gagnants, Suivant } from './commun.js';
 import { Course, Mini, useCourse } from './minis.js';
 import { liaison } from '../liaison.js';
 
 const TITRES = { jeu: 'Mini-jeu', vote: 'Qui a triché ?', resultat: 'Démasqué ?', fin: 'Terminus' };
-const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${TITRES[v.phase]} etape=${v.phase + v.manche}>${corps}<//>`;
+const cadre = (v, decalage, corps) => html`<${Ecran} v=${v.phase === 'jeu' && miniDe(v.mini).sansHorloge && v.depart ? { ...v, fin: null } : v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${TITRES[v.phase]} etape=${v.phase + v.manche}>${corps}<//>`;
 const Scores = ({ v }) => {
   const m = miniDe(v.mini), dit = (x) => (x?.score == null ? null : m.dire(x.score));
   const detail = (x, i) => (dit(x) === null ? 'pas joué' : dit(x) === dit(v.classement[i + 1]) ? `${dit(x)}, devant : ${x.score === v.classement[i + 1].score ? m.egalite ?? 'plus rapide' : 'un cheveu plus précis'}` : dit(x));
@@ -29,7 +29,7 @@ function Resultat({ v, suivant }) {
     <p>${seul ? 'Son' : 'Leur'} aide : « ${miniDe(v.mini).aide.replace('Pour toi, ', '').replace(/^./, (c) => c.toLowerCase())} »</p>
     <p>${Trouve(v)}</p>
     <${Classement} v=${v} points=${v.points} rangs=${v.rangs} detail=${(p) => `mini-jeu ${signe(v.gains[p] ?? 0)}, vote ${signe(r.vote[p] ?? 0)}${r.accuses[p] ? `, accusé à tort +${r.accuses[p]}` : ''}`} />
-    <button class="principal large" onClick=${() => suivant({ manche: v.manche })}>${v.manche < v.total ? 'Mini-jeu suivant' : 'Voir le classement'}</button></section>`;
+    <${Suivant} v=${v} onClick=${() => suivant({ manche: v.manche })}>${v.manche < v.total ? 'Mini-jeu suivant' : 'Voir le classement'}<//></section>`;
 }
 function Final({ v, children }) {
   const g = gagnants(v, v.rangs);

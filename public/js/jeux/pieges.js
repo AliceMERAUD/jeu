@@ -55,6 +55,8 @@ export const pieges = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', tour: etat.tour } : null),
+
   agir(etat, pid, a, ctx) {
     const role = roleDe(etat, pid);
     const actions = {

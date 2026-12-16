@@ -1,6 +1,6 @@
 // Le passager sans billet
 import { html, Confirmer, Relais, Secret, liste, nomDe, useState } from '../ui.js';
-import { ChoixJoueur, Classement, Ecran, VoteAuDoigt, gagnants } from './commun.js';
+import { ChoixJoueur, Classement, Ecran, VoteAuDoigt, gagnants, Suivant } from './commun.js';
 
 const TITRES = { cartes: 'Les billets', discussion: 'Discussion', vote: 'Vote', chance: 'Dernière chance', resultat: 'Contrôle !', fin: 'Terminus' };
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${TITRES[v.phase]} etape=${v.phase + v.manche}>${corps}<//>`;
@@ -30,7 +30,7 @@ function Resultat({ v, suivant }) {
     <h2>${r.intrusGagne ? `${i} voyageait sans billet et gagne 2 points` : 'Démasqué ! 1 point pour tous les autres'}</h2>
     <p>${texte}</p><div class="mot-secret"><p>Le bus allait ici</p><strong>${v.lieu}</strong></div>
     <${Classement} v=${v} points=${v.points} />
-    <button class="principal large" onClick=${() => suivant({ manche: v.manche })}>${v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}</button>
+    <${Suivant} v=${v} onClick=${() => suivant({ manche: v.manche })}>${v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}<//>
   </section>`;
 }
 

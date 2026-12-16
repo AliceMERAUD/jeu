@@ -1,6 +1,6 @@
 // De 1 à 10
 import { html, Relais, Saisie, Secret, nomDe, pluriel } from '../ui.js';
-import { Ecran } from './commun.js';
+import { Ecran, Suivant } from './commun.js';
 import { JETONS_DIX } from '../jeux/dix.js';
 
 const TITRES = { theme: 'Le thème', numeros: 'Numéros secrets', reponses: 'Chacun sa place', resultat: 'Arrêt', fin: 'Terminus' };
@@ -22,7 +22,7 @@ const AClasser = ({ v, placer }) => html`<section><h2>${v.places.length ? 'Et en
 const Resultat = ({ v, suivant }) => html`<section class=${'resultat ' + (v.jetons <= 0 ? 'faux' : 'bon')}>
   <h2>${v.jetons <= 0 ? 'Plus un seul jeton' : v.erreurs ? `${pluriel(v.erreurs, 'erreur')}, il reste ${pluriel(v.jetons, 'jeton')}` : 'Ordre parfait !'}</h2>
   <p>${v.theme.texte}</p><${Places} v=${v} />
-  <button class="principal large" onClick=${() => suivant({ manche: v.manche })}>${v.jetons <= 0 || v.manche >= v.total ? 'Voir le bilan' : 'Manche suivante'}</button></section>`;
+  <${Suivant} v=${v} onClick=${() => suivant({ manche: v.manche })}>${v.jetons <= 0 || v.manche >= v.total ? 'Voir le bilan' : 'Manche suivante'}<//></section>`;
 
 const Final = ({ v, children }) => html`<section class=${'resultat ' + (v.jetons > 0 && !v.motif ? 'bon' : 'faux')}>
   <h2>${v.motif ? 'Partie arrêtée' : v.jetons > 0 ? `Gagné avec ${pluriel(v.jetons, 'jeton')} !` : 'Perdu, tous les jetons sont partis'}</h2>${v.motif && html`<p>${v.motif}</p>`}${children}

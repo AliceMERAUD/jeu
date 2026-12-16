@@ -1,6 +1,6 @@
 // Petit bac du bus
 import { html, liste, nomDe, useEffect, useRef, useState } from '../ui.js';
-import { ChoixJoueur, Classement, Ecran, gagnants } from './commun.js';
+import { ChoixJoueur, Classement, Ecran, gagnants, Suivant } from './commun.js';
 
 const Lettre = ({ l }) => html`<p class="lettre" aria-label=${`Lettre ${l}`}>${l}</p>`;
 const Final = ({ v, children }) => { const g = gagnants(v, v.points); return html`<section class="resultat bon"><h2>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} !` : 'Terminus'}</h2>${children}<${Classement} v=${v} points=${v.points} /></section>`; };
@@ -23,7 +23,7 @@ export function BacSalon({ v, jeu, decalage, boutonsFin }) {
     correction: () => html`<${Lettre} l=${v.lettre} /><p class="note">2 points si tu es seul à l’avoir, 1 point si elle est partagée. Touche une réponse douteuse pour la contester.</p>
       ${v.categories.map((c, i) => html`<section key=${i} class="copies"><h3>${c}</h3><ul>${v.copies[i].map((x) => html`<li key=${x.joueur}><button class=${x.points ? '' : 'nulle'} disabled=${x.joueur === v.moi || !x.texte || !joue} aria-pressed=${x.contestePar.includes(v.moi)} onClick=${() => jeu('contester', { qui: x.joueur, i })}>
         <span>${nomDe(v, x.joueur)}</span><strong>${x.texte || 'rien'}</strong><small>${[x.raison, x.contre > 0 && x.raison !== 'contestée' && `${x.contre} contre`].filter(Boolean).join(', ')}</small><b>${x.points}</b></button></li>`)}</ul></section>`)}
-      <footer class="barre-bas"><button class="principal large" onClick=${() => jeu('suivant', { manche: v.manche })}>${v.manche < v.total ? 'Tout est bon, lettre suivante' : 'Tout est bon, voir le classement'}</button></footer>`,
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { manche: v.manche })}>${v.manche < v.total ? 'Tout est bon, lettre suivante' : 'Tout est bon, voir le classement'}<//></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());
 }

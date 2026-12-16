@@ -34,6 +34,8 @@ export const ia = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'pret' ? { type: 'commencer', essai: etat.essai } : etat.phase === 'bilan' ? { type: 'suivant', essai: etat.essai } : null),
+
   agir(etat, pid, a, ctx) {
     const dedans = etat.ordre.includes(pid);
     faire({

@@ -47,6 +47,8 @@ export const imposteur = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', manche: etat.manche } : null),
+
   agir(etat, pid, a, ctx) {
     const joue = etat.ordre.includes(pid), m = etat.mini && miniDe(etat.mini);
     faire({

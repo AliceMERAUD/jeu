@@ -72,6 +72,8 @@ export const bac = {
     }, a);
   },
 
+  passage: (etat) => (etat.phase === 'correction' ? { type: 'suivant', manche: etat.manche } : null),
+
   tic(etat, ctx) {
     if (etat.phase !== 'ecriture' || ctx.maintenant < etat.fin) return false;
     corriger(etat);

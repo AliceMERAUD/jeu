@@ -1,6 +1,6 @@
 // Qui du bus… ?
 import { html, Relais, liste, nomDe, pluriel } from '../ui.js';
-import { ChoixJoueur, Classement, Ecran, VoteAuDoigt, gagnants } from './commun.js';
+import { ChoixJoueur, Classement, Ecran, VoteAuDoigt, gagnants, Suivant } from './commun.js';
 
 const Question = ({ v }) => html`<p class="grande-question">${v.question}</p>`;
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.numero}/${v.total}`} texte=${v.phase === 'fin' ? 'Terminus' : 'Qui du bus… ?'} etape=${v.phase + v.numero}>${corps}<//>`;
@@ -11,7 +11,7 @@ function Resultat({ v, suivant }) {
     <section class="resultat bon"><h2>${elus.length ? `${liste(elus.map((p) => nomDe(v, p)))} !` : 'Personne en particulier'}</h2>
       ${voix.length > 0 && html`<ul class="voix">${voix.map(([p, n]) => html`<li key=${p}><span>${nomDe(v, p)}</span><i style=${{ width: `${(n / max) * 100}%` }}></i><b>${n}</b></li>`)}</ul>
         <p>${bons.length ? `1 point pour ${liste(bons.map((p) => nomDe(v, p)))}.` : 'Les voix sont trop éparpillées, personne ne marque.'}</p>`}
-      <button class="principal large" onClick=${() => suivant({ numero: v.numero })}>${v.numero < v.total ? 'Question suivante' : 'Voir le bilan'}</button>
+      <${Suivant} v=${v} onClick=${() => suivant({ numero: v.numero })}>${v.numero < v.total ? 'Question suivante' : 'Voir le bilan'}<//>
     </section>`;
 }
 

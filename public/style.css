@@ -93,7 +93,17 @@ label { font-weight: 650; }
 }
 .barre-bas .note { text-align: center; }
 .sortie, .menu { padding: .2rem 1rem calc(.6rem + env(safe-area-inset-bottom)); }
-.sortie { text-align: center; }
+.sortie, .menu { position: relative; }
+.bouton-regles { position: absolute; right: 1rem; top: .35rem; min-height: 2.5rem; padding: 0 1rem; border: 2px solid var(--trait); border-radius: .9rem; background: var(--blanc); color: var(--encre); font-size: .98rem; font-weight: 650; }
+.menu summary { width: fit-content; max-width: calc(100% - 10rem); }
+.sortie { text-align: left; }
+.panneau-regles h2 { font-size: 1.7rem; }
+.panneau-regles .suite-regles { display: grid; gap: .55rem; padding-left: 1.4rem; list-style: decimal; }
+.panneau-regles .barre-bas { bottom: -1rem; margin-top: auto; margin-bottom: -1rem; }
+.voir-regles { min-height: 2.75rem; padding-block: .4rem; }
+.passage { display: grid; gap: .45rem; }
+.passage .note { text-align: center; }
+.passage button:disabled { background: var(--vert-pale); color: var(--encre); opacity: 1; }
 
 /* Accueil */
 .hero { padding: calc(1.8rem + env(safe-area-inset-top)) 1.2rem 4rem; background: var(--vert); overflow: hidden; }
@@ -550,12 +560,16 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .route-frein i { position: absolute; bottom: .1rem; width: 4.4rem; height: 2.6rem; border-radius: .7rem 1rem .3rem .3rem; background: var(--vert); border: 3px solid var(--encre); transform: translateX(-100%); }
 .route-frein b { position: absolute; bottom: 0; width: 4px; height: 5rem; background: var(--stop); transform: translateX(-2px); }
 .route-frein b::before { content: ''; position: absolute; left: -.8rem; top: -.2rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--stop); }
-.slalom { position: relative; flex: 1; min-height: 24rem; border-radius: 1.4rem; overflow: hidden; background: linear-gradient(90deg, #0000 32.8%, #fff8 32.8% 33.8%, #0000 33.8% 66.2%, #fff8 66.2% 67.2%, #0000 67.2%) #3D4A44; touch-action: none; }
-.slalom b, .slalom i { position: absolute; width: 33.33%; height: 14%; }
-.slalom b::before, .slalom i::before { content: ''; position: absolute; inset: 0 18%; border-radius: .6rem; background: var(--stop); border: 3px solid var(--encre); }
-.slalom i { top: 75%; transition: left .09s; }
-.slalom i::before { background: var(--vert); }
-.slalom .touche::before { background: #fff; }
+.slalom { position: relative; flex: 1; min-height: 24rem; border-radius: 1.4rem; overflow: hidden; background: #3D4A44; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.slalom .traits { position: absolute; inset: -20% 0 0; background: linear-gradient(90deg, #0000 32.6%, #fffa 32.6% 34%, #0000 34% 66%, #fffa 66% 67.4%, #0000 67.4%); -webkit-mask: repeating-linear-gradient(#000 0 7.810%, #0000 7.810% 13.020%); mask: repeating-linear-gradient(#000 0 7.810%, #0000 7.810% 13.020%); }
+.slalom .rang { position: absolute; inset: 0 0 auto; height: 13.125%; display: flex; will-change: transform; }
+.slalom .rang span { position: relative; flex: 1; height: 100%; }
+.slalom .rang svg { position: absolute; inset: 0 19%; }
+.slalom .mon-bus { position: absolute; left: 0; width: 33.333%; height: 13.125%; transition: transform .1s ease-out; will-change: transform; }
+.slalom .rang, .slalom .mon-bus { pointer-events: none; }
+.slalom svg { display: block; width: 62%; height: 100%; margin: 0 auto; }
+.slalom .touche svg { animation: choc-slalom .3s 2; }
+@keyframes choc-slalom { 50% { opacity: .25; transform: scale(1.25); } }
 .numeros-jeu { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .numeros-jeu button { aspect-ratio: 1; border: 0; border-radius: 1rem; background: var(--blanc); font-size: 1.5rem; font-weight: 600; }
 .numeros-jeu .fait { opacity: .25; }

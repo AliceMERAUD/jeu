@@ -34,6 +34,8 @@ export const valise = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'boum' ? { type: 'suivant', manche: etat.manche } : null),
+
   agir(etat, pid, a, ctx) {
     faire({
       ouvrir() {

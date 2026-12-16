@@ -46,6 +46,8 @@ export const unique = {
     return etat;
   },
 
+  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', numero: etat.numero } : etat.phase === 'tri' ? { type: 'montrer', numero: etat.numero, qui: etat.donneurs } : null),
+
   agir(etat, pid, a, ctx) {
     const devin = pid === etat.devin;
     const donneur = etat.donneurs.includes(pid);
