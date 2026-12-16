@@ -1,18 +1,21 @@
 // Connexion au serveur, avec reprise automatique quand le réseau revient.
 import { useEffect, useState } from '/vendor/preact-htm.js';
 
-const CLE = 'fdb.salon', COPIE = 'fdb.copie';
+const CLE = 'fdb.salon', COPIE = 'fdb.copie', LU = 'fdb.lu', COUPE = 'fdb.chat-coupe';
 export const memoire = {
   lire(cle, defaut = null) { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } },
   ecrire(cle, v) { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch { /* navigation privée */ } },
 };
 
-const abonnes = new Set(), spectateurs = new Set(); // spectateurs : ceux qui suivent l'avancée des autres
+const abonnes = new Set(), spectateurs = new Set(), bavards = new Set(); // bavards : ce qui affiche le chat, pour ne pas redessiner le jeu à chaque message.
+// spectateurs : ceux qui suivent l'avancée des autres
 let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, dernierSigne = 0;
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
   salon: null, partie: null, trajet: null, killer: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre] } }
+
+  chat: { messages: [], lu: 0, ouvert: false, coupe: memoire.lire(COUPE, false) },
 
   session: () => memoire.lire(CLE),
   creer(nom) { ouvrir({ t: 'creer', nom }); },
@@ -30,6 +33,9 @@ export const liaison = {
   tuer(type, a = {}) { envoyer({ t: 'killer', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
   avancer(manche, n) { envoyer({ t: 'avance', manche, n }, true); },
+  ecrire(texte) { return envoyer({ t: 'chat', texte }); },
+  ouvrirChat(ouvert) { liaison.chat.ouvert = ouvert; toutLu(); bavarder(); },
+  couperChat(coupe) { Object.assign(liaison.chat, { coupe, ouvert: false }); memoire.ecrire(COUPE, coupe || null); toutLu(); bavarder(); prevenir(); },
   quitter() {
     envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
     fermer();
@@ -38,6 +44,8 @@ export const liaison = {
 };
 
 const prevenir = () => abonnes.forEach((f) => f());
+const bavarder = () => bavards.forEach((f) => f());
+function toutLu() { const c = liaison.chat; c.lu = c.messages.at(-1)?.n ?? c.lu; memoire.ecrire(LU, { code: memoire.lire(CLE)?.code, n: c.lu }); }
 
 /** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris et du killer (illisible) pour relancer le salon. */
 function garderCopie() {
@@ -46,8 +54,9 @@ function garderCopie() {
 }
 
 function envoyer(m, muet) {
-  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
-  else if (!muet) liaison.avertir('Pas de réseau pour l’instant. Réessaie dès que c’est reconnecté.');
+  if (ws?.readyState === WebSocket.OPEN) { ws.send(JSON.stringify(m)); return true; }
+  if (!muet) liaison.avertir('Pas de réseau pour l’instant. Réessaie dès que c’est reconnecté.');
+  return false;
 }
 
 function fermer(message) {
@@ -55,6 +64,7 @@ function fermer(message) {
   enAttente = null;
   clearTimeout(rappel); clearInterval(battement);
   const ancien = ws; ws = null; ancien?.close();
+  Object.assign(liaison.chat, { messages: [], lu: 0, ouvert: false });
   Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null, killer: null, sceau: null });
   if (message) liaison.avertir(message); else prevenir();
 }
@@ -98,6 +108,16 @@ function ouvrir(bonjour) {
     } else if (m.t === 'copie') {
       liaison.sceau = m.sceau;
       garderCopie();
+    } else if (m.t === 'discussion') { // en entrant, ou au retour du réseau
+      const lu = memoire.lire(LU), der = m.messages.at(-1)?.n ?? 0;
+      Object.assign(liaison.chat, { messages: m.messages, lu: lu?.code === memoire.lire(CLE)?.code && lu.n <= der ? lu.n : 0 });
+      if (liaison.chat.ouvert) toutLu();
+      bavarder();
+    } else if (m.t === 'chat') {
+      const c = liaison.chat;
+      c.messages = [...c.messages, m.m].slice(-80);
+      if (c.ouvert) toutLu();
+      bavarder();
     } else if (m.t === 'avances') {
       liaison.avances = m;
       spectateurs.forEach((f) => f());
@@ -134,6 +154,7 @@ function useAbonnement(liste) {
     return () => liste.delete(f);
   }, []);
 }
+export function useChat() { useAbonnement(bavards); return liaison.chat; }
 export function useLiaison() { useAbonnement(abonnes); return liaison; }
 /** Avancée de chacun dans le mini-jeu de cette manche : { joueur: [chiffre] }. */
 export function useAvances(manche) { useAbonnement(spectateurs); return liaison.avances?.manche === manche ? liaison.avances.j : {}; }

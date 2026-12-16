@@ -35,6 +35,8 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Le code du chauffeur** (2 à 8 joueurs, coopératif). Un escape game où chacun voit un morceau différent de l'énigme. Six histoires, huit types d'énigmes, toutes tirées au hasard.
 
+**Le chat du salon**, pour se parler sans faire de bruit. Le bouton est dans le bandeau du haut. Chacun peut l'enlever chez lui, et l'hôte peut le fermer pour tous. Les 80 derniers messages restent en mémoire sur le serveur et disparaissent avec le salon : rien n'est écrit sur un disque.
+
 **Passer à la suite, dans tous les jeux en ligne :** il faut que tout le monde ait appuyé. Si on attend depuis plus de 30 secondes, la moitié des joueurs connectés suffit. Un jeu déclare ses étapes concernées avec `passage(etat)`, et `serveur/salon.js` fait le reste. L'hôte garde « Débloquer ».
 
 **L'IA a pris le volant** (2 à 10 joueurs, coopératif), dans l'idée de *Keep Talking and Nobody Explodes*. TURBO, l'IA du bus, refuse de s'arrêter. Une personne est au tableau de bord et voit des modules ; les autres ont le manuel. Il faut tout débrancher avant la fin du chrono, avec trois erreurs maximum.

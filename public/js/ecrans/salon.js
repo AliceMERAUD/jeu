@@ -17,6 +17,7 @@ import { BacSalon } from './bac.js';
 import { CodeSalon } from './code.js';
 import { IaSalon } from './ia.js';
 import { ImposteurSalon } from './imposteur.js';
+import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
@@ -54,12 +55,13 @@ export function Salon({ l }) {
       <${Ecran} v=${l.partie.passage ? { ...l.partie, passage: { ...l.partie.passage, decalage: l.decalage } } : l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
-      ${acces(true)}${panneau}
+      ${acces(true)}${panneau}<${Chat} occupe=${enPleinJeu && !!l.partie.depart && !l.partie.ontFini.includes(s.moi) && l.partie.ordre.includes(s.moi)} />
       ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
       <div class="menu"><button class="bouton-regles" onClick=${() => montrerRegles(true)}>Voir les règles</button><details>
         <summary>Salon ${s.code}</summary>
         <${Joueurs} l=${l} s=${s} hote=${hote} />
         <div class="actions">
+          <${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} />
           ${hote && !fin && html`<${Confirmer} question="Passer cette étape ?" onOui=${() => l.jeu('forcer')}>Débloquer : passer l’étape<//>`}
           ${hote && !fin && html`<${Confirmer} question="Arrêter pour tout le monde ?" onOui=${() => l.agir('retour')}>Arrêter la partie<//>`}
           <${Confirmer} question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
@@ -80,8 +82,8 @@ export function Salon({ l }) {
         <p>Code du salon <strong>${s.code}</strong></p>
         <button class="simple" onClick=${() => inviter(s.code, l.avertir)}>Inviter</button>
       </div>
-      <details class="groupe"><summary>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}<span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /></details>
-      ${acces(false)}${panneau}
+      <details class="groupe"><summary>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}<span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /><div class="actions"><${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} /></div></details>
+      ${acces(false)}${panneau}<${Chat} />
       <section><h2>À quoi on joue ?</h2>
         <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voter. ${s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte'} décide à la fin.`}</p>
         ${tete && html`<p class="annonce bon">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}

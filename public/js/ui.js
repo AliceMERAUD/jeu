@@ -26,6 +26,9 @@ export function useReste(fin, decalage = 0) {
 /** Revient en haut de l'écran à chaque nouvelle étape. */
 export const useHaut = (etape) => useEffect(() => { scrollTo(0, 0); }, [etape]);
 
+/** Petit coin à droite du bandeau : le chat s'y installe. */
+export const coin = { dessiner: null };
+
 /** Bandeau du haut : où on en est, et le chrono. */
 export function Bandeau({ ligne, texte, fin, decalage, titre }) {
   const reste = useReste(fin, decalage);
@@ -33,6 +36,7 @@ export function Bandeau({ ligne, texte, fin, decalage, titre }) {
     ${ligne && html`<span class="ligne">${ligne}</span>`}
     ${titre ? html`<h1 class="destination">${texte}</h1>` : html`<span class="destination">${texte}</span>`}
     ${reste !== null && html`<span class=${'chrono' + (reste <= 10 ? ' presse' : '')} role="timer">${mmss(reste)}</span>`}
+    ${coin.dessiner?.()}
   </header>`;
 }
 

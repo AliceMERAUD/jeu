@@ -61,6 +61,35 @@ label { font-weight: 650; }
 .bandeau .chrono { padding: .25rem .8rem; border-radius: 2rem; background: var(--encre); color: #fff; font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .bandeau .presse { background: var(--stop); }
 .partie .bandeau { position: sticky; top: 0; z-index: 3; }
+.preparation:has(.bouton-chat) .bandeau { position: sticky; top: 0; z-index: 3; }
+@media (max-width: 420px) { .bandeau:has(.bouton-chat) { gap: .5rem; } .bandeau:has(.bouton-chat) .destination { font-size: 1.22rem; } .bandeau:has(.bouton-chat) .chrono { padding-inline: .65rem; } }
+.bouton-chat { position: relative; flex: none; width: 2.75rem; height: 2.75rem; margin: -.2rem -.4rem -.2rem -.1rem; padding: .35rem; border: 0; border-radius: .9rem; background: none; }
+.bouton-chat svg { display: block; width: 100%; height: 100%; }
+.bouton-chat[aria-expanded=true] { background: rgb(16 38 26 / .22); }
+.bouton-chat b { position: absolute; top: -.15rem; right: -.2rem; display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .25rem; border-radius: 1rem; background: var(--stop); color: #fff; font-size: .88rem; font-weight: 800; }
+.apercu-chat { position: fixed; z-index: 6; top: calc(4.2rem + env(safe-area-inset-top)); left: 50%; translate: -50%; width: max-content; max-width: min(32rem, 100vw - 2rem); min-height: 2.75rem; padding: .45rem 1rem; overflow: hidden; border: 0; border-radius: 1.1rem; background: var(--encre); color: #fff; font-weight: 500; line-height: 1.3; text-align: left; box-shadow: 0 6px 24px rgb(16 38 26 / .3); }
+.apercu-chat span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.apercu-chat strong { margin-right: .3rem; color: #B9F08A; font-weight: 750; }
+.chat { position: fixed; z-index: 7; inset: auto 0 0; display: flex; flex-direction: column; max-width: 34rem; height: min(46dvh, 22rem); min-height: 13.5rem; margin: 0 auto; border-top: 2px solid var(--encre); border-radius: 1.3rem 1.3rem 0 0; background: var(--blanc); color: var(--encre); box-shadow: 0 -6px 24px rgb(16 38 26 / .18); }
+.chat header { display: flex; align-items: center; padding: .1rem .4rem 0 1rem; }
+.chat h2 { margin-right: auto; font-size: 1.2rem; }
+.chat header .lien { min-height: 2.75rem; padding: 0 .6rem; }
+.fil-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .3rem; padding: .2rem 1rem .5rem; overflow-y: auto; overscroll-behavior: contain; }
+.fil-chat > :first-child { margin-top: auto; }
+.fil-chat p { max-width: 85%; align-self: flex-start; line-height: 1.3; }
+.fil-chat small { display: block; padding: .25rem 0 .1rem .2rem; font-weight: 650; }
+.fil-chat span { display: inline-block; padding: .4rem .8rem; border-radius: 1rem; background: var(--papier); overflow-wrap: anywhere; }
+.fil-chat .moi { align-self: flex-end; text-align: right; }
+.fil-chat .moi span { background: var(--vert); text-align: left; }
+.fil-chat .vide { max-width: none; align-self: stretch; color: var(--doux); text-align: center; }
+.rapides { display: flex; flex: none; gap: .4rem; padding: 0 1rem .5rem; overflow-x: auto; scrollbar-width: none; }
+.rapides button { flex: none; min-height: 2.5rem; padding: 0 .85rem; border: 2px solid var(--trait); border-radius: 2rem; background: none; font-weight: 600; }
+.chat:has(input:focus) .rapides { display: none; }
+.chat form { display: flex; flex: none; gap: .5rem; padding: 0 1rem calc(.7rem + env(safe-area-inset-bottom)); }
+.chat input { flex: 1; min-width: 0; }
+.chat form .principal { min-height: 3rem; padding: 0 1rem; }
+main { padding-bottom: var(--chat, 0px); }
+.groupe .actions { display: grid; gap: .5rem; padding-top: .8rem; }
 
 /* Plan de ligne : un arrêt par manche */
 .plan { display: flex; padding: 1rem 1.4rem; }
@@ -88,7 +117,7 @@ label { font-weight: 650; }
 .partie .corps.aere { padding-top: 1rem; }
 .partie .corps.serre { gap: .7rem; padding-top: .7rem; }
 .barre-bas {
-  position: sticky; bottom: 0; z-index: 2; margin: auto -1rem 0; padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom));
+  position: sticky; bottom: var(--chat, 0px); z-index: 2; margin: auto -1rem 0; padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: .5rem; align-items: stretch; background: var(--papier); border-top: 1px solid var(--trait);
 }
 .barre-bas .note { text-align: center; }
@@ -718,7 +747,7 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .joueurs-bus .qui { padding: .25rem .7rem; border-radius: 2rem; background: #E3ECDD; font-size: .98rem; }
 .joueurs-bus .actif { background: var(--vert); }
 .joueurs-bus .parti { text-decoration: line-through; opacity: .6; }
-.panneau { position: sticky; bottom: 0; z-index: 2; display: grid; gap: .55rem; margin: 0 -1rem; padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom)); background: var(--blanc); border-block: 1px solid var(--trait); }
+.panneau { position: sticky; bottom: var(--chat, 0px); z-index: 2; display: grid; gap: .55rem; margin: 0 -1rem; padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom)); background: var(--blanc); border-block: 1px solid var(--trait); }
 .consigne { font-size: 1.15rem; font-weight: 750; line-height: 1.3; text-wrap: balance; }
 .fiche { display: flex; align-items: center; justify-content: space-between; }
 .fiche .croix { margin: -.6rem -.6rem -.6rem 0; }

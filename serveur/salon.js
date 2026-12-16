@@ -13,6 +13,7 @@ const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondr
 export const GRACE = 30_000; // un tunnel, ça arrive : on attend 30 s avant de considérer quelqu'un absent
 const MAX_JOUEURS = 16;
 const MAX_PHOTOS = 150;
+const MAX_MESSAGES = 80;
 /** Pour passer à la suite, il faut tout le monde. Après 30 s d'attente, la moitié suffit. */
 export const ATTENTE = 30_000;
 export const OUBLI_PHOTOS = 10 * 60_000; // après la fin de la partie, ou si tout le monde est parti
@@ -26,7 +27,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0, pret: null }); // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
@@ -130,6 +131,7 @@ export class Salon {
         if (j) j.equipe = a.equipe === 1 ? 1 : 0;
         return;
       }
+      case 'chat': hote(); this.chat = a.ouvert === true; return;
       case 'melanger': hote(); attente(); melanger(this.joueurs).forEach((j, i) => { j.equipe = i % 2; }); return;
       case 'lancer': hote(); attente(); return this.lancer();
       case 'retour': hote(); this.memoriser(); this.partie = null; if (this.trajet) rouvrirProchain(this.trajet); return;
@@ -194,6 +196,18 @@ export class Salon {
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
     this.suivreTrajet(avant);
     this.effacerPhotos();
+  }
+
+  /** Un message pour tout le salon. On ne renvoie que lui, pas tout l'état. */
+  ecrire(joueur, texte) {
+    if (!this.chat) refuser('L’hôte a fermé le chat.');
+    texte = propre(texte, 200) || refuser('Écris un message d’abord.');
+    const quand = this.horloge();
+    if (this.messages.filter((m) => m.de === joueur.id && quand - m.quand < 5000).length >= 5) refuser('Doucement ! Attends quelques secondes.');
+    const m = { n: ++this.seqChat, de: joueur.id, nom: joueur.nom, texte, quand };
+    this.messages = [...this.messages, m].slice(-MAX_MESSAGES);
+    this.activite = quand;
+    return m;
   }
 
   // ————— Passer à la suite ensemble : personne ne coupe la lecture des autres —————
@@ -341,7 +355,7 @@ export class Salon {
       t: 'etat',
       maintenant: this.horloge(),
       salon: {
-        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, nomsEquipes: this.nomsEquipes,
+        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes,
         // Les ajouts restent une surprise : seul l'hôte les voit en entier.
         reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),

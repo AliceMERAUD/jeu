@@ -140,11 +140,13 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       salons.set(salon.code, salon);
       liens.set(ws, { salon, joueur });
       envoyer(ws, { t: 'bienvenue', code: salon.code, jeton: joueur.jeton, nom: joueur.nom });
+      envoyer(ws, { t: 'discussion', messages: salon.messages });
       return diffuser(salon);
     }
     const l = liens.get(ws);
     if (!l) return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
     if (m.t === 'avance') return l.salon.avancer(l.joueur, m); // part avec le prochain battement
+    if (m.t === 'chat') { const message = l.salon.ecrire(l.joueur, m.texte); for (const [w, x] of liens) if (x.salon === l.salon) envoyer(w, { t: 'chat', m: message }); return; }
     if (m.t === 'playlist') return choisirPlaylist(ws, l, m);
     if (m.t === 'trajet') l.salon.parier(l.joueur, m.a);
     else if (m.t === 'killer') l.salon.tuer(l.joueur, m.a);
