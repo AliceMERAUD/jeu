@@ -16,12 +16,13 @@ import { ValiseSalon } from './valise.js';
 import { BacSalon } from './bac.js';
 import { CodeSalon } from './code.js';
 import { IaSalon } from './ia.js';
+import { CinqSalon } from './cinq.js';
 import { ImposteurSalon } from './imposteur.js';
 import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
-const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, imposteur: ImposteurSalon };
+const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
