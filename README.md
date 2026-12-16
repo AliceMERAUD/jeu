@@ -1,4 +1,4 @@
-# Fou du bus
+# Fond du bus
 
 Des jeux à plusieurs pour les trajets, dans le navigateur du téléphone.
 
