@@ -25,7 +25,7 @@ export const imposteur = {
     'Ensuite, tout le monde vote : qui avait l’aide ? L’imposteur fait semblant de voter, pour ne pas se trahir, mais son vote ne compte pas.',
     'Si tu trouves l’imposteur, tu lui voles 10 points. Si tu te trompes, tu en perds 10 : 7 pour l’imposteur, et 3 pour la personne que tu as accusée à tort. Si tu ne votes pas, les 10 vont à l’imposteur.',
     'Avec plusieurs imposteurs, tu votes pour une seule personne : il suffit d’en trouver un, et tu le voles, lui. Les points des votes faux sont partagés entre les imposteurs.',
-    'Avec chacun son téléphone, vous démarrez tous en même temps et vous voyez les autres avancer en haut de l’écran.',
+    'Avec chacun son téléphone, vous démarrez tous en même temps et vous voyez les autres avancer en haut de l’écran. Au slalom, vous voyez seulement qui est encore en jeu.',
     'Un vote ne te prend jamais plus que ce que le mini-jeu vient de te rapporter.',
     'L’imposteur a donc intérêt à bien jouer… mais pas trop. Il est tiré au hasard à chaque manche : tu peux l’être deux fois de suite, ou jamais.',
     'Avant chaque mini-jeu, tu peux faire un essai pour comprendre. Il ne compte pas.',

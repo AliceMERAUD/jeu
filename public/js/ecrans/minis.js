@@ -164,32 +164,21 @@ function Frein({ d, aide, fini, avance }) {
 }
 
 const vitesse = (p) => Math.min(7.5, 1.7 + p * 0.055); // rangées par seconde, de plus en plus vite
-function Slalom({ d, aide, fini, avance, rivaux }) {
+function Slalom({ d, aide, fini }) {
   const [voie, changer] = useState(1), [p, avancer] = useState(0), jeu = useRef({ voie: 1, p: 0, t: 0, vu: -1, vie: aide ? 1 : 0, coups: 0 }), [touche, choquer] = useState(false);
   jeu.current.voie = voie;
-  const autres = useRef({}), recus = useRef({}); // les autres bus, sur la même route
-  rivaux.forEach((r) => {
-    if (!r.etat || r.etat[1] === undefined || recus.current[r.id] === r.etat) return;
-    recus.current[r.id] = r.etat;
-    const q = autres.current[r.id] ??= { p: p }, vise = r.etat[0] / 8 + (r.fini ? 0 : 0.3 * vitesse(r.etat[0] / 8)); // 0,3 s : le temps que le message arrive
-    q.p = r.fini || Math.abs(q.p - vise) > 2 ? vise : q.p + (vise - q.p) * 0.3;
-    q.voie = r.etat[1];
-  });
-  rivaux.forEach((r) => { const q = autres.current[r.id]; if (q && r.fini && !q.arret) { q.arret = true; if (r.etat) q.p = r.etat[0] / 8; } });
   useImages(true, (t) => {
     const j = jeu.current, dt = Math.min(60, t - j.t); j.t = t;
     j.p += (dt / 1000) * vitesse(j.p);
     const i = Math.floor(j.p - 3);
     if (i > j.vu) { j.vu = i; if (d.rangs[i]?.[j.voie]) { vibrer(120); if (!j.vie) { fini(Math.round(j.p * 8), j.coups); return false; } j.vie--; choquer(true); setTimeout(() => choquer(false), 500); } }
     if (j.p >= d.rangs.length) { fini(Math.round(j.p * 8), j.coups); return false; }
-    avancer(j.p); avance(j.p * 8, j.voie);
-    for (const q of Object.values(autres.current)) if (!q.arret) q.p += (dt / 1000) * vitesse(q.p); // entre deux messages, on prolonge
+    avancer(j.p);
     return true;
   });
   const aller = (k) => { jeu.current.coups++; changer((v) => Math.min(2, Math.max(0, v + k))); };
   return html`<p class="note">${Math.round(p * 8)} m</p><div class="slalom" onPointerDown=${(e) => { const r = e.currentTarget.getBoundingClientRect(); aller(e.clientX - r.left < r.width / 2 ? -1 : 1); }}>
     ${d.rangs.map((r, i) => { const y = p - i; return y > -0.6 && y < 4.4 && r.map((c, v) => c && html`<b key=${`${i}-${v}`} style=${{ left: `${v * 33.33}%`, top: `${(y / 4) * 100 - 12}%` }}></b>`); })}
-    ${rivaux.map((r, k) => { const q = autres.current[r.id], d2 = q && q.p - p; return q && q.voie !== undefined && d2 < 3.6 && d2 > -1.2 && html`<u key=${r.id} class=${q.arret ? 'arret' : ''} style=${{ left: `${q.voie * 33.33 + ((k % 3) - 1) * 2.5}%`, top: `${75 - d2 * 25 + (k % 2 ? 2.5 : -2.5)}%` }}><span>${r.nom.slice(0, 5)}</span></u>`; })}
     <i class=${touche ? 'touche' : ''} style=${{ left: `${voie * 33.33}%` }}></i></div><p class="note">Touche à gauche ou à droite pour changer de voie.</p>`;
 }
 
@@ -237,9 +226,13 @@ function Chemin({ d, aide, fini, avance }) {
 
 const ECRANS = { reflexe: Reflexe, chrono: Chrono, compte: Compte, suite: Suite, paires: Paires, calcul: Calcul, intrus: Intrus, klaxons: Klaxons, frein: Frein, slalom: Slalom, doigts: Doigts, ordre: Ordre, estime: Estime, couleurs: Couleurs, chemin: Chemin };
 
+/** Mini-jeu discret : juste qui est encore en jeu, sans dire où il en est. Les places ne bougent pas. */
+const EnJeu = ({ joueurs }) => html`<ul class=${'en-jeu' + (joueurs.length > 6 ? ' serre' : '')} aria-label="Encore en jeu">${joueurs.map((j) => html`<li key=${j.id} class=${(j.moi ? 'moi' : '') + (j.fini ? ' fini' : '')}>${j.nom}<small>${j.fini ? 'terminé' : 'en jeu'}</small></li>`)}</ul>`;
+
 /** La petite route : un bus par joueur, qui avance avec son chiffre. Trois couloirs au plus, et les bus ne se cachent jamais. */
 export function Course({ mini, joueurs }) {
   const m = miniDe(mini);
+  if (m.discret) return html`<${EnJeu} joueurs=${joueurs} />`;
   if (m.etapes) joueurs = joueurs.map((j) => (j.fini ? { ...j, n: m.but } : j));
   const but = Math.max(m.but, ...joueurs.map((j) => j.n ?? 0)), L = 23, n = Math.min(3, joueurs.length), places = {};
   for (let c = 0; c < n; c++) {
@@ -262,13 +255,14 @@ const RYTHME = 350; // ms entre deux envois, pour ne pas manger le forfait
 function EnCourse({ v, envoyer, Jeu, ...props }) {
   const [moi, dire] = useState(0), r = useRef({ t: 0, attente: null }), joueurs = useCourse(v, moi);
   useEffect(() => () => { const c = r.current; if (c.attente) { clearTimeout(c.attente); envoyer(...c.a); } }, []); // en partant, on envoie le dernier chiffre
-  const avance = (n, x) => {
+  const avance = (n) => {
+    if (miniDe(v.mini).discret) return;
     const c = r.current;
-    c.a = [Math.round(n), x];
-    if (c.attente || (c.b && c.b[0] === c.a[0] && c.b[1] === x)) return;
+    c.a = [Math.round(n)];
+    if (c.attente || (c.b && c.b[0] === c.a[0])) return;
     c.attente = setTimeout(() => { c.attente = null; c.t = performance.now(); c.b = c.a; dire(c.a[0]); envoyer(...c.a); }, Math.max(0, RYTHME - (performance.now() - c.t)));
   };
-  return html`<${Course} mini=${v.mini} joueurs=${joueurs} /><div class="mini"><${Jeu} ...${props} avance=${(n, x) => { avance(n, x); }} rivaux=${joueurs.filter((j) => !j.moi)} /></div>`;
+  return html`<${Course} mini=${v.mini} joueurs=${joueurs} /><div class="mini"><${Jeu} ...${props} avance=${avance} /></div>`;
 }
 
 function Decompte({ depart, decalage, parti }) {
@@ -286,7 +280,7 @@ function Essai({ id, aide, finir }) {
   fini.current = finir;
   useEffect(() => { const t = setTimeout(() => fini.current(null), DUREE_ESSAI); return () => clearTimeout(t); }, []);
   return html`<div class="bandeau-essai"><strong>Essai, ça ne compte pas</strong><button class="simple" onClick=${() => finir(null)}>J’ai compris</button></div>
-    <div class="mini"><${Jeu} d=${d.current} aide=${aide} fini=${(x) => finir(x)} avance=${rien} rivaux=${[]} /></div>`;
+    <div class="mini"><${Jeu} d=${d.current} aide=${aide} fini=${(x) => finir(x)} avance=${rien} /></div>`;
 }
 
 /** Carte de consigne, puis le mini-jeu. La carte a la même forme avec ou sans aide.
@@ -295,7 +289,7 @@ export function Mini({ id, tirage, aide, nb = 1, complices = [], fini, enLigne }
   const v = enLigne?.v, [etape, aller] = useState('carte'), [bilan, noter] = useState(null), envoye = useRef(false), m = miniDe(id), Jeu = ECRANS[id];
   const debut = useRef(0), finir = (x, d) => { if (!envoye.current) { envoye.current = true; fini(x, d ?? performance.now() - debut.current); } };
   const partir = () => { debut.current = performance.now(); aller('jeu'); };
-  if (etape === 'jeu') return enLigne ? html`<${EnCourse} v=${v} envoyer=${enLigne.avancer} Jeu=${Jeu} d=${tirage} aide=${aide} fini=${finir} />` : html`<div class="mini"><${Jeu} d=${tirage} aide=${aide} fini=${finir} avance=${rien} rivaux=${[]} /></div>`;
+  if (etape === 'jeu') return enLigne ? html`<${EnCourse} v=${v} envoyer=${enLigne.avancer} Jeu=${Jeu} d=${tirage} aide=${aide} fini=${finir} />` : html`<div class="mini"><${Jeu} d=${tirage} aide=${aide} fini=${finir} avance=${rien} /></div>`;
   if (v?.depart) return html`<h2>${m.nom}</h2><p>${m.consigne}</p><${Decompte} depart=${v.depart} decalage=${enLigne.decalage} parti=${partir} />`;
   if (etape === 'essai') return html`<${Essai} id=${id} aide=${aide} finir=${(x) => { noter(x === null ? 'Essai terminé.' : `Ton essai : ${m.dire(Math.min(m.max, Math.max(m.min, x)))}.`); aller('carte'); scrollTo(0, 0); }} />`;
   const pret = v?.prets.includes(v.moi), manque = v ? v.ordre.length - v.prets.length : 0;

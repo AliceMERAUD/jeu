@@ -359,6 +359,8 @@ details > summary { cursor: pointer; padding: .6rem 0; font-weight: 700; color: 
 .demo figcaption .ici { opacity: 1; }
 .demo .points { display: flex; justify-content: center; gap: .35rem; }
 .demo .points i { width: .45rem; height: .45rem; border-radius: 50%; background: #A9B8A8; }
+.demo nav { display: flex; align-items: center; justify-content: space-between; margin: -.2rem 0 -.3rem; }
+.demo nav button { width: 3rem; height: 2.75rem; padding: 0; border: 0; border-radius: .9rem; background: #fff; font-size: 1.3rem; line-height: 1; }
 .demo .points .ici { background: var(--encre); }
 .demo .bouge { transition: transform .55s cubic-bezier(.3, .7, .2, 1), opacity .25s; }
 .demo .fond { transition: opacity .25s; }
@@ -503,6 +505,14 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .course li b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .course .moi { background: var(--vert); z-index: 1; }
 .course .fini { opacity: .65; }
+.en-jeu { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .2rem; }
+.en-jeu li { flex: 1 0 auto; max-width: 11rem; padding: .25rem .6rem; border-radius: .6rem; background: var(--vert-pale); font-size: .9rem; font-weight: 750; line-height: 1.15; text-align: center; }
+.en-jeu small { display: block; color: inherit; font-size: .78rem; font-weight: 500; }
+.en-jeu .moi { box-shadow: inset 0 0 0 2px var(--vert-fonce); }
+.en-jeu .fini { background: #DDE3D9; color: var(--doux); }
+.en-jeu.serre li { padding: .2rem .5rem; font-size: .82rem; }
+.en-jeu.serre small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.en-jeu.serre .fini { text-decoration: line-through; }
 .decompte { flex: 1; display: grid; place-items: center; min-height: 14rem; font-size: 9rem; font-weight: 900; line-height: 1; }
 .jauge { height: .7rem; border-radius: .35rem; background: var(--trait); overflow: hidden; }
 .jauge i { display: block; height: 100%; background: var(--vert); transform-origin: left; }
@@ -543,9 +553,6 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .slalom { position: relative; flex: 1; min-height: 24rem; border-radius: 1.4rem; overflow: hidden; background: linear-gradient(90deg, #0000 32.8%, #fff8 32.8% 33.8%, #0000 33.8% 66.2%, #fff8 66.2% 67.2%, #0000 67.2%) #3D4A44; touch-action: none; }
 .slalom b, .slalom i { position: absolute; width: 33.33%; height: 14%; }
 .slalom b::before, .slalom i::before { content: ''; position: absolute; inset: 0 18%; border-radius: .6rem; background: var(--stop); border: 3px solid var(--encre); }
-.slalom u { position: absolute; width: 33.33%; height: 14%; text-decoration: none; transition: left .15s; }
-.slalom u span { position: absolute; inset: 0 20%; display: grid; place-items: center; border: 3px solid #fff; border-radius: .6rem; background: #ffffff59; color: #fff; font-size: .85rem; font-weight: 800; }
-.slalom .arret { opacity: .45; }
 .slalom i { top: 75%; transition: left .09s; }
 .slalom i::before { background: var(--vert); }
 .slalom .touche::before { background: #fff; }

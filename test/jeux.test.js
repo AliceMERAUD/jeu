@@ -171,7 +171,7 @@ test('unique : 13 cartes, chacun son tour, fin', () => {
   while (p.etat.phase !== 'fin') {
     n++;
     p.agir(p.etat.devin, 'choisir', { n: 1 });
-    ['zigzag', 'wagonnet', 'quiproquo'].forEach((t, i) => p.agir(p.etat.donneurs[i], 'indice', { textes: [t] }));
+    ['xyzk', 'vwump', 'qjof'].forEach((t, i) => p.agir(p.etat.donneurs[i], 'indice', { textes: [t] })); // des mots qui n'existent pas : jamais proches du mot tiré
     p.agir(p.etat.donneurs[0], 'montrer');
     p.agir(p.etat.devin, 'repondre', { texte: p.etat.mot });
     p.agir('a', 'suivant', { numero: p.etat.numero });

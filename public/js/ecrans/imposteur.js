@@ -42,14 +42,14 @@ const question = (v) => (v.nbImposteurs > 1 ? `Désigne un des ${v.nbImposteurs}
 /** Fini avant les autres, ou arrivé en cours de manche : on les regarde avancer. */
 function Attente({ v, joue }) {
   const joueurs = useCourse(v);
-  return html`<p class="attente">${joue ? 'C’est fini pour toi. Regarde les autres.' : 'Tu joueras à la prochaine manche.'}</p><h2>${miniDe(v.mini).nom}</h2><${Course} mini=${v.mini} joueurs=${joueurs} /><p class="note">${v.ontFini.length} sur ${v.ordre.length} ont terminé.</p>`;
+  return html`<p class="attente">${joue ? miniDe(v.mini).discret ? 'C’est fini pour toi. Voilà qui est encore en jeu.' : 'C’est fini pour toi. Regarde les autres.' : 'Tu joueras à la prochaine manche.'}</p><h2>${miniDe(v.mini).nom}</h2><${Course} mini=${v.mini} joueurs=${joueurs} /><p class="note">${v.ontFini.length} sur ${v.ordre.length} ont terminé.</p>`;
 }
 
 export function ImposteurSalon({ v, jeu, decalage, boutonsFin }) {
   const joue = v.role === 'joueur';
   return cadre(v, decalage, {
     jeu: () => (joue && !v.ontFini.includes(v.moi) ? html`<${Mini} key=${v.manche} id=${v.mini} tirage=${v.tirage} aide=${v.aide} nb=${v.nbImposteurs} complices=${v.complices.map((p) => nomDe(v, p))} fini=${(valeur, depart) => jeu('score', { manche: v.manche, valeur, depart })}
-      enLigne=${{ v, decalage, pret: () => jeu('pret', { manche: v.manche }), avancer: (n, x) => liaison.avancer(v.manche, n, x) }} />`
+      enLigne=${{ v, decalage, pret: () => jeu('pret', { manche: v.manche }), avancer: (n) => liaison.avancer(v.manche, n) }} />`
       : html`<${Attente} v=${v} joue=${joue} />`),
     vote: () => html`<${Scores} v=${v} />${regle(v)}
       ${joue && html`<section><h2>${question(v)}</h2>${v.aide && html`<p class="note">Fais semblant de voter, l’air de rien. Ton vote ne compte pas.</p>`}<${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.moi)} choisi=${v.monVote} onChoix=${(pour) => jeu('voter', { pour })} /></section>`}

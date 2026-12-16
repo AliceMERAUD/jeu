@@ -42,7 +42,46 @@ const Ticket = (x, y, t, { f = W, dechire, vu = true } = {}) => html`<g class="b
 const Croix = (x, y, s = 1, c = R) => html`<path d="M-8-8L8 8M8-8L-8 8" stroke=${c} stroke-width="5" stroke-linecap="round" style=${en(x, y, s)} />`;
 const Coche = (x, y, c = E, s = 1) => html`<path d="M-7 0l5 6L8-6" fill="none" stroke=${c} stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style=${en(x, y, s)} />`;
 
-/** id → [phrases courtes, une par image ; dessin(k)]. */
+const Couronne = (x, y, vu) => html`<g class="saute" style=${{ ...si(vu), ...en(x, y, vu ? 1 : 0.4) }}><path d="M-11 6L-13-7l7 5 6-9 6 9 7-5-2 13z" fill=${J} stroke=${E} stroke-width="2.500" stroke-linejoin="round" /></g>`;
+const Fleche = (x1, y1, x2, y2, vu = true, c = E) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d) => `${x2 - 9 * Math.cos(a + d)} ${y2 - 9 * Math.sin(a + d)}`; return html`<path class="fond" style=${si(vu)} d=${`M${x1} ${y1}L${x2} ${y2}M${p(0.6)}L${x2} ${y2}L${p(-0.6)}`} fill="none" stroke=${c} stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" />`; };
+
+/** La boîte à gants, image par image. 15 tickets : le chauffeur en cache 2, la passagère bleue en vole 5. */
+function dessinBoite(k) {
+  const X = [34, 100, 160, 214], accuse = { 7: 1, 8: 1, 9: 2 }[k], [bx, by, s] = { 2: [67, 92, 0.34], 3: [172, 46, 0.9], 4: [66, 46, 0.9], 5: [74, 48, 0.8], 9: [74, 46, 0.8], 10: [120, 42, 0.78] }[k] ?? [120, 48, 1], boite = k < 6 || k === 9 || k === 10, ouverte = k !== 2;
+  const lieu = (i) => (i < 2 && k > 0 && k !== 10 ? [X[0] - 6 + i * 12, 133, 1] : i >= 2 && i < 7 && (k === 4 || (k > 4 && k !== 9 && k !== 10)) ? [X[2] - 16 + (i - 2) * 8, 133, 1] : [bx + (-42 + (i % 5) * 15) * s, by + (-11 + Math.floor(i / 5) * 12) * s, s]);
+  const jeton = k < 3 ? [bx + 43 * s, by - 10 * s, s] : [X[1], 132, 1];
+  return html`${X.map((x, i) => Tete(x, 122, k === 11 ? (i === 2 ? V : G) : k === 10 ? (i < 2 ? V : G) : k === 9 && i === 2 ? G : accuse === i && k === 7 ? R : [V, J, B, M][i], 0.92))}
+    <path d="M-13-18q0-11 13-11t13 11zM10-18h10" fill=${E} stroke=${E} stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" transform=${`translate(${X[0]} 122) scale(.92)`} />
+    <g class="bouge" style=${{ ...en(bx, by, s), ...si(boite) }}><g class="fond" style=${si(ouverte)}><path d="M-56-22l6-18h100l6 18z" fill="#3E6650" stroke=${E} stroke-width="3" stroke-linejoin="round" /></g><rect x="-58" y="-22" width="116" height="48" rx="8" fill="#2C4A38" stroke=${E} stroke-width="3" /><g style=${si(ouverte)}>${[[43, 4, M], [43, 18, W]].map(([x, y, c]) => html`<circle cx=${x} cy=${y} r="6" fill=${c} stroke=${E} stroke-width="2" />`)}</g></g>
+    ${Array.from({ length: 15 }, (_, i) => { const [x, y, z] = lieu(i), dans = y !== 133; return html`<rect key=${i} class="bouge" x="-6" y="-4.500" width="12" height="9" rx="2" fill=${J} stroke=${E} stroke-width="1.800" style=${{ ...en(x, y, z), ...si(dans ? boite && ouverte : true) }} />`; })}
+    <g class="bouge" style=${{ ...en(...jeton), ...si(k !== 2 && (k > 2 || boite)) }}><circle r="6.500" fill=${V} stroke=${E} stroke-width="2" /></g><g class="bouge" style=${{ ...en(bx, by, s), ...si(boite && !ouverte) }}><rect x="-60" y="-26" width="120" height="20" rx="7" fill="#3E6650" stroke=${E} stroke-width="3" /><rect x="-12" y="-12" width="24" height="10" rx="4" fill=${W} /></g>
+    <g class="fond" style=${si(k === 2)}>${Fleche(52, 70, 92, 70)}${Fleche(108, 70, 150, 70)}${Fleche(168, 70, 206, 70)}${Bulle(120, 32, 'Chut ! On regarde seul.', { f: E, c: W, w: 178, vu: k === 2 })}</g>
+    <g class="fond" style=${si(k === 1)}>${Fleche(64, 78, 42, 92, k === 1)}</g>
+    <g class="fond" style=${si(k === 3)}>${Fleche(130, 74, 110, 90, k === 3)}${Bloc(8, 34, 100, 22, V, 7, { stroke: E, 'stroke-width': 2 })}${T(58, 49, 'Passager modèle', { s: 12 })}</g><g class="fond" style=${si(k === 4)}>${Fleche(122, 74, 148, 90, k === 4)}${Bloc(138, 34, 72, 22, B, 7, { stroke: E, 'stroke-width': 2 })}${T(174, 49, 'Fraudeur', { s: 13, c: W })}</g>
+    ${Bulle(184, 46, 'Il en manque 5 !', { vu: k === 5, f: R, c: W, w: 104, p: 0 })}
+    ${Bulle(106, 22, 'Il restait combien de tickets ?', { vu: k === 6, w: 196, p: -68 })}${Bulle(100, 74, 'Treize.', { vu: k === 6, f: J })}${Bulle(178, 74, 'Euh… huit !', { vu: k === 6, f: B, c: W, w: 80, p: -14 })}
+    ${Bulle(78, 54, 'Toi, vide tes poches !', { vu: k === 7, f: R, c: W, w: 138, p: -38 })}
+    <g class="bouge" style=${{ ...en(k === 8 ? 100 : 40, k === 8 ? 72 : 92), ...si(k === 8) }}><rect x="-22" y="-13" width="44" height="26" rx="5" fill=${V} stroke=${E} stroke-width="2.500" />${T(0, 4, 'joker', { s: 12 })}</g><g class="fond" style=${si(k === 8)}>${Fleche(50, 72, 72, 72, k === 8)}${Bulle(150, 36, 'J’ai rien volé, moi !', { vu: k === 8, w: 136, p: -44 })}</g>
+    <g class="fond" style=${si(k === 9)}>${Fleche(150, 92, 122, 72, k === 9)}${Bulle(186, 74, 'Bon, OK…', { vu: k === 9, p: -18 })}</g>
+    ${Couronne(34, 86, k === 10)}${Couronne(100, 86, k === 10)}${Couronne(160, 86, k === 11)}${Bulle(150, 50, 'Merci pour les tickets !', { vu: k === 11, f: B, c: W, w: 156, p: 10 })}`;
+}
+
+/** La valise piégée. vies : ce qu'il reste à chacun à cette image. */
+function dessinValise(k) {
+  const X = [32, 91, 150, 209], porte = [0, 0, 0, 1, 1, 3, 2, 2, 2, 2, 0][k], vies = k < 7 ? [2, 2, 2, 2] : k < 9 ? [2, 2, 1, 2] : k === 9 ? [2, 2, 0, 2] : [1, 0, 0, 0], boum = k === 7 || k === 9, theme = k < 8 ? 'Des fruits' : k < 10 ? 'Des marques' : '';
+  return html`<g class="fond" style=${si(k < 10)}>${Bloc(66, 5, 108, 25, E, 8)}${T(120, 22, theme, { c: k === 0 || k === 8 ? J : W, s: 14 })}</g>
+    ${X.map((x, i) => html`<g class="fond" style=${{ opacity: vies[i] ? 1 : 0.4 }}>${Tete(x, 108, k === 10 && i ? G : boum && i === 2 ? R : k === 10 ? V : [V, B, M, J][i], 0.92)}</g>${[0, 1].map((n) => html`<circle class="fond" cx=${x - 6 + n * 12} cy="141" r="4" fill=${n < vies[i] ? R : 'none'} stroke=${n < vies[i] ? R : '#8CA093'} stroke-width="2" />`)}`)}
+    <g class="fond" style=${si(k < 10)}>${Valise(X[porte], 119, boum ? R : O, 0.82)}</g>
+    <g class="fond" style=${si(k === 1)}>${T(12, 74, 'tic, tac…', { s: 15, a: 'start' })}${T(120, 50, 'Dans 18 secondes ? Dans 55 ?', { s: 13 })}</g>
+    ${Bulle(48, 60, 'Pomme !', { vu: k === 2, f: V, p: -14 })}<g class="fond" style=${si(k === 3)}>${Bloc(10, 38, 92, 27, R, 8, { stroke: E, 'stroke-width': 2.5 })}${T(48, 56, 'C’est dit !', { c: W, s: 14 })}${Fleche(50, 96, 72, 96, k === 3)}</g>${k === 3 ? Doigt(93, 52, true) : ''}
+    ${Bulle(91, 60, 'Kiwi !', { vu: k === 4, f: V })}${Bulle(150, 60, 'Pomme !', { vu: k === 5, f: R, c: W })}<g class="fond" style=${si(k === 5)}>${Fleche(168, 96, 190, 96, k === 5)}</g>
+    ${Bulle(64, 60, 'Déjà dit !', { vu: k === 6, p: -14 })}<g class="fond" style=${si(k === 6)}>${Fleche(192, 96, 170, 96, k === 6, R)}</g>
+    <g class="saute" style=${{ ...si(boum), ...en(150, 59, boum ? 1 : 0.2) }}><path d="M0-34l8 18 19-9-9 19 18 8-19 7 8 19-18-9-8 19-7-19-19 8 9-18-18-8 18-8-8-18 18 8z" fill=${J} stroke=${R} stroke-width="3" transform="scale(.84)" />${T(0, 5, 'BOUM', { s: 12 })}</g>
+    <g class="fond" style=${si(k === 7)}>${T(196, 66, '− 1 vie', { c: R, s: 15, a: 'start' })}</g><g class="fond" style=${si(k === 9)}>${T(196, 66, 'Salut !', { c: R, s: 14, a: 'start' })}</g>${Bulle(150, 62, 'À moi de lancer.', { vu: k === 8, w: 112 })}
+    ${Couronne(32, 72, k === 10)}${Bulle(116, 44, 'Le bus est à moi !', { vu: k === 10, f: V, w: 124, p: -46 })}`;
+}
+
+/** id → [phrases courtes, une par image ; dessin(k) ; hauteur du cadre si ce n'est pas 130]. */
 const DEMOS = {
   // ————— Les jeux —————
   pieges: [['Ton mot : « plage ».', 'L’autre équipe interdit des mots.', 'Fais-le deviner sans les dire.', 'Trouvé : 1 point !', 'Un mot interdit ? C’est perdu.'], (k) => html`
@@ -63,11 +102,7 @@ const DEMOS = {
     <g class="fond" style=${si(k === 0)}>${[40, 93, 146, 199].map((x) => html`${Bloc(x - 13, 34, 26, 38, E, 5)}${Bloc(x - 9, 39, 18, 26, V, 2)}`)}</g>
     <g class="fond" style=${si(k === 2)}>${[[40, '+20'], [93, '+30'], [146, '+40'], [199, '+10']].map(([x, t]) => T(x, 66, t, { s: 16 }))}</g>
     <g class="fond" style=${si(k === 3)}>${[40, 93, 199].map((x) => html`<path d=${`M${x} 60Q${(x + 146) / 2} 22 ${x < 146 ? 138 : 154} 58`} fill="none" stroke=${R} stroke-width="3.500" stroke-dasharray="6 5" stroke-linecap="round" />`)}</g>`],
-  boite: [['La boîte passe de main en main.', 'Vole des tickets d’or… ou pas.', 'Le chauffeur pose des questions.', 'Mens bien, ou tu vides tes poches !'], (k) => html`
-    ${Tete(40, 104, V)}${T(40, 66, 'chauffeur', { s: 11 })}${Tete(120, 104, J)}${Tete(200, 104, M)}
-    <g class="bouge" style=${{ ...en([80, 120, 40, 40][k], k ? 46 : 34), ...si(k < 2) }}><rect x="-26" y="-12" width="52" height="28" rx="7" fill="#2C4A38" stroke=${E} stroke-width="2.500" /><rect x="-7" y="-5" width="14" height="5" rx="2.500" fill=${W} /></g>
-    ${[0, 1, 2].map((i) => html`<rect x="-9" y="-6" width="18" height="12" rx="2" fill=${J} stroke=${E} stroke-width="2" class="bouge" style=${k === 1 ? { ...en(98 + i * 22, 20), opacity: 1 } : k === 3 ? { ...en(98 + i * 22, 62), opacity: 1 } : { ...en(120, 92), opacity: 0 }} />`)}
-    ${Bulle(66, 34, 'C’est toi ?', { vu: k === 2, p: -14 })}${Bulle(154, 50, 'Moi ? Jamais !', { vu: k === 2, p: -20 })}${Bulle(92, 34, 'Vide tes poches !', { vu: k === 3, f: R, c: W, p: -40 })}`],
+  boite: [['Dans la boîte du chauffeur : 15 tickets d’or et des jetons de rôle.', 'Le chauffeur peut cacher des tickets dans sa poche.', 'La boîte passe de siège en siège. Chacun l’ouvre en secret.', 'Tu prends un jeton ? C’est ton rôle. Le modèle aide le chauffeur.', 'Tu voles des tickets ? Tu es fraudeur. Prends-en autant que tu veux.', 'La boîte revient au chauffeur. Des tickets ont disparu !', 'Il pose ses questions. Tout le monde a le droit de mentir.', 'Quand il est sûr de lui, il accuse quelqu’un.', 'C’est un innocent ? Il lui donne un joker. S’il n’en a plus, il a perdu.', 'C’est un fraudeur ? Il rend ses tickets et sort du jeu.', 'Tous les tickets retrouvés : le chauffeur et les modèles gagnent.', 'Sinon, c’est le plus gros fraudeur qui gagne !'], dessinBoite, 150],
   billet: [['Tous savent où va le bus… sauf un.', 'Posez-vous des questions.', 'Ses réponses sont louches…', 'Votez pour le démasquer !'], (k) => html`
     ${[38, 93, 148, 203].map((x, i) => html`${Tete(x, 106, i === 2 && k === 3 ? R : [B, V, J, M][i], 0.9)}`)}
     <g class="fond" style=${si(k === 0)}>${[38, 93, 203].map((x) => html`${Bloc(x - 25, 46, 50, 22, V)}${T(x, 61, 'plage', { s: 12 })}`)}${Bloc(130, 46, 36, 22, E)}${T(148, 62, '?', { c: J, s: 16 })}</g>
@@ -91,9 +126,7 @@ const DEMOS = {
   dix: [['Ton numéro de siège est secret.', 'Réponds aussi fort que ton numéro.', 'Le placeur vous remet dans l’ordre.', 'Bien rangés : gagné ensemble !'], (k) => { const ordre = k >= 2 ? [1, 2, 0] : [0, 1, 2]; return html`
     ${[9, 2, 5].map((n, i) => { const x = 48 + ordre.indexOf(i) * 72; return html`<g class="bouge" style=${en(x - 48, 0)}>${Siege(48, 92, [R, B, J][i], 1.2)}<circle cx="48" cy="88" r="11" fill=${W} style=${si(k !== 1)} />${k === 0 || k === 3 ? T(48, 93, n, { s: 14 }) : k === 2 ? T(48, 93, '?', { s: 14 }) : ''}</g>`; })}
     ${Bulle(50, 46, 'AU SECOURS !', { vu: k === 1, f: R, c: W, w: 92 })}${Bulle(122, 30, 'Tiens.', { vu: k === 1 })}${Bulle(194, 46, 'Oh, zut.', { vu: k === 1 })}${k === 0 ? T(120, 40, '1 = calme, 10 = panique', { s: 14 }) : ''}<g class="fond" style=${si(k === 3)}>${Coche(120, 34, '#1D7312', 1.8)}</g>`; }],
-  valise: [['Thème : « des fruits ».', 'Dis un mot, passe la valise.', 'Vite, au suivant !', 'Boum ! Celui qui l’a perd une vie.'], (k) => html`
-    ${[42, 120, 198].map((x, i) => Tete(x, 108, i === 2 && k === 3 ? R : [B, V, J][i]))}${Bulle(120, 22, 'Des fruits', { vu: k === 0, f: E, c: W })}${Bulle(56, 22, 'Pomme !', { vu: k === 1, p: -14 })}${Bulle(120, 22, 'Kiwi !', { vu: k === 2 })}
-    ${Valise([42, 42, 120, 198][k], 66, k === 3 ? R : O, 0.9)}<g class="saute" style=${{ ...si(k === 3), ...en(198, 60, k === 3 ? 1 : 0.2) }}><path d="M0-34l8 18 19-9-9 19 18 8-19 7 8 19-18-9-8 19-7-19-19 8 9-18-18-8 18-8-8-18 18 8z" fill=${J} stroke=${R} stroke-width="3" />${T(0, 7, 'BOUM', { s: 12 })}</g>`],
+  valise: [['Un thème s’affiche, et quelqu’un a la valise.', 'Tic, tac… Personne ne sait quand elle va exploser.', 'Tu as la valise ? Dis un mot du thème à voix haute.', 'Touche le bouton : la valise passe à ton voisin.', 'À lui de trouver un autre mot, et vite !', 'Un mot déjà dit, ou qui ne va pas ?', 'Les autres lui renvoient la valise.', 'Boum ! Celui qui la tient perd une vie.', 'Nouveau thème, et on recommence.', 'Plus de vie ? Tu descends du bus.', 'Le dernier dans le bus a gagné !'], dessinValise, 150],
   bingo: [['Regarde par la fenêtre.', 'Une vache ! Touche la case.', 'Une ligne entière : bingo !'], (k) => html`
     ${Bloc(12, 18, 98, 78, '#CDEBFF', 12, { stroke: E, 'stroke-width': 4 })}<path d="M14 76q24-18 48-8t46-4v20q0 10-10 10H24q-10 0-10-10z" fill="#7CC35A" />
     <g class="bouge" style=${{ ...en(k === 0 ? 104 : 60, 70), ...si(k > 0) }}><rect x="-17" y="-13" width="28" height="16" rx="6" fill=${W} stroke=${E} stroke-width="2.500" /><circle cx="-7" cy="-6" r="4" fill=${E} /><rect x="8" y="-19" width="12" height="11" rx="4" fill=${W} stroke=${E} stroke-width="2.500" /><path d="M-12 3v8M6 3v8" stroke=${E} stroke-width="3" /></g>
@@ -131,13 +164,14 @@ const DEMOS = {
 };
 
 /** L'animation d'un jeu ou d'un mini-jeu, avec sa phrase. */
-export function Demo({ id, pas = 1900 }) {
-  const [phrases, dessin] = DEMOS[id], [k, aller] = useState(0);
-  useEffect(() => { aller(0); const t = setInterval(() => aller((n) => (n + 1) % phrases.length), pas); return () => clearInterval(t); }, [id]);
-  const i = Math.min(k, phrases.length - 1);
-  return html`<figure class="demo"><svg viewBox="0 0 240 130" role="img" aria-label=${phrases.join(' ')}>${dessin(i)}</svg>
+export function Demo({ id }) {
+  const [phrases, dessin, haut = 130] = DEMOS[id], [k, aller] = useState(0), [auto, jouer] = useState(true), nb = phrases.length, i = Math.min(k, nb - 1), long = nb > 5;
+  useEffect(() => { aller(0); jouer(true); }, [id]);
+  useEffect(() => { if (!auto) return undefined; const t = setTimeout(() => aller((i + 1) % nb), Math.max(1900, 1100 + phrases[i].length * 42)); return () => clearTimeout(t); }, [id, i, auto]); // le temps de lire la phrase
+  const tourner = (s) => { jouer(false); aller((i + s + nb) % nb); }, points = html`<div class="points" aria-hidden="true">${phrases.map((_, n) => html`<i key=${n} class=${n === i ? 'ici' : ''}></i>`)}</div>`;
+  return html`<figure class="demo"><svg viewBox=${`0 0 240 ${haut}`} role="img" aria-label=${phrases.join(' ')}>${dessin(i)}</svg>
     <figcaption>${phrases.map((p, n) => html`<span key=${n} aria-hidden="true" class=${n === i ? 'ici' : ''}>${p}</span>`)}</figcaption>
-    <div class="points" aria-hidden="true">${phrases.map((_, n) => html`<i key=${n} class=${n === i ? 'ici' : ''}></i>`)}</div></figure>`;
+    ${long ? html`<nav aria-label="Images"><button type="button" aria-label="Image précédente" onClick=${() => tourner(-1)}>‹</button>${points}<button type="button" aria-label="Image suivante" onClick=${() => tourner(1)}>›</button></nav>` : points}</figure>`;
 }
 export const aUneDemo = (id) => Object.hasOwn(DEMOS, id);
 /** Les phrases seules, pour les tests. */

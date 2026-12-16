@@ -221,12 +221,13 @@ test('imposteur : plusieurs imposteurs, et les points se partagent', () => {
 
 test('imposteur en ligne : départ commun, et avancée de chacun', () => {
   let t = 0; const s = new Salon('TEST', () => t), [a, b, c] = ['Ana', 'Bob', 'Cléo'].map((n) => s.entrer(n));
-  s.agir(a, { type: 'choisir', jeu: 'imposteur' }); s.agir(a, { type: 'lancer' }); const p = s.partie, pret = (j) => s.jouer(j, { type: 'pret', manche: 1 });
+  s.agir(a, { type: 'choisir', jeu: 'imposteur' }); s.agir(a, { type: 'regler', reglages: { jeux: ['doigts', 'calcul', 'suite'] } }); s.agir(a, { type: 'lancer' }); const p = s.partie, pret = (j) => s.jouer(j, { type: 'pret', manche: 1 });
   s.avancer(a, { manche: 1, n: 4 }); assert.equal(s.nouvellesAvances(), null, 'rien avant le départ');
   pret(a); pret(b); pret(b); assert.equal(p.depart, null); assert.deepEqual(s.vue(c).partie.prets, [a.id, b.id]); pret(c); assert.equal(p.depart, 3000); assert.equal(p.fin, 103_000);
   t = 3500; s.avancer(a, { manche: 1, n: 4.4 }); s.avancer(b, { manche: 1, n: 9e9, x: 2 }); s.avancer(c, { manche: 1, n: 'x' }); s.avancer(c, { manche: 2, n: 1 });
-  assert.deepEqual(s.nouvellesAvances(), { t: 'avances', manche: 1, j: { [a.id]: [4], [b.id]: [1000, 2] } }); assert.equal(s.nouvellesAvances(), null, 'envoyé une seule fois');
+  assert.deepEqual(s.nouvellesAvances(), { t: 'avances', manche: 1, j: { [a.id]: [4], [b.id]: [1000] } }); assert.equal(s.nouvellesAvances(), null, 'envoyé une seule fois');
   assert.deepEqual(p.scores, {}, 'l’avancée ne compte pas dans le score');
+  const avant = p.mini; p.mini = 'slalom'; s.avancer(a, { manche: 1, n: 80, x: 1 }); assert.equal(s.nouvellesAvances(), null, 'au slalom, personne ne sait où en sont les autres'); p.mini = avant;
   for (const j of [a, b, c]) s.jouer(j, { type: 'score', manche: 1, valeur: 60, depart: 1 }); s.avancer(a, { manche: 1, n: 5 }); assert.equal(p.phase, 'vote'); assert.equal(s.nouvellesAvances(), null);
   for (const [x, y] of [[a, b], [b, c], [c, a]].sort(([x], [y]) => p.imposteurs.includes(y.id) - p.imposteurs.includes(x.id))) s.jouer(x, { type: 'voter', pour: y.id }); s.jouer(a, { type: 'suivant', manche: 1 });
   assert.equal(p.depart, null); s.jouer(a, { type: 'pret', manche: 2 }); s.jouer(b, { type: 'pret', manche: 2 }); s.deconnecter(c); assert.equal(s.tic(), false, 'un tunnel : on l’attend 30 s'); t += 30_001; assert.ok(s.tic()); assert.equal(p.depart, t + 3000, 'on n’attend pas un absent');

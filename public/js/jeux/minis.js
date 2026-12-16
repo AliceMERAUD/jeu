@@ -11,6 +11,7 @@ export const euros = (c) => `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', '
 
 /** sens 'haut' : le plus grand score gagne. 'bas' : le plus petit. dire : score en toutes lettres. max : score plausible.
  *  but : chiffre du bout de la petite route où l'on voit les autres avancer ; etapes : ce chiffre compte des étapes, arrivé au bout on affiche ✓.
+ *  discret : les autres voient seulement qui est encore en jeu. Sinon, on verrait l'imposteur se prendre un camion et continuer.
  *  egalite : ce qui départage deux scores identiques (« plus rapide » par défaut). */
 export const MINIS = [
   { id: 'reflexe', but: 5, etapes: true, nom: 'Feu vert', consigne: 'Tape dès que le feu passe au vert. Cinq fois.', aide: 'Un petit point jaune s’allume juste avant chaque feu vert.', sens: 'bas', min: 60, max: 3000, dire: (x) => `${Math.round(x)} ms`,
@@ -37,7 +38,7 @@ export const MINIS = [
     creer: (r) => { let avant = -1; return { suite: fois(26, () => { let c; do c = h(r, 0, 8); while (c === avant); avant = c; return { c, rouge: r() < 0.25 }; }) }; } },
   { id: 'frein', but: 5, etapes: true, nom: 'Coup de frein', consigne: 'Freine pile au panneau. Cinq arrêts, de plus en plus rapides.', aide: 'Ton bus roule un quart moins vite que celui des autres.', sens: 'bas', min: 0, max: 100, dire: (x) => `${s1(x * 1000)} m d’écart en moyenne`,
     creer: (r) => ({ arrets: fois(5, (i) => ({ x: h(r, 35, 88), duree: 1900 - i * 230 })) }) },
-  { id: 'slalom', but: 320, nom: 'Slalom sur l’autoroute', consigne: 'Touche à gauche ou à droite pour éviter les camions.', aide: 'Tu as droit à un choc gratuit.', sens: 'haut', min: 0, max: 900, dire: (x) => `${x} m`, egalite: 'moins de coups de volant',
+  { id: 'slalom', discret: true, nom: 'Slalom sur l’autoroute', consigne: 'Touche à gauche ou à droite pour éviter les camions.', aide: 'Tu as droit à un choc gratuit.', sens: 'haut', min: 0, max: 900, dire: (x) => `${x} m`, egalite: 'moins de coups de volant',
     creer: (r) => { let l = 1; return { rangs: fois(110, () => { const libre = Math.min(2, Math.max(0, l + h(r, -1, 1))); l = libre; return [0, 1, 2].map((v) => v !== libre && r() < 0.72); }) }; } },
   { id: 'doigts', but: 60, nom: 'Gonfle le pneu', consigne: 'Donne le plus de coups de pompe possible en 8 secondes.', aide: 'Pour toi, un coup de pompe sur quatre compte double.', sens: 'haut', min: 0, max: 220, dire: (x) => `${x} ${x > 1 ? 'coups' : 'coup'} de pompe`, creer: () => ({}) },
   { id: 'ordre', but: 16, etapes: true, nom: 'Les numéros de siège', consigne: 'Touche les sièges de 1 à 16, dans l’ordre.', aide: 'Le prochain numéro est un peu plus gras que les autres.', sens: 'bas', min: 2500, max: 120_000, dire: (x) => `${s1(x)} s`,

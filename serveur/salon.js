@@ -1,4 +1,5 @@
 // Un salon = un groupe d'amis, un code à 4 lettres, et la partie en cours. Aucune dépendance au réseau ici.
+import { miniDe } from '../public/js/jeux/minis.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { JEUX } from '../public/js/jeux/index.js';
 import { refuser, melanger } from '../public/js/jeux/commun.js';
@@ -187,12 +188,12 @@ export class Salon {
     this.effacerPhotos();
   }
 
-  /** Avancée dans le mini-jeu en cours : un chiffre (et une voie au slalom), juste pour l'affichage. Ça ne compte pas dans le score. */
+  /** Avancée dans le mini-jeu en cours : un chiffre, juste pour l'affichage. Ça ne compte pas dans le score. Rien ne sort d'un mini-jeu discret. */
   avancer(joueur, m) {
     const p = this.partie, n = Number(m.n);
-    if (p?.jeu !== 'imposteur' || p.phase !== 'jeu' || !p.depart || m.manche !== p.manche || !p.ordre.includes(joueur.id) || m.n == null || !Number.isFinite(n)) return;
+    if (p?.jeu !== 'imposteur' || p.phase !== 'jeu' || !p.depart || m.manche !== p.manche || !p.ordre.includes(joueur.id) || m.n == null || !Number.isFinite(n) || miniDe(p.mini).discret) return;
     if (this.avances?.partie !== p || this.avances.manche !== p.manche) this.avances = { partie: p, manche: p.manche, j: {} };
-    this.avances.j[joueur.id] = [Math.round(Math.min(1000, Math.max(-50, n))), ...([0, 1, 2].includes(m.x) ? [m.x] : [])];
+    this.avances.j[joueur.id] = [Math.round(Math.min(1000, Math.max(-50, n)))];
     this.avances.neuf = true;
   }
 

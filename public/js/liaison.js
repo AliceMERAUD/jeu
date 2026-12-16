@@ -12,7 +12,7 @@ let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, de
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
-  salon: null, partie: null, trajet: null, killer: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre, voie] } }
+  salon: null, partie: null, trajet: null, killer: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre] } }
 
   session: () => memoire.lire(CLE),
   creer(nom) { ouvrir({ t: 'creer', nom }); },
@@ -29,7 +29,7 @@ export const liaison = {
   parier(type, a = {}) { envoyer({ t: 'trajet', a: { ...a, type } }); },
   tuer(type, a = {}) { envoyer({ t: 'killer', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
-  avancer(manche, n, x) { envoyer({ t: 'avance', manche, n, x }, true); },
+  avancer(manche, n) { envoyer({ t: 'avance', manche, n }, true); },
   quitter() {
     envoyer({ t: 'salon', a: { type: 'quitter' } }, true);
     fermer();
@@ -135,5 +135,5 @@ function useAbonnement(liste) {
   }, []);
 }
 export function useLiaison() { useAbonnement(abonnes); return liaison; }
-/** Avancée de chacun dans le mini-jeu de cette manche : { joueur: [chiffre, voie] }. */
+/** Avancée de chacun dans le mini-jeu de cette manche : { joueur: [chiffre] }. */
 export function useAvances(manche) { useAbonnement(spectateurs); return liaison.avances?.manche === manche ? liaison.avances.j : {}; }
