@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ia, ERREURS_MAX } from '../public/js/jeux/ia.js';
-import { FEUX, MODULES, MORSE, choisirModules, creerBus, dire, distances, direTerme, hasard, manuel, nbModules, passage, secondes, vrai } from '../public/js/jeux/modules.js';
+import { ia, ERREURS_MAX, nbPilotes } from '../public/js/jeux/ia.js';
+import { FEUX, MODULES, MORSE, choisirModules, creerBus, dire, distances, direTerme, hasard, manuel, nbModules, nbModulesPour, passage, secondes, vrai } from '../public/js/jeux/modules.js';
 import { Salon } from '../serveur/salon.js';
 
 const J = (n) => Array.from({ length: n }, (_, i) => ({ id: 'abcdefghij'[i], nom: 'ABCDEFGHIJ'[i] }));
@@ -68,35 +68,68 @@ test('IA : de plus en plus de modules, les nouveaux arrivent à leur niveau, le 
 
 /** Joue un niveau entier avec seulement les vues, comme de vrais téléphones. */
 function jouer(etat, t) {
-  ia.agir(etat, etat.pilote, { type: 'commencer', essai: etat.essai }, ctx(t)); assert.equal(etat.phase, 'jeu'); const guide = etat.ordre.find((p) => p !== etat.pilote), note = {};
+  ia.agir(etat, etat.pilotes[0], { type: 'commencer', essai: etat.essai }, ctx(t)); assert.equal(etat.phase, 'jeu'); const guide = etat.ordre.find((p) => p !== etat.pilotes[0]), note = {};
   for (let k = 0; etat.phase === 'jeu'; k++) {
-    assert.ok(k < 900); const v = JSON.parse(JSON.stringify(ia.vue(etat, etat.pilote))), g = JSON.parse(JSON.stringify(ia.vue(etat, guide))), M = manuel(g.manuel.graine, g.niveau); ia.tic(etat, ctx(t)); if (etat.portes?.limite) ia.agir(etat, etat.pilote, { type: 'portes' }, ctx(t));
+    assert.ok(k < 900); const v = JSON.parse(JSON.stringify(ia.vue(etat, etat.pilotes[0]))), g = JSON.parse(JSON.stringify(ia.vue(etat, guide))), M = manuel(g.manuel.graine, g.niveau); ia.tic(etat, ctx(t)); if (etat.portes?.limite) ia.agir(etat, etat.pilotes[0], { type: 'portes' }, ctx(t));
     const i = v.modules.findIndex((m) => !m.fait), m = v.modules[i], j = { reste: Math.ceil((etat.fin - t) / 1000), erreurs: v.erreurs, note: note[i] ??= [], attendre(s) { t += s * 1000; } };
-    const a = EQUIPE[m.type](m.d, M[m.type], v.bus, j); if (a.geste === 'relacher') ia.tic(etat, ctx(t)); if (etat.portes?.limite) ia.agir(etat, etat.pilote, { type: 'portes' }, ctx(t)); ia.agir(etat, etat.pilote, { type: 'module', m: i, essai: v.essai, ...a }, ctx(t)); t += 400;
+    const a = EQUIPE[m.type](m.d, M[m.type], v.bus, j); if (a.geste === 'relacher') ia.tic(etat, ctx(t)); if (etat.portes?.limite) ia.agir(etat, etat.pilotes[0], { type: 'portes' }, ctx(t)); ia.agir(etat, etat.pilotes[0], { type: 'module', m: i, essai: v.essai, ...a }, ctx(t)); t += 400;
   }
   return t;
 }
 
 test('IA : une équipe qui suit le manuel va du niveau 1 au niveau 20', () => {
   const e = ia.creer(J(4), {}, ctx()); let t = 1000; const pilotes = [];
-  for (let n = 1; n <= 20; n++) { assert.equal(e.niveau, n); assert.equal(e.phase, 'pret'); pilotes.push(e.pilote); const { graine } = e; t = jouer(e, t); assert.ok(e.gagne, `niveau ${n} : ${e.cause}`); assert.equal(e.erreurs, 0); ia.agir(e, 'a', { type: 'suivant', essai: e.essai }, ctx(t)); assert.notEqual(e.graine, n < 20 ? graine : -1); }
+  for (let n = 1; n <= 20; n++) { assert.equal(e.niveau, n); assert.equal(e.phase, 'pret'); pilotes.push(e.pilotes[0]); const { graine } = e; t = jouer(e, t); assert.ok(e.gagne, `niveau ${n} : ${e.cause}`); assert.equal(e.erreurs, 0); ia.agir(e, 'a', { type: 'suivant', essai: e.essai }, ctx(t)); assert.notEqual(e.graine, n < 20 ? graine : -1); }
   assert.equal(e.phase, 'fin'); for (const p of 'abcd') assert.equal(pilotes.filter((x) => x === p).length, 5, 'chacun pilote autant'); assert.equal(e.historique.length, 20); assert.equal(ia.vainqueurs(e), null);
 });
 
 test('IA : chacun ne voit que ce qu’il doit', () => {
   for (let k = 0; k < 40; k++) {
-    const e = ia.creer(J(5), { niveau: 9, partage: k % 2 === 1 }, ctx()); assert.ok(!('manuel' in ia.vue(e, 'a')) && !('graine' in ia.vue(e, 'a')) && !ia.vue(e, e.pilote).modules); ia.agir(e, 'b', { type: 'piloter' }, ctx()); assert.equal(e.pilote, 'b'); ia.agir(e, 'c', { type: 'commencer', essai: 1 }, ctx());
-    const p = ia.vue(e, 'b'); assert.ok(p.modules && p.bus && !p.manuel); assert.ok(!JSON.stringify(p).match(/"sol"|graine/)); const pages = new Set(); for (const g of 'acde') { const v = ia.vue(e, g); assert.ok(!v.modules && !v.bus); v.manuel.pages.forEach((x) => pages.add(x)); if (k % 2) assert.ok(v.manuel.pages.length <= 4); else assert.equal(v.manuel.pages.length, 13); } assert.equal(pages.size, 13, 'à eux tous, ils ont toutes les pages');
+    const e = ia.creer(J(4), { niveau: 9, partage: k % 2 === 1 }, ctx()); assert.ok(!('manuel' in ia.vue(e, 'a')) && !('graine' in ia.vue(e, 'a')) && !ia.vue(e, e.pilotes[0]).modules); ia.agir(e, 'b', { type: 'piloter' }, ctx()); assert.equal(e.pilotes[0], 'b'); ia.agir(e, 'c', { type: 'commencer', essai: 1 }, ctx());
+    const p = ia.vue(e, 'b'); assert.ok(p.modules && p.bus && !p.manuel); assert.ok(!JSON.stringify(p).match(/"sol"|graine/)); const pages = new Set(); for (const g of 'acd') { const v = ia.vue(e, g); assert.ok(!v.modules && !v.bus); v.manuel.pages.forEach((x) => pages.add(x)); if (k % 2) assert.ok(v.manuel.pages.length <= 5); else assert.equal(v.manuel.pages.length, 13); } assert.equal(pages.size, 13, 'à eux tous, ils ont toutes les pages');
     ia.agir(e, 'a', { type: 'module', m: 0, i: 0, essai: 1 }, ctx()); assert.equal(e.erreurs, 0, 'un guide ne touche à rien');
   }
-  const e = ia.creer(J(10), { niveau: 1, partage: true }, ctx()); ia.agir(e, e.pilote, { type: 'commencer', essai: 1 }, ctx()); for (const g of e.ordre) if (g !== e.pilote) assert.ok(ia.vue(e, g).manuel.pages.length >= 1, 'même avec beaucoup de guides, chacun a une page');
+  const e = ia.creer(J(10), { niveau: 1, partage: true }, ctx()); ia.agir(e, e.pilotes[0], { type: 'commencer', essai: 1 }, ctx()); for (const g of e.ordre) if (!e.pilotes.includes(g)) assert.ok(ia.vue(e, g).manuel.pages.length >= 1, 'même avec beaucoup de guides, chacun a une page');
 });
 
 test('IA : erreurs, temps écoulé, portes, départ du pilote et salon', () => {
-  let e = ia.creer(J(3), {}, ctx()); ia.agir(e, 'a', { type: 'commencer', essai: 1 }, ctx()); const { pilote } = e; for (let k = 0; k < ERREURS_MAX; k++) { assert.equal(e.phase, 'jeu'); const i = e.modules.findIndex((m) => m.type === 'leviers'); if (i < 0) { e.modules[0] = { type: 'leviers', fait: false, d: { couleurs: ['rouge'], depart: [false], sol: [true] } }; } const n = e.modules.findIndex((m) => m.type === 'leviers'); ia.agir(e, pilote, { type: 'module', essai: 1, m: n, valeur: e.modules[n].d.sol.map((x) => !x) }, ctx(1000)); }
-  assert.equal(e.phase, 'bilan'); assert.equal(e.gagne, false); assert.equal(e.cause, 'leviers'); const g = e.graine; ia.agir(e, 'b', { type: 'suivant', essai: 1 }, ctx(2000)); assert.equal(e.niveau, 1, 'on réessaie le même niveau'); assert.notEqual(e.graine, g); assert.notEqual(e.pilote, pilote); assert.equal(e.erreurs, 0); ia.agir(e, 'b', { type: 'suivant', essai: 1 }, ctx(2000)); assert.equal(e.essai, 2, 'double appui sans effet');
+  let e = ia.creer(J(3), {}, ctx()); ia.agir(e, 'a', { type: 'commencer', essai: 1 }, ctx()); const [pilote] = e.pilotes; for (let k = 0; k < ERREURS_MAX; k++) { assert.equal(e.phase, 'jeu'); const i = e.modules.findIndex((m) => m.type === 'leviers'); if (i < 0) { e.modules[0] = { type: 'leviers', fait: false, p: 0, d: { couleurs: ['rouge'], depart: [false], sol: [true] } }; } const n = e.modules.findIndex((m) => m.type === 'leviers'); ia.agir(e, pilote, { type: 'module', essai: 1, m: n, valeur: e.modules[n].d.sol.map((x) => !x) }, ctx(1000)); }
+  assert.equal(e.phase, 'bilan'); assert.equal(e.gagne, false); assert.equal(e.cause, 'leviers'); const g = e.graine; ia.agir(e, 'b', { type: 'suivant', essai: 1 }, ctx(2000)); assert.equal(e.niveau, 1, 'on réessaie le même niveau'); assert.notEqual(e.graine, g); assert.notEqual(e.pilotes[0], pilote); assert.equal(e.erreurs, 0); ia.agir(e, 'b', { type: 'suivant', essai: 1 }, ctx(2000)); assert.equal(e.essai, 2, 'double appui sans effet');
   ia.agir(e, 'a', { type: 'forcer' }, ctx(0)); assert.equal(ia.tic(e, ctx(e.fin - 1)), false); assert.equal(ia.tic(e, ctx(e.fin)), true); assert.equal(e.cause, 'temps'); ia.agir(e, 'a', { type: 'arreter' }, ctx()); assert.equal(e.phase, 'fin');
-  e = ia.creer(J(3), { niveau: 6 }, ctx()); ia.agir(e, 'a', { type: 'commencer', essai: 1 }, ctx(0)); let t = e.portes.prochaine; assert.ok(ia.tic(e, ctx(t))); assert.ok(ia.vue(e, e.pilote).portes); assert.ok(!ia.vue(e, e.ordre.find((p) => p !== e.pilote)).portes); ia.agir(e, e.pilote, { type: 'portes' }, ctx(t + 1000)); assert.equal(e.erreurs, 0); t = e.portes.prochaine; ia.tic(e, ctx(t)); ia.tic(e, ctx(t + 20_000)); assert.equal(e.erreurs, 1, 'portes oubliées');
-  const parti = e.pilote; ia.partir(e, parti, ctx(t)); assert.ok(e.ordre.includes(e.pilote) && e.phase === 'jeu'); assert.ok(ia.vue(e, e.pilote).modules, 'le suivant prend le volant'); ia.partir(e, e.pilote, ctx(t)); assert.equal(e.phase, 'fin');
+  e = ia.creer(J(3), { niveau: 6 }, ctx()); ia.agir(e, 'a', { type: 'commencer', essai: 1 }, ctx(0)); let t = e.portes.prochaine; assert.ok(ia.tic(e, ctx(t))); assert.ok(ia.vue(e, e.pilotes[0]).portes); assert.ok(!ia.vue(e, e.ordre.find((p) => p !== e.pilotes[0])).portes); ia.agir(e, e.pilotes[0], { type: 'portes' }, ctx(t + 1000)); assert.equal(e.erreurs, 0); t = e.portes.prochaine; ia.tic(e, ctx(t)); ia.tic(e, ctx(t + 20_000)); assert.equal(e.erreurs, 1, 'portes oubliées');
+  const parti = e.pilotes[0]; ia.partir(e, parti, ctx(t)); assert.ok(e.ordre.includes(e.pilotes[0]) && e.phase === 'jeu'); assert.ok(ia.vue(e, e.pilotes[0]).modules, 'le suivant prend le volant'); ia.partir(e, e.pilotes[0], ctx(t)); assert.equal(e.phase, 'fin');
   const s = new Salon('TEST', () => 5000), [a, b] = [s.entrer('Ana'), s.entrer('Bob')]; s.agir(a, { type: 'choisir', jeu: 'ia' }); s.agir(a, { type: 'lancer' }); s.jouer(b, { type: 'commencer', essai: 1 }); assert.equal(s.partie.phase, 'pret', 'on attend que tout le monde soit prêt'); s.jouer(a, { type: 'commencer', essai: 1 }); const c = s.entrer('Cléo'); assert.ok(s.vue(c).partie.manuel, 'un retardataire aide tout de suite'); assert.ok(JSON.stringify(s.vue(c)).length < 2500, 'le manuel ne passe pas par le réseau');
+});
+
+test('IA : à 5 ou plus, plusieurs pilotes, et une équipe qui se parle va jusqu’au niveau 20', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 9, 10].map(nbPilotes), [1, 1, 1, 2, 2, 3, 3, 4]);
+  for (const nb of [5, 7, 10]) {
+    const e = ia.creer(J(nb), {}, ctx()); let t = 1000; const tours = {};
+    for (let n = 1; n <= 20; n++) {
+      assert.equal(e.pilotes.length, nbPilotes(nb)); assert.equal(new Set(e.pilotes).size, e.pilotes.length); for (const p of e.pilotes) tours[p] = (tours[p] ?? 0) + 1;
+      assert.ok(e.pilotes.every((_, p) => e.modules.some((m) => m.p === p)), 'chaque pilote a au moins un module'); assert.equal(e.modules.length, nbModulesPour(n, e.pilotes.length));
+      ia.agir(e, 'a', { type: 'commencer', essai: e.essai }, ctx(t)); const note = {};
+      const vues = () => Object.fromEntries(e.ordre.map((p) => [p, JSON.parse(JSON.stringify(ia.vue(e, p)))])), V0 = vues(), guides = e.ordre.filter((p) => !e.pilotes.includes(p));
+      assert.deepEqual(Object.assign({}, ...e.pilotes.map((p) => V0[p].bus)), e.bus, 'à eux tous, les pilotes ont toutes les infos'); assert.ok(e.pilotes.every((p) => Object.keys(V0[p].bus).length < 4));
+      const pages = new Set(guides.flatMap((g) => V0[g].manuel.pages)); assert.equal(pages.size, Object.values(MODULES).filter((m) => m.des <= n).length); for (const [id, l] of Object.entries(V0[e.pilotes[0]].pagesDe)) for (const g of guides) assert.equal(l.includes(g), V0[g].manuel.pages.includes(id), 'on sait qui a la page'); for (const g of guides) assert.ok(V0[g].manuel.pages.some((id) => e.modules.some((m) => m.type === id)), 'chaque guide a une page qui sert');
+      for (let k = 0; e.phase === 'jeu'; k++) {
+        assert.ok(k < 3000); ia.tic(e, ctx(t)); for (const p of e.pilotes) if (ia.vue(e, p).portes) ia.agir(e, p, { type: 'portes' }, ctx(t));
+        const V = vues(), bus = Object.assign({}, ...e.pilotes.map((p) => V[p].bus)), p = e.pilotes[k % e.pilotes.length], v = V[p]; if (!v.modules) { assert.ok(v.manuel && !v.manuel.partage, 'celui qui a fini aide'); continue; }
+        const m = v.modules.find((x) => !x.fait), M = manuel(V[guides[0]].manuel.graine, v.niveau), j = { reste: Math.ceil((e.fin - t) / 1000), erreurs: v.erreurs, note: note[m.i] ??= [], attendre(s) { t += s * 1000; } }, a = EQUIPE[m.type](m.d, M[m.type], bus, j);
+        for (const q of e.pilotes) if (q !== p) { const avant = e.dernier?.n; ia.agir(e, q, { type: 'module', m: m.i, essai: v.essai, ...a }, ctx(t)); assert.equal(e.dernier?.n, avant, 'on ne touche pas au tableau d’un autre'); }
+        if (a.geste === 'relacher') { ia.tic(e, ctx(t)); for (const q of e.pilotes) if (ia.vue(e, q).portes) ia.agir(e, q, { type: 'portes' }, ctx(t)); } ia.agir(e, p, { type: 'module', m: m.i, essai: v.essai, ...a }, ctx(t)); t += 150;
+      }
+      assert.ok(e.gagne, `${nb} joueurs, niveau ${n} : ${e.cause}`); assert.equal(e.erreurs, 0); ia.agir(e, 'a', { type: 'suivant', essai: e.essai }, ctx(t));
+    }
+    const l = Object.values(tours); assert.equal(l.length, nb); assert.ok(Math.max(...l) - Math.min(...l) <= 1, 'chacun pilote autant');
+  }
+});
+
+test('IA : à plusieurs pilotes, les départs et les coupures de réseau ne bloquent personne', () => {
+  const ligne = (...l) => ({ enLigne: new Set(l) }), e = ia.creer(J(6), { niveau: 6 }, ctx()); ia.agir(e, e.ordre.find((p) => !e.pilotes.includes(p)), { type: 'piloter', de: e.pilotes[1] }, ctx()); assert.equal(new Set(e.pilotes).size, 2); ia.agir(e, 'a', { type: 'commencer', essai: 1 }, ctx(0));
+  const [p, q] = e.pilotes, g = e.ordre.find((x) => !e.pilotes.includes(x)); assert.equal(ia.vue(e, p).max, 4); assert.equal(ia.tic(e, ctx(1, ligne(...e.ordre))), false);
+  assert.equal(ia.tic(e, ctx(2, ligne(...e.ordre.filter((x) => x !== g)))), true, 'un guide disparaît : ses pages vont aux autres'); const pages = new Set(e.ordre.filter((x) => !e.pilotes.includes(x) && x !== g).flatMap((x) => ia.vue(e, x).manuel.pages)); assert.equal(pages.size, 10);
+  ia.tic(e, ctx(3, ligne(...e.ordre.filter((x) => x !== p)))); assert.ok(!e.pilotes.includes(p) && e.pilotes.includes(q) && e.pilotes.length === 2); assert.ok(ia.vue(e, e.pilotes[0]).modules.length, 'son remplaçant a ses modules'); assert.ok(ia.vue(e, p).manuel, 'à son retour, il est guide');
+  for (const x of e.ordre.filter((y) => !e.pilotes.includes(y)).slice(0, 3)) ia.partir(e, x, ctx(4)); assert.equal(e.ordre.length, 3); const [r] = e.pilotes; ia.partir(e, r, ctx(5)); assert.equal(e.pilotes.length, 1, 'il faut garder un guide'); assert.equal(e.phase, 'jeu'); assert.equal(ia.vue(e, e.pilotes[0]).modules.length, e.modules.length); assert.equal(Object.keys(ia.vue(e, e.pilotes[0]).bus).length, 4);
+  const l = ia.creer(J(8), {}, ctx(0, { local: true })); assert.equal(l.pilotes.length, 1, 'un seul téléphone : un seul tableau');
 });

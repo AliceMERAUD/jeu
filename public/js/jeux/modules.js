@@ -31,6 +31,7 @@ const condBus = (r) => un(r, [{ k: 'paire' }, { k: 'impaire' }, { k: 'voyelle' }
 const plusieurs = (c) => `${c}s`;
 const NOMBRES = { paire: 'pair', impaire: 'impair' };
 
+const que = (c) => { const t = dire(c); return t.startsWith('il') ? `qu’${t}` : `que ${t}`; };
 /** Une condition en français. */
 export function dire(c) {
   switch (c.k) {
@@ -50,8 +51,8 @@ export function dire(c) {
     case 'voisin': return `le levier juste à sa gauche est ${c.cs[0]} ou ${c.cs[1]}`;
     case 'couleur': return `le bouton est ${c.c}`;
     case 'mot': return `le bouton dit « ${c.m} »`;
-    case 'couleurEt': return `le bouton est ${c.c} et que ${dire(c.si)}`;
-    case 'motEt': return `le bouton dit « ${c.m} » et que ${dire(c.si)}`;
+    case 'couleurEt': return `le bouton est ${c.c} et ${que(c.si)}`;
+    case 'motEt': return `le bouton dit « ${c.m} » et ${que(c.si)}`;
     case 'plusValise': return `il y a plus d’une valise ${feminin(c.c)}`;
     case 'aucuneValise': return `il n’y a aucune valise ${feminin(c.c)}`;
     case 'lourde': return `une valise pèse plus de ${c.n} kg`;
@@ -369,13 +370,16 @@ export function manuel(graine, niveau) {
 const VITESSES = { tranquille: 1.4, normal: 1, rapide: 0.75 };
 /** De plus en plus de modules, et de moins en moins de temps pour chacun. Il n'y a pas de dernier niveau. */
 export const nbModules = (n) => [2, 3, 3, 4, 5, 5, 6, 7, 8, 9][n - 1] ?? Math.min(13, 9 + Math.floor((n - 9) / 2));
-export function choisirModules(r, niveau) {
+/** Plusieurs tableaux de bord avancent en même temps : il faut plus de modules, mais pas deux fois plus, car les guides sont partagés. */
+export const nbModulesPour = (niveau, pilotes = 1) => Math.min(28, Math.max(pilotes, Math.round(nbModules(niveau) * (1 + 0.5 * (pilotes - 1)))));
+export function choisirModules(r, niveau, pilotes = 1) {
+  const nb = nbModulesPour(niveau, pilotes);
   const dispo = Object.keys(MODULES).filter((id) => MODULES[id].des <= niveau), neufs = niveau > 1 ? dispo.filter((id) => MODULES[id].des === niveau) : [], autres = () => melanger(dispo.filter((id) => !neufs.includes(id)), r);
   const l = [...neufs, ...autres()];
-  while (l.length < nbModules(niveau)) l.push(...melanger(dispo, r));
-  return melanger(l.slice(0, nbModules(niveau)), r);
+  while (l.length < nb) l.push(...melanger(dispo, r));
+  return melanger(l.slice(0, nb), r);
 }
-export function secondes(types, niveau, vitesse = 'normal') {
+export function secondes(types, niveau, vitesse = 'normal', pilotes = 1) {
   const marge = Math.max(0.8, 1.85 - niveau * 0.09);
-  return Math.round(((types.reduce((s, id) => s + MODULES[id].cout, 0) * marge + 45) * VITESSES[vitesse]) / 10) * 10;
+  return Math.round(((types.reduce((s, id) => s + MODULES[id].cout, 0) * (pilotes > 1 ? 1.5 / pilotes : 1) * marge + 45) * VITESSES[vitesse]) / 10) * 10;
 }

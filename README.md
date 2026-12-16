@@ -40,6 +40,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 **Passer à la suite, dans tous les jeux en ligne :** il faut que tout le monde ait appuyé. Si on attend depuis plus de 30 secondes, la moitié des joueurs connectés suffit. Un jeu déclare ses étapes concernées avec `passage(etat)`, et `serveur/salon.js` fait le reste. L'hôte garde « Débloquer ».
 
 **L'IA a pris le volant** (2 à 10 joueurs, coopératif), dans l'idée de *Keep Talking and Nobody Explodes*. TURBO, l'IA du bus, refuse de s'arrêter. Une personne est au tableau de bord et voit des modules ; les autres ont le manuel. Il faut tout débrancher avant la fin du chrono, avec trois erreurs maximum.
+À partir de 5 joueurs, il y a plusieurs tableaux de bord en même temps (environ un pilote pour deux guides). Les infos du bus sont réparties entre les pilotes et les pages du manuel entre les guides.
 Treize types de modules arrivent petit à petit, sur vingt niveaux. À chaque essai, le bus, les modules et tout le manuel sont tirés au hasard : on ne peut pas apprendre les réponses. Le manuel ne passe pas par le réseau : le serveur envoie une graine, et le téléphone des guides réécrit les pages.
 Pour ajouter un module : une entrée dans `MODULES` (`public/js/jeux/modules.js`), un dessin dans `ecrans/tableau.js`, une page dans `ecrans/manuel.js`, puis augmenter `VERSION`.
 

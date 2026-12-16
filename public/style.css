@@ -799,11 +799,19 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .depart-ia { display: grid; gap: 1rem; }
 .depart-ia h2 { font-size: 2.6rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
 .nouveau-ia { padding: .7rem 1rem; border-radius: 1rem; background: var(--vert-pale); font-weight: 650; }
+.qui-ia { display: grid; gap: .1rem; font-size: .98rem; line-height: 1.3; }
+.etat-ia.gauche { text-align: left; font-weight: 500; }
+.fini-ia { display: grid; gap: .6rem; padding: 1rem; border-radius: 1.2rem; background: var(--vert-pale); }
+.fini-ia .cockpit { border-radius: 1rem; background: var(--encre); color: #fff; }
 .etat-barre-ia { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
 .etat-barre-ia strong { margin-right: auto; font-size: 1.15rem; }
 .etat-barre-ia small { color: inherit; font-weight: 500; }
 .erreurs-ia { display: flex; gap: .25rem; }
 .erreurs-ia i { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 2px solid currentColor; border-radius: .45rem; color: #8CA093; font: 800 1.2rem/1 Figtree, sans-serif; }
+.erreurs-ia.serre { gap: .18rem; }
+.etat-barre-ia:has(.serre) { gap: .35rem; }
+.erreurs-ia.serre i { width: 1.05rem; height: 1.35rem; border-radius: .35rem; font-size: 1rem; }
+.etat-barre-ia strong { white-space: nowrap; }
 .erreurs-ia i:not(.on) { font-size: 0; }
 .erreurs-ia .on { background: var(--stop); border-color: var(--stop); color: #fff; }
 
