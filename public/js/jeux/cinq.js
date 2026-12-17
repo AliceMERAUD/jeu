@@ -25,7 +25,7 @@ export const cinq = {
     'Deuxième question : « A-t-il autant de points que mon 3e bus ? » La réponse est oui ou non. Chaque bus a 1, 2 ou 3 petits points sous son numéro.',
     'Touche un numéro de ta feuille pour le barrer, ou pour le remettre. Touche les petits points en haut d’une colonne pour barrer d’un coup tous ses bus qui en ont autant.',
     'Après ta question, c’est encore à toi : lis ta réponse, barre ce que tu peux, puis touche « Au suivant ». En ligne, tu as 45 secondes, ensuite ça passe tout seul.',
-    'Sur les trajets des autres, tu vois aussi ce qu’ils savent déjà : au-dessus, les bus qu’ils ont placés ; en dessous, les points qu’ils connaissent. Touche un joueur pour voir toutes ses questions et combien de numéros il lui reste.',
+    'Touche un autre joueur pour voir où il en est : au-dessus de son trajet, les bus qu’il a placés ; en dessous, les points qu’il connaît.',
     'Entre tes tours, continue à barrer. Tu as trouvé ? Annonce tes cinq numéros quand tu veux, même si ce n’est pas ton tour. Le premier qui a juste gagne. Si tu te trompes, tu perds un essai, et sans essai tu es éliminé.',
   ],
 

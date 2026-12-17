@@ -28,10 +28,10 @@ function direReponse(q, qui) {
 
 /** Entre deux bus, seuls comptent le plus petit et le plus grand des bus placés là. */
 const encoche = (reponses, g) => { const l = reponses.filter((q) => q.quoi === 'place' && q.r === g).map((q) => q.n).sort((a, b) => a - b); return l.length > 2 ? [l[0], l.at(-1)] : l; };
-/** Les points d'un bus, d'après les réponses : { oui } trouvé, { non } un seul nombre écarté, ou rien. */
+/** Combien de points a ce bus, si les réponses suffisent à le savoir : un oui, ou deux non. */
 export function pointsSus(reponses, i) {
-  const q = reponses.filter((x) => x.quoi === 'etoiles' && x.i === i), non = [...new Set(q.filter((x) => !x.r).map((x) => x.e))], oui = q.find((x) => x.r)?.e ?? (non.length > 1 ? 6 - non[0] - non[1] : null);
-  return oui ? { oui } : non.length ? { non: non[0] } : {};
+  const q = reponses.filter((x) => x.quoi === 'etoiles' && x.i === i), non = [...new Set(q.filter((x) => !x.r).map((x) => x.e))];
+  return { oui: q.find((x) => x.r)?.e ?? (non.length > 1 ? 6 - non[0] - non[1] : null), non };
 }
 
 const numerosVus = (v, pid) => [...v.panneau, ...v.joues, ...Object.entries(v.trajets).filter(([p]) => p !== pid).flatMap(([, t]) => t)];
@@ -47,35 +47,25 @@ function Feuille({ v, pid, barres, barrer, choix, choisir }) {
       ${lignesDe(v.plan, c).map((n) => { const mort = aide && !aide[i].includes(n), barre = !mort && barres.has(n); return html`<button key=${n} type="button" disabled=${mort} aria-pressed=${choix ? choix[i] === n : barre} aria-label=${`${n}, ${direPoints(etoiles(v.plan, n))}${mort || barre ? ', barré' : ''}`} class=${mort || barre ? 'barre' : ''} onClick=${() => (choix ? choisir(i, n) : barrer([n]))}>${n}<${Points} n=${etoiles(v.plan, n)} /></button>`; })}</div>`; })}</div></section>`;
 }
 
-/** Le trajet d'un autre, avec ce qu'il en sait : les bus qu'il a placés au-dessus, les points qu'il connaît en dessous. */
-function Avance({ v, p }) {
-  const r = v.savoirs[p] ?? [], places = r.some((q) => q.quoi === 'place'), points = r.some((q) => q.quoi === 'etoiles');
-  return html`${places && html`<p class="places-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${encoche(r, g).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</p>`}
-    <div>${v.trajets[p].map((n, i) => { const { oui, non } = pointsSus(r, i); return html`<span key=${n} style=${teinte(couleur(v.plan, n))}>${n}${points && html`<em class=${oui ? 'oui' : non ? 'non' : ''}>${(oui || non) && html`<${Points} n=${oui ?? non} />`}</em>`}</span>`; })}</div>`;
-}
-
-/** Le même en grand, quand on touche son nom : tous ses bus placés, ses points, ce qui lui reste possible et ses questions. */
+/** Quand on touche un joueur : les bus qu'il a placés au-dessus de son trajet, les points qu'il connaît en dessous. */
 function Detail({ v, p }) {
-  const ici = useRef(null); useEffect(() => ici.current?.parentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
-  const r = v.savoirs[p] ?? [], t = v.trajets[p], couleurs = t.map((n) => couleur(v.plan, n)), nom = nomDe(v, p);
-  // Calculé avec ce que je vois : mon propre trajet n'y est pas, donc c'est un maximum, et ça ne me dit rien sur le mien.
-  const reste = possibles({ ...v, couleurs, reponses: r }, p).map((l) => l.length);
+  const r = v.savoirs[p] ?? [], ici = useRef(null);
+  useEffect(() => ici.current?.parentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
   return html`<div class="detail-cinq" ref=${ici}>
     ${r.some((q) => q.quoi === 'place') && html`<p class="places-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${r.filter((q) => q.quoi === 'place' && q.r === g).map((q) => q.n).sort((x, y) => x - y).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</p>`}
-    <div>${t.map((n, i) => { const { oui } = pointsSus(r, i); return html`<section key=${n}><span style=${teinte(couleurs[i])}>${n}<small>${rang(i)}</small></span>
-      <p class="sus-cinq">${[1, 2, 3].map((e) => { const non = oui ? oui !== e : r.some((q) => q.quoi === 'etoiles' && q.i === i && !q.r && q.e === e); return html`<em key=${e} class=${oui === e ? 'oui' : non ? 'non' : ''}><${Points} n=${e} /></em>`; })}</p>
-      <p class="reste-cinq"><strong>${reste[i]}</strong>${reste[i] > 1 ? 'possibles' : 'possible'}</p></section>`; })}</div>
-    <p class="note">${v.essais[p] ? `Il lui reste ${pluriel(v.essais[p], 'essai')}. ` : ''}« Possibles » compte les numéros entre lesquels ${nom} hésite encore, si tout est bien barré.</p>
-    ${r.length ? html`<h3>${r.length > 1 ? `Ses ${r.length} questions` : 'Sa question'}</h3><ol reversed>${[...r].reverse().map((q, k) => html`<li key=${r.length - k}>${direReponse(q, nom).slice(nom.length + 3).replace(/^./, (x) => x.toUpperCase())}</li>`)}</ol>` : html`<p class="note">Aucune question posée pour l’instant.</p>`}</div>`;
+    <div>${v.trajets[p].map((n, i) => { const { oui, non } = pointsSus(r, i); return html`<section key=${n}><span style=${teinte(couleur(v.plan, n))}>${n}<small>${rang(i)}</small></span>
+      <p class="sus-cinq">${[1, 2, 3].map((e) => html`<em key=${e} class=${oui === e ? 'oui' : oui || non.includes(e) ? 'non' : ''}><${Points} n=${e} /></em>`)}</p></section>`; })}</div>
+    ${!r.length && html`<p class="note">${nomDe(v, p)} n’a encore rien appris.</p>`}</div>`;
 }
 
-/** Les suites des autres, toujours sous les yeux. On touche un joueur pour voir tout ce qu'il sait. */
+/** Les suites des autres, toujours sous les yeux. On touche un joueur pour voir où il en est. */
 function Autres({ v, sauf, titre = 'Les trajets des autres' }) {
-  const [ouvert, ouvrir] = useState(null), l = v.ordre.filter((p) => p !== sauf && v.trajets[p]), sait = l.some((p) => v.savoirs[p]?.length);
-  return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => html`<li key=${p} class=${(v.essais[p] ? '' : 'sorti') + (ouvert === p ? ' ouvert' : '')}>
-      <button type="button" class="qui-cinq" aria-expanded=${ouvert === p} onClick=${() => ouvrir(ouvert === p ? null : p)}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500" /></svg>${ouvert !== p && html`<${Avance} v=${v} p=${p} />`}</button>
-      ${ouvert === p && html`<${Detail} v=${v} p=${p} />`}</li>`)}</ul>
-    <p class="note">${sait ? 'Au-dessus, les bus placés. En dessous, les points connus (barrés : pas ce nombre). ' : sauf ? 'Eux ne les voient pas. Ne leur dis rien ! ' : ''}Touche un joueur pour tout voir.</p></section>`;
+  const [ouverts, ouvrir] = useState([]), l = v.ordre.filter((p) => p !== sauf && v.trajets[p]), toucher = (p) => ouvrir(ouverts.includes(p) ? ouverts.filter((x) => x !== p) : [...ouverts, p]);
+  return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => { const ouvert = ouverts.includes(p); return html`<li key=${p} class=${(v.essais[p] ? '' : 'sorti') + (ouvert ? ' ouvert' : '')}>
+      <button type="button" class="qui-cinq" aria-expanded=${ouvert} onClick=${() => toucher(p)}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500" /></svg>
+        ${!ouvert && html`<div>${v.trajets[p].map((n) => html`<span key=${n} style=${teinte(couleur(v.plan, n))}>${n}</span>`)}</div>`}</button>
+      ${ouvert && html`<${Detail} v=${v} p=${p} />`}</li>`; })}</ul>
+    <p class="note">${ouverts.length ? 'Au-dessus, les bus placés. En dessous, les points : en noir, c’est trouvé ; barrés, ce n’est pas ce nombre.' : `${sauf ? 'Eux ne les voient pas. Ne leur dis rien ! ' : ''}Touche un joueur pour voir ce qu’il sait déjà.`}</p></section>`;
 }
 
 /** Les deux questions, en grand. */
