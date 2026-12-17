@@ -28,8 +28,8 @@ function App() {
   let ecran;
   if (l.salon) ecran = html`<${Salon} l=${l} />`;
   else if (commente) ecran = html`<${Commentaires} quitter=${() => { commenter(false); scrollTo(0, 0); }} />`;
-  else if (local) ecran = html`<${Local} avertir=${avertir} quitter=${() => jouerLocal(false)} />`;
-  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${() => jouerLocal(true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
+  else if (local) ecran = html`<${Local} avertir=${avertir} voulu=${typeof local === 'string' ? local : null} quitter=${() => jouerLocal(false)} />`;
+  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
   return html`${ecran}<${Avis} avis=${avis} />`;
 }
 

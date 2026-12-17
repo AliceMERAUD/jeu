@@ -36,9 +36,9 @@ const MOTIFS = { // petit dessin par terrain, pour ne pas dépendre que des coul
   mer: 'M-5-2q1.250-1.800 2.500 0t2.500 0 2.500 0 2.500 0M-5 2q1.250-1.800 2.500 0t2.500 0 2.500 0 2.500 0',
 };
 
-const Batiment = ({ type, couleur }) => html`<g fill=${TEINTES[couleur]} stroke="#10261A" stroke-width=".9" stroke-linejoin="round">
-  ${type === 'gare' ? html`<path d="M-4.600 3.200v-4.400L0-5.400l4.600 4.200v4.400z" /><path d="M-1.300 3.200v-3h2.600v3" fill="#10261A" />`
-    : html`<path d="M2.600-1.500h1.500v3.200q0 1.100-.9 1.100t-.9-1.100" fill="none" /><rect x="-4.200" y="-5" width="6.600" height="8.200" rx="1" /><rect x="-2.800" y="-3.600" width="3.800" height="2.500" fill="#10261A" stroke="none" />`}
+const Batiment = ({ type, couleur }) => html`<g fill=${TEINTES[couleur]} stroke="#17211B" stroke-width=".9" stroke-linejoin="round">
+  ${type === 'gare' ? html`<path d="M-4.600 3.200v-4.400L0-5.400l4.600 4.200v4.400z" /><path d="M-1.300 3.200v-3h2.600v3" fill="#17211B" />`
+    : html`<path d="M2.600-1.500h1.500v3.200q0 1.100-.9 1.100t-.9-1.100" fill="none" /><rect x="-4.200" y="-5" width="6.600" height="8.200" rx="1" /><rect x="-2.800" y="-3.600" width="3.800" height="2.500" fill="#17211B" stroke="none" />`}
 </g>`;
 
 /** Ronds et croix posés sur une case. */
@@ -91,7 +91,7 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
       const [x, y] = centre(i), z = zones[i], b = batiments.find((k) => k.case === i), m = parCase.get(i);
       return html`<g key=${i} data-case=${i} transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
         <polygon points=${PLEIN} fill=${FONDS[terrains[i]]} />
-        ${!b && !m && html`<path d=${MOTIFS[terrains[i]]} fill="none" stroke="#10261A" stroke-opacity=".32" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round" />`}
+        ${!b && !m && html`<path d=${MOTIFS[terrains[i]]} fill="none" stroke="#17211B" stroke-opacity=".32" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round" />`}
         ${z && [0, 1, 2, 3, 4, 5].filter((k) => zones[voisine(i, k)] !== z).map((k) => {
           const [a, c] = [coin(k, R - 1.2), coin(k + 1, R - 1.2)];
           return html`<line x1=${a[0].toFixed(2)} y1=${a[1].toFixed(2)} x2=${c[0].toFixed(2)} y2=${c[1].toFixed(2)} stroke-width="1.900" ...${TRAITS[z]} />`;
@@ -103,7 +103,7 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
       const [x, y] = centre(i), b = batiments.find((k) => k.case === i), m = parCase.get(i);
       if (!b && !m && !montrer) return null;
       return html`<g key=${'h' + i} pointer-events="none" transform=${`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
-        ${montrer && !montrer.includes(i) && html`<polygon points=${PLEIN} fill="#10261A" fill-opacity=".55" />`}
+        ${montrer && !montrer.includes(i) && html`<polygon points=${PLEIN} fill="#17211B" fill-opacity=".55" />`}
         ${b && html`<g transform=${m ? 'translate(0 -2.5) scale(.8)' : 'scale(1.15)'}><${Batiment} ...${b} /></g>`}
         ${m && html`<${Marques} v=${v} marques=${m} serre=${!!b} />`}
       </g>`;
@@ -111,7 +111,7 @@ export function Carte({ v, choix, choisir, montrer, recent }) {
     ${recent !== undefined && recent !== null && halo(recent, 'recent')}
     ${choix !== null && choix !== undefined && halo(choix, 'choisie')}
     ${v.solution !== undefined && html`<g class="trouve" transform=${`translate(${centre(v.solution).map((n) => n.toFixed(2)).join(' ')})`}>
-      <circle r="11" fill="#fff" stroke="#10261A" stroke-width="1.200" /><rect x="-7" y="-5" width="14" height="9" rx="2" fill="#6FCF1F" stroke="#10261A" /><path d="M-5-2.800h10v3H-5z" fill="#10261A" /><circle cx="-3.800" cy="4.300" r="1.700" fill="#10261A" /><circle cx="3.800" cy="4.300" r="1.700" fill="#10261A" />
+      <circle r="11" fill="#fff" stroke="#17211B" stroke-width="1.200" /><rect x="-7" y="-5" width="14" height="9" rx="2" fill="#74D124" stroke="#17211B" /><path d="M-5-2.800h10v3H-5z" fill="#17211B" /><circle cx="-3.800" cy="4.300" r="1.700" fill="#17211B" /><circle cx="3.800" cy="4.300" r="1.700" fill="#17211B" />
     </g>`}
   </svg>`;
 }
@@ -135,7 +135,7 @@ export function Evenement({ v, e }) {
 export const Journal = ({ v, n = 4 }) => html`<div class="journal" aria-live="polite">${v.journal.slice(-n).reverse().map((e) => html`<${Evenement} v=${v} e=${e} />`)}</div>`;
 
 const Legende = () => html`<details class="legende"><summary>Légende de la carte</summary><ul>
-  ${Object.entries(TERRAINS).map(([t, { nom }]) => html`<li><svg viewBox="-10 -10 20 20"><polygon points=${PLEIN} fill=${FONDS[t]} /><path d=${MOTIFS[t]} fill="none" stroke="#10261A" stroke-opacity=".45" stroke-width="1" /></svg>${nom}</li>`)}
+  ${Object.entries(TERRAINS).map(([t, { nom }]) => html`<li><svg viewBox="-10 -10 20 20"><polygon points=${PLEIN} fill=${FONDS[t]} /><path d=${MOTIFS[t]} fill="none" stroke="#17211B" stroke-opacity=".45" stroke-width="1" /></svg>${nom}</li>`)}
   ${Object.entries(ZONES).map(([z, { nom }]) => html`<li><svg viewBox="-10 -10 20 20"><polygon points=${BORD} fill="#fff" stroke-width="2" ...${TRAITS[z]} /></svg>zone de ${nom}</li>`)}
   <li><svg viewBox="-10 -10 20 20"><path d="M-10 3L10-3" stroke="#3D4A44" stroke-width="6" /><path d="M-10 3L10-3" stroke="#FFD000" stroke-dasharray="3 2" /></svg>autoroute</li>
   ${Object.entries(BATIMENTS).map(([b, { nom }]) => html`<li><svg viewBox="-7 -7 14 12"><${Batiment} type=${b} couleur="blanc" /></svg>${nom} (blanche, jaune ou rouge)</li>`)}

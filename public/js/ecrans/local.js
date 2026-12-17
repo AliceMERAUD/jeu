@@ -1,10 +1,10 @@
 // Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
-import { html, Confirmer, Bandeau, Saisie, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
+import { html, coin, Confirmer, Bandeau, Saisie, pluriel, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
 import { Reglages } from './reglages.js';
-import { ChoixJeu, FicheJeu, PanneauRegles, jouable } from './choix.js';
+import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable } from './choix.js';
 import { RejouerBlind } from './salon.js';
 import { PiegesLocal } from './pieges-local.js';
 import { UniqueLocal } from './unique-local.js';
@@ -30,13 +30,18 @@ const CLE = 'fdb.local';
 const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
-export function Local({ avertir, quitter }) {
+/** voulu : le jeu touché sur l'accueil. On y va dès que les joueurs sont là. */
+export function Local({ avertir, quitter, voulu }) {
   const etat = useRef(null);
   etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, killer: null, ...memoire.lire(CLE, {}) };
   const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [parieur, choisirParieur] = useState(null), [regles, montrerRegles] = useState(false);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
+  const [but, viser] = useState(voulu), [page, aller] = useState(e.joueurs.length < 2 || voulu ? 'joueurs' : 'jeux');
   const jeu = JEUX[e.choix];
+  coin.regles = e.partie && e.partie.phase !== 'fin' ? () => montrerRegles(true) : null;
+  useEffect(() => () => { coin.regles = null; }, []);
+  useEffect(() => { scrollTo(0, 0); }, [page, !!e.partie]);
   const sauver = () => { memoire.ecrire(CLE, e); maj((n) => n + 1); };
   const ctx = () => ({ maintenant: Date.now(), hote: true, local: true, vus: e.vus, pistes: e.pistes, nomsEquipes: EQUIPES });
 
@@ -98,10 +103,10 @@ export function Local({ avertir, quitter }) {
     return html`<${Partie}>
       <${Ecran} vueDe=${(p) => jeu.vue(e.partie, p)} agir=${(p, type, a = {}) => essayer(() => { const avant = e.partie.phase; jeu.agir(e.partie, p, { ...a, type }, ctx()); suivreTrajet(avant); })}
         boutonsFin=${html`${e.choix === 'blind' ? html`<${RejouerBlind} r=${jeu.reglages(e.reglages.blind)} local playlist=${playlist} regler=${(c) => { e.reglages.blind = jeu.reglages({ ...e.reglages.blind, ...c }); sauver(); }} rejouer=${lancer} />` : html`<button class="principal large" onClick=${lancer}>Rejouer</button>`}
-          <button class="simple large" onClick=${() => { ranger(); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
+          <button class="simple large" onClick=${() => { ranger(); aller('jeux'); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
       ${acces(true)}${panneau}
       ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
-      ${e.partie.phase !== 'fin' && html`<div class="sortie"><button class="bouton-regles" onClick=${() => montrerRegles(true)}>Voir les règles</button><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); sauver(); }}>Arrêter la partie<//></div>`}
+      ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); aller('jeux'); sauver(); }}>Arrêter la partie<//></div>`}
     <//>`;
   }
 
@@ -114,35 +119,51 @@ export function Local({ avertir, quitter }) {
   const nb = e.joueurs.length, possible = jouable(jeu, nb);
   const r = jeu.reglages(e.reglages[e.choix]);
 
-  return html`<main class="preparation">
-    <${Bandeau} texte="Un téléphone" titre />
+  const ouvrirJeu = (id, ok) => { if (!ok) return montrerRegles(id); e.choix = id; sauver(); return aller('fiche'); };
+  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} ecrit=${regles === true} fermer=${() => montrerRegles(false)} />`;
+
+  // 3. Un jeu : son animation, ses réglages, et on lance.
+  if (page === 'fiche' && possible) return html`<main class="preparation">
+    <${Bandeau} retour=${() => aller('jeux')} texte="" />
     <div class="corps">
-      <section>
-        <h2>Qui joue ?</h2>
-        <ul class="joueurs">
-          ${e.joueurs.map((j) => html`<li key=${j.id}>
-            <strong>${j.nom}</strong>
-            ${possible && jeu.equipes && html`<button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button>`}
-            <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); if (e.killer) partirKiller(e.killer, j.id, ctxTrajet()); sauver(); }}>×</button>
-          </li>`)}
-        </ul>
-        ${possible && jeu.ordreFixe && html`<p class="note">Ajoutez-vous dans l’ordre des sièges : le jeu suivra cette liste.</p>`}
-        <${Saisie} label="Prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
-        ${possible && jeu.equipes && html`<button class="lien" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button>`}
-      </section>
-      ${acces(false)}${panneau}
-      <section><h2>À quoi on joue ?</h2>${nb < 2 && html`<p class="note">Ajoutez-vous d’abord : les jeux s’ouvrent selon votre nombre.</p>`}
-        <${ChoixJeu} choix=${possible ? e.choix : null} nb=${nb} onChoix=${(id) => { e.choix = id; sauver(); }} onRegles=${montrerRegles} /></section>
-      ${possible && html`<${FicheJeu} key=${jeu.id} jeu=${jeu} />
-      <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${e.joueurs.length} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />`}
-      <button class="lien" onClick=${quitter}>Retour à l’accueil</button>
-      ${regles && html`<${PanneauRegles} jeu=${JEUX[regles]} fermer=${() => montrerRegles(false)} />`}
+      <${FicheJeu} key=${jeu.id} jeu=${jeu} />
+      ${jeu.ordreFixe && html`<p class="note">Le jeu suit l’ordre de votre liste : mettez-la dans l’ordre des sièges. <button class="lien" onClick=${() => aller('joueurs')}>Voir la liste</button></p>`}
+      ${jeu.equipes && html`<section><h2>Les équipes</h2><p class="note">Touche une équipe pour en changer.</p><ul class="joueurs">${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
+        <button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button></li>`)}</ul>
+        <button class="simple large" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button></section>`}
+      <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${nb} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
+      ${feuille}
       <footer class="barre-bas">
-        <button class="simple large voir-regles" onClick=${() => montrerRegles(possible ? jeu.id : true)}>${possible ? `Voir les règles : ${jeu.nom}` : 'Voir les règles des jeux'}</button>
-        <button class="principal large" disabled=${!possible || (jeu.reseau && !r.playlist)} onClick=${lancer}>${nb < 2 ? 'Ajoutez au moins deux prénoms' : !possible ? 'Choisissez un jeu' : jeu.reseau && !r.playlist ? 'Choisissez une playlist' : `Lancer ${jeu.nom}`}</button>
+        <button class="principal large" disabled=${jeu.reseau && !r.playlist} onClick=${lancer}>${jeu.reseau && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
+        <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>
-    </div>
-  </main>`;
+    </div></main>`;
+
+  // 2. Tous les jeux sur un écran. Ceux qui ne vont pas avec votre nombre sont grisés.
+  if (page !== 'joueurs' && nb >= 2) return html`<main class="preparation">
+    <${Bandeau} retour=${quitter} texte="On joue à quoi ?" titre />
+    <div class="corps">
+      <button class="simple joueurs-court" onClick=${() => aller('joueurs')}><strong>${pluriel(nb, 'joueur')}</strong><span>${e.joueurs.map((j) => j.nom).join(', ')}</span></button>
+      <${GrilleJeux} nb=${nb} onJeu=${ouvrirJeu} />
+      <section class="a-cote"><h3>Pendant tout le trajet</h3>${acces(false)}</section>${panneau}${feuille}
+      <div class="bout"></div>
+    </div></main>`;
+
+  // 1. Qui joue ?
+  const suite = () => { const j = JEUX[but]; viser(null); if (j) ouvrirJeu(j.id, jouable(j, nb)); if (!j || !jouable(j, nb)) aller('jeux'); };
+  return html`<main class="preparation">
+    <${Bandeau} retour=${quitter} texte="Qui joue ?" titre />
+    <div class="corps">
+      <ul class="joueurs">
+        ${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
+          <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); if (e.killer) partirKiller(e.killer, j.id, ctxTrajet()); sauver(); }}>×</button></li>`)}
+      </ul>
+      ${nb < 2 && html`<p class="note">Ajoutez tous les prénoms, dans l’ordre où vous êtes assis si vous pouvez.</p>`}
+      <footer class="barre-bas">
+        <${Saisie} label="Prénom" placeholder="Ajouter un prénom" max=${16} bouton="Ajouter" onEnvoi=${ajouter} />
+        <button class="principal large" disabled=${nb < 2} onClick=${suite}>${nb < 2 ? 'Il faut être au moins deux' : but ? `Continuer avec ${JEUX[but].nom}` : 'Choisir un jeu'}</button>
+      </footer>
+    </div></main>`;
 }
 
 function Partie({ children }) {

@@ -10,9 +10,9 @@ function Grille({ g }) {
   const xy = (c) => [(c % 4) * 20 + 10, Math.floor(c / 4) * 20 + 10];
   return html`<svg class="plan-code" viewBox="-9 -9 98 98" role="img" aria-label="Plan du labyrinthe">
     ${[...'ABCD'].map((l, i) => html`<text x=${i * 20 + 10} y="-3">${l}</text><text x="-5" y=${i * 20 + 12.5}>${i + 1}</text>`)}
-    <rect width="80" height="80" rx="2" fill="#fff" stroke="#10261A" stroke-width="2.500" /><path d="M20 0v80M40 0v80M60 0v80M0 20h80M0 40h80M0 60h80" stroke="#D3DFCD" stroke-width=".8" />
+    <rect width="80" height="80" rx="2" fill="#fff" stroke="#17211B" stroke-width="2.500" /><path d="M20 0v80M40 0v80M60 0v80M0 20h80M0 40h80M0 60h80" stroke="#D3DFCD" stroke-width=".8" />
     ${(g.murs ?? []).map(([a, b]) => { const [x, y] = xy(a); return html`<path d=${b === a + 1 ? `M${x + 10} ${y - 10}v20` : `M${x - 10} ${y + 10}h20`} stroke="#CF2A1B" stroke-width="3" stroke-linecap="round" />`; })}
-    ${g.depart !== undefined && html`<g transform=${`translate(${xy(g.depart).join(' ')})`}><rect x="-7" y="-5" width="14" height="10" rx="2.500" fill="#6FCF1F" stroke="#10261A" /><path d="M-5-3h10v3H-5z" fill="#10261A" /></g><path transform=${`translate(${xy(g.arrivee).join(' ')})`} d="M-4 7V-7l9 4-9 4" fill="#CF2A1B" stroke="#10261A" stroke-linejoin="round" />`}</svg>`;
+    ${g.depart !== undefined && html`<g transform=${`translate(${xy(g.depart).join(' ')})`}><rect x="-7" y="-5" width="14" height="10" rx="2.500" fill="#74D124" stroke="#17211B" /><path d="M-5-3h10v3H-5z" fill="#17211B" /></g><path transform=${`translate(${xy(g.arrivee).join(' ')})`} d="M-4 7V-7l9 4-9 4" fill="#CF2A1B" stroke="#17211B" stroke-linejoin="round" />`}</svg>`;
 }
 const Morceau = ({ m }) => html`<div class="morceau">${m.texte && html`<p>${m.texte}</p>`}${m.grand && html`<p class="grand-symbole">${m.grand}</p>`}${m.lignes && html`<ul>${m.lignes.map((l) => html`<li>${l}</li>`)}</ul>`}
   ${m.fils && html`<ol class="fils">${m.fils.map((f) => html`<li><i style=${{ background: FILS[f] }}></i><span>${f}</span></li>`)}</ol>`}${m.grille && html`<${Grille} g=${m.grille} />`}</div>`;

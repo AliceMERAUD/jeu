@@ -5,7 +5,7 @@ import { liaison, useChat } from '../liaison.js';
 const RAPIDES = ['Oui', 'Non', 'Attends', 'Chut !', 'Bien joué', 'Je sais !'];
 const dispo = () => liaison.salon && liaison.salon.chat !== false && !liaison.chat.coupe;
 const nonLus = (c) => c.messages.filter((m) => m.n > c.lu && m.de !== liaison.salon?.moi);
-const Bulle = () => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h14a2.500 2.500 0 0 1 2.500 2.500v8.500A2.500 2.500 0 0 1 19 17h-7.500L6 21.500V17H5a2.500 2.500 0 0 1-2.500-2.500V6A2.500 2.500 0 0 1 5 3.500z" fill="#fff" stroke="#10261A" stroke-width="2" stroke-linejoin="round" /><path d="M7 8.500h10M7 12.200h6" stroke="#10261A" stroke-width="2" stroke-linecap="round" /></svg>`;
+const Bulle = () => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h14a2.500 2.500 0 0 1 2.500 2.500v8.500A2.500 2.500 0 0 1 19 17h-7.500L6 21.500V17H5a2.500 2.500 0 0 1-2.500-2.500V6A2.500 2.500 0 0 1 5 3.500z" fill="none" stroke="#17211B" stroke-width="1.750" stroke-linejoin="round" /><path d="M7 8.500h10M7 12.200h6" stroke="#17211B" stroke-width="1.750" stroke-linecap="round" /></svg>`;
 
 function BoutonChat() {
   const c = useChat(), n = nonLus(c).length;

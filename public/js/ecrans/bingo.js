@@ -13,7 +13,7 @@ const Grille = ({ v, cases, classe, style, toucher, photo }) => html`<div class=
   ${cases.map((c, i) => {
     const url = photo?.(i);
     return html`<button key=${i} type="button" disabled=${!toucher} class=${classe(i) + (url ? ' photo' : '') + (c.length > 30 ? ' long' : '')} aria-pressed=${classe(i).includes('vu')}
-      style=${{ ...style?.(i), ...(url && { backgroundImage: `linear-gradient(#10261A66, #10261ACC), url("${url}")` }) }} onClick=${() => toucher(i)}>${c}</button>`;
+      style=${{ ...style?.(i), ...(url && { backgroundImage: `linear-gradient(#17211B66, #17211BCC), url("${url}")` }) }} onClick=${() => toucher(i)}>${c}</button>`;
   })}</div>`;
 
 /** Album : toutes les photos, chacune supprimable par n'importe qui du groupe. */

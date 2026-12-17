@@ -26,16 +26,19 @@ export function useReste(fin, decalage = 0) {
 /** Revient en haut de l'écran à chaque nouvelle étape. */
 export const useHaut = (etape) => useEffect(() => { scrollTo(0, 0); }, [etape]);
 
-/** Petit coin à droite du bandeau : le chat s'y installe. */
-export const coin = { dessiner: null };
+/** À droite du bandeau : le chat, et pendant une partie le bouton des règles. */
+export const coin = { dessiner: null, regles: null };
+
+export const Retour = ({ onClick, nom = 'Retour' }) => html`<button type="button" class="retour" aria-label=${nom} onClick=${onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>`;
 
 /** Bandeau du haut : où on en est, et le chrono. */
-export function Bandeau({ ligne, texte, fin, decalage, titre }) {
+export function Bandeau({ ligne, texte, fin, decalage, titre, retour }) {
   const reste = useReste(fin, decalage);
   return html`<header class="bandeau">
-    ${ligne && html`<span class="ligne">${ligne}</span>`}
-    ${titre ? html`<h1 class="destination">${texte}</h1>` : html`<span class="destination">${texte}</span>`}
+    ${retour && html`<${Retour} onClick=${retour} />`}
+    <div class="reperes">${ligne && html`<span class="ligne">${ligne}</span>`}${titre ? html`<h1 class="destination">${texte}</h1>` : html`<span class="destination">${texte}</span>`}</div>
     ${reste !== null && html`<span class=${'chrono' + (reste <= 10 ? ' presse' : '')} role="timer">${mmss(reste)}</span>`}
+    ${coin.regles && html`<button type="button" class="bouton-regles" onClick=${coin.regles}>Règles</button>`}
     ${coin.dessiner?.()}
   </header>`;
 }
@@ -118,8 +121,6 @@ export function Avis({ avis }) {
   }, [avis?.n]);
   return html`<div class="avis" role="status">${visible && avis && html`<p onClick=${() => voir(false)}>${avis.message}</p>`}</div>`;
 }
-
-export const Regles = ({ jeu }) => html`<details class="regles"><summary>Toutes les règles</summary><ol>${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol></details>`;
 
 /** Garde l'écran allumé pendant la partie. */
 export function useEcranAllume() {

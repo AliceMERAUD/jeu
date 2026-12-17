@@ -26,7 +26,7 @@ function useTicTac(phase, fort) {
   }, [phase, fort]);
 }
 
-const Valise = ({ etat }) => html`<svg class=${'valise ' + etat} viewBox="0 0 120 92" aria-hidden="true"><path d="M44 20v-7q0-6 6-6h20q6 0 6 6v7" fill="none" stroke="#10261A" stroke-width="6" /><rect x="8" y="20" width="104" height="66" rx="12" /><path d="M28 20v66M92 20v66" stroke="#10261A" stroke-width="5" /><circle cx="60" cy="53" r="13" fill="#10261A" /><path d="M60 45v8l5 4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" /></svg>`;
+const Valise = ({ etat }) => html`<svg class=${'valise ' + etat} viewBox="0 0 120 92" aria-hidden="true"><path d="M44 20v-7q0-6 6-6h20q6 0 6 6v7" fill="none" stroke="#17211B" stroke-width="6" /><rect x="8" y="20" width="104" height="66" rx="12" /><path d="M28 20v66M92 20v66" stroke="#17211B" stroke-width="5" /><circle cx="60" cy="53" r="13" fill="#17211B" /><path d="M60 45v8l5 4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" /></svg>`;
 const Vies = ({ v }) => html`<ul class="vies">${v.ordre.map((p) => html`<li key=${p} class=${(v.vies[p] ? '' : 'mort') + (p === v.porteur && v.phase !== 'fin' ? ' tient' : '')}><strong>${nomDe(v, p)}</strong><span aria-label=${`${v.vies[p]} vies`}>${'●'.repeat(v.vies[p])}${'○'.repeat(v.viesMax - v.vies[p])}</span></li>`)}</ul>`;
 
 function Valises({ v, faire, moi, boutonsFin }) {

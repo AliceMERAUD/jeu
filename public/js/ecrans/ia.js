@@ -17,7 +17,7 @@ const REPLIQUES = {
 };
 const replique = (quoi, n) => REPLIQUES[quoi][n % REPLIQUES[quoi].length];
 /** Son visage : une girouette de bus avec deux yeux. Plus on fait d'erreurs, plus elle est contente. */
-const Turbo = ({ dit, humeur = 0, eteinte }) => html`<div class="turbo"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="4" width="60" height="38" rx="9" fill="#10261A" stroke="#FFC93C" stroke-width="3" /><path d="M14 44v4M50 44v4" stroke="#FFC93C" stroke-width="4" />
+const Turbo = ({ dit, humeur = 0, eteinte }) => html`<div class="turbo"><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="4" width="60" height="38" rx="9" fill="#17211B" stroke="#FFC93C" stroke-width="3" /><path d="M14 44v4M50 44v4" stroke="#FFC93C" stroke-width="4" />
   <g fill="none" stroke="#FFC93C" stroke-width="4.500" stroke-linecap="round">${eteinte ? html`<path d="M16 16l7 7M23 16l-7 7M41 16l7 7M48 16l-7 7M22 34h20" />` : html`<path d=${`M15 ${14 + humeur}L25 18M49 ${14 + humeur}L39 18`} /><path d="M21 23v1M43 23v1" /><path d=${humeur > 1 ? 'M20 31q12 8 24 0' : humeur ? 'M22 33q10 3 20 0' : 'M22 34h20'} />`}</g></svg><p>${dit}</p></div>`;
 
 const Erreurs = ({ v }) => html`<span class=${'erreurs-ia' + (v.max > 4 ? ' serre' : '')} aria-label=${`${pluriel(v.erreurs, 'erreur')} sur ${v.max}`}>${Array.from({ length: v.max }, (_, i) => html`<i key=${i} class=${i < v.erreurs ? 'on' : ''}>×</i>`)}</span>`;

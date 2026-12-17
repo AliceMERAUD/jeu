@@ -69,10 +69,10 @@ function Autres({ v, sauf, titre = 'Les trajets des autres' }) {
 }
 
 /** Les deux questions, en grand. */
-const Tuile = ({ x, c }) => html`<rect x=${x} y="9" width="17" height="22" rx="4" fill=${TEINTES_CINQ[c][0]} stroke="#10261A" stroke-width="2" />`;
+const Tuile = ({ x, c }) => html`<rect x=${x} y="9" width="17" height="22" rx="4" fill=${TEINTES_CINQ[c][0]} stroke="#17211B" stroke-width="2" />`;
 const QUESTIONS = [
-  ['place', 'Où se place ce bus ?', 'Entre quels bus de mon trajet', html`<${Tuile} x="4" c=${0} /><${Tuile} x="59" c=${2} /><path d="M40 4v20M33 17l7 8 7-8" fill="none" stroke="#10261A" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" />`],
-  ['etoiles', 'A-t-il autant de points ?', 'Que l’un de mes bus, oui ou non', html`<${Tuile} x="10" c=${1} /><${Tuile} x="53" c=${3} /><g fill="#10261A"><circle cx="15.500" cy="20" r="2.200" /><circle cx="21.500" cy="20" r="2.200" /><circle cx="58.500" cy="20" r="2.200" /><circle cx="64.500" cy="20" r="2.200" /></g><path d="M35 17h10M35 23h10" stroke="#10261A" stroke-width="3" stroke-linecap="round" />`],
+  ['place', 'Où se place ce bus ?', 'Entre quels bus de mon trajet', html`<${Tuile} x="4" c=${0} /><${Tuile} x="59" c=${2} /><path d="M40 4v20M33 17l7 8 7-8" fill="none" stroke="#17211B" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" />`],
+  ['etoiles', 'A-t-il autant de points ?', 'Que l’un de mes bus, oui ou non', html`<${Tuile} x="10" c=${1} /><${Tuile} x="53" c=${3} /><g fill="#17211B"><circle cx="15.500" cy="20" r="2.200" /><circle cx="21.500" cy="20" r="2.200" /><circle cx="58.500" cy="20" r="2.200" /><circle cx="64.500" cy="20" r="2.200" /></g><path d="M35 17h10M35 23h10" stroke="#17211B" stroke-width="3" stroke-linecap="round" />`],
 ];
 const Bus = ({ v, n, ...p }) => html`<button type="button" style=${teinte(couleur(v.plan, n))} ...${p}>${n}<${Points} n=${etoiles(v.plan, n)} /></button>`;
 

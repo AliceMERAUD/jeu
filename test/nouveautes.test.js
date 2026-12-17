@@ -77,7 +77,7 @@ test('commentaires : envoyés sur GitHub, ou lien prêt à l’emploi, sans abus
 
 test('chaque jeu a son icône et son animation, et tous les fichiers marchent sans réseau', () => {
   const images = readFileSync(new URL('../public/js/images.js', import.meta.url), 'utf8'), [icones, demos] = images.split('const DEMOS = {');
-  for (const id of [...Object.keys(JEUX), 'trajet', 'killer']) { assert.match(icones, new RegExp(`\\n  ${id}: \\[`), `icône ${id}`); assert.match(demos, new RegExp(`\\n  ${id}: \\[`), `animation ${id}`); }
+  for (const id of [...Object.keys(JEUX), 'trajet', 'killer']) { assert.match(icones, new RegExp(`\\n  ${id}: html`), `icône ${id}`); assert.match(demos, new RegExp(`\\n  ${id}: \\[`), `animation ${id}`); }
   for (const m of MINIS) { assert.match(demos, new RegExp(`\\n  ${m.id}: \\[`)); assert.ok(m.consigne.length < 95, m.consigne); }
   for (const j of Object.values(JEUX)) assert.ok(FAMILLES.includes(j.famille));
   const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');

@@ -2,8 +2,8 @@
 import { html, useEffect, useRef, useState } from '../ui.js';
 import { NB_SYMBOLES } from '../jeux/modules.js';
 
-const E = '#10261A';
-export const TEINTES = { rouge: '#CF2A1B', bleu: '#1557D6', jaune: '#FFC93C', noir: '#10261A', blanc: '#FFFFFF', vert: '#3FA516' };
+const E = '#17211B';
+export const TEINTES = { rouge: '#CF2A1B', bleu: '#1557D6', jaune: '#FFC93C', noir: '#17211B', blanc: '#FFFFFF', vert: '#3FA516' };
 export const CABLES = ['blanc', 'rouge', 'bleu', 'rouge et bleu'];
 
 // ————— Les panneaux : 5 formes × 8 dessins = 40 panneaux qui n'existent sur aucune route —————
@@ -12,7 +12,7 @@ const FORMES = [
   [html`<path d="M24 5L45 42H3z" fill="#fff" stroke="#CF2A1B" stroke-width="5" stroke-linejoin="round" />`, E, 5],
   [html`<path d="M24 2L46 24 24 46 2 24z" fill="#FFC93C" stroke=${E} stroke-width="2.500" stroke-linejoin="round" />`, E, 0],
   [html`<rect x="5" y="5" width="38" height="38" rx="5" fill="#B3176C" stroke=${E} stroke-width="2" />`, '#fff', 0],
-  [html`<path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="#6FCF1F" stroke=${E} stroke-width="2.500" stroke-linejoin="round" />`, E, 0],
+  [html`<path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="#74D124" stroke=${E} stroke-width="2.500" stroke-linejoin="round" />`, E, 0],
 ];
 const DESSINS = [
   () => html`<path d="M-10 1q5-10 10 0t10 0" />`,
@@ -41,7 +41,7 @@ export function Plan({ t, reperes, murs, pos, but }) {
     ${reperes.map((r) => html`<circle cx=${xy(r)[0]} cy=${xy(r)[1]} r="7.500" fill="none" stroke="#B3176C" stroke-width="3" />`)}
     ${murs && Array.from({ length: t * t }, (_, i) => { const [x, y] = xy(i), h = c / 2; return html`${i % t < t - 1 && murs(i, i + 1) && html`<path d=${`M${x + h} ${y - h}v${c}`} stroke=${E} stroke-width="3" stroke-linecap="round" />`}${i + t < t * t && murs(i, i + t) && html`<path d=${`M${x - h} ${y + h}h${c}`} stroke=${E} stroke-width="3" stroke-linecap="round" />`}`; })}
     ${but !== undefined && html`<path transform=${`translate(${xy(but).join(' ')})`} d="M-3.500 6.500v-13l9 4-9 4" fill="#CF2A1B" stroke=${E} stroke-linejoin="round" />`}
-    ${pos !== undefined && html`<g class="bouge" style=${{ transform: `translate(${xy(pos)[0]}px, ${xy(pos)[1]}px)` }}><rect x="-6.500" y="-5" width="13" height="9" rx="2" fill="#6FCF1F" stroke=${E} /><path d="M-4.500-3h9v3h-9z" fill=${E} /><circle cx="-3.500" cy="4.500" r="1.800" fill=${E} /><circle cx="3.500" cy="4.500" r="1.800" fill=${E} /></g>`}
+    ${pos !== undefined && html`<g class="bouge" style=${{ transform: `translate(${xy(pos)[0]}px, ${xy(pos)[1]}px)` }}><rect x="-6.500" y="-5" width="13" height="9" rx="2" fill="#74D124" stroke=${E} /><path d="M-4.500-3h9v3h-9z" fill=${E} /><circle cx="-3.500" cy="4.500" r="1.800" fill=${E} /><circle cx="3.500" cy="4.500" r="1.800" fill=${E} /></g>`}
   </svg>`;
 }
 

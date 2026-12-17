@@ -1,8 +1,8 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, Confirmer, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
+import { html, coin, Confirmer, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { Reglages, Resume } from './reglages.js';
-import { ChoixJeu, FicheJeu, PanneauRegles, jouable, plusVote } from './choix.js';
+import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable, plusVote } from './choix.js';
 import { PiegesSalon } from './pieges.js';
 import { UniqueSalon } from './unique.js';
 import { BusSalon } from './bus.js';
@@ -35,8 +35,11 @@ async function inviter(code, avertir) {
 export function Salon({ l }) {
   useEcranAllume();
   const s = l.salon, hote = s.hote === s.moi, jeu = JEUX[s.choix];
-  const [paris, montrerParis] = useState(false), [regarde, regarder] = useState(null), [regles, montrerRegles] = useState(false);
-  useEffect(() => regarder(null), [s.choix]); // l'hôte change d'avis : on montre son choix
+  const [paris, montrerParis] = useState(false), [page, aller] = useState('salle'), [regles, montrerRegles] = useState(false), enPartie = !!l.partie;
+  coin.regles = enPartie && l.partie.phase !== 'fin' ? () => montrerRegles(true) : null;
+  useEffect(() => () => { coin.regles = null; }, []);
+  useEffect(() => { aller('salle'); montrerRegles(false); }, [enPartie]);
+  useEffect(() => { scrollTo(0, 0); }, [page]);
   // Le killer, en fond lui aussi. Si quelqu'un dit t'avoir eu, un bandeau s'affiche au-dessus du jeu en cours.
   const [traque, montrerKiller] = useState(false), k = l.killer, accuse = k?.accusation, nbLa = s.joueurs.filter((j) => j.connecte).length;
   useEffect(() => { if (accuse) try { navigator.vibrate?.([150, 80, 150]); } catch { /* pas grave */ } }, [accuse && accuse.par + accuse.quand]);
@@ -58,7 +61,7 @@ export function Salon({ l }) {
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
       ${acces(true)}${panneau}<${Chat} occupe=${enPleinJeu && !!l.partie.depart && !l.partie.ontFini.includes(s.moi) && l.partie.ordre.includes(s.moi)} />
       ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
-      <div class="menu"><button class="bouton-regles" onClick=${() => montrerRegles(true)}>Voir les règles</button><details>
+      <div class="menu"><details>
         <summary>Salon ${s.code}</summary>
         <${Joueurs} l=${l} s=${s} hote=${hote} />
         <div class="actions">
@@ -72,26 +75,22 @@ export function Salon({ l }) {
   }
 
   const connectes = s.joueurs.filter((j) => j.connecte);
-  const nb = connectes.length, possible = jouable(jeu, nb), montre = JEUX[regarde] ?? jeu, tete = plusVote(s.votes);
+  const nb = connectes.length, possible = jouable(jeu, nb), tete = plusVote(s.votes);
   const desequilibre = jeu.equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
-  const voter = (id) => { if (s.votes[s.moi] !== id) regarder(id); l.agir('voter', { jeu: id }); };
-  return html`<main class="preparation">
+  const nomHote = s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte', electeurs = (id) => s.joueurs.filter((j) => s.votes[j.id] === id).map((j) => j.nom);
+  // L'hôte touche un jeu : il le choisit. Les autres voient ses règles et peuvent voter pour lui.
+  const toucher = (id, ok) => { if (hote && ok) { l.agir('choisir', { jeu: id }); aller('fiche'); } else montrerRegles(id); };
+  const voter = (j) => (!j || hote || !JEUX[j.id] || !jouable(j, nb) ? null : s.votes[s.moi] === j.id ? { texte: 'C’est déjà ton vote', faire: () => montrerRegles(false) } : { texte: 'Voter pour ce jeu', faire: () => { l.agir('voter', { jeu: j.id }); montrerRegles(false); } });
+  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} ecrit=${regles === true} fermer=${() => montrerRegles(false)} action=${regles === true ? undefined : voter}
+    note=${(j) => electeurs(j.id).length > 0 && html`<p class="note">${electeurs(j.id).length > 1 ? 'Ont voté' : 'A voté'} pour ce jeu : ${liste(electeurs(j.id))}.</p>`} />`;
+  const commun = html`${panneau}<${Chat} />${feuille}`;
+
+  if (page === 'fiche' && possible) return html`<main class="preparation">
     ${coupure}${appel}
-    <${Bandeau} ligne=${s.code} texte="Départ" titre />
+    <${Bandeau} retour=${() => aller('salle')} texte="" />
     <div class="corps">
-      <div class="invitation">
-        <p>Code du salon <strong>${s.code}</strong></p>
-        <button class="simple" onClick=${() => inviter(s.code, l.avertir)}>Inviter</button>
-      </div>
-      <details class="groupe"><summary>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}<span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /><div class="actions"><${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} /></div></details>
-      ${acces(false)}${panneau}<${Chat} />
-      <section><h2>À quoi on joue ?</h2>
-        <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voter. ${s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte'} décide à la fin.`}</p>
-        ${tete && html`<p class="annonce bon">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
-        <${ChoixJeu} choix=${possible ? s.choix : null} nb=${nb} onChoix=${hote ? (id) => l.agir('choisir', { jeu: id }) : undefined} onVote=${voter} vote=${{ votes: s.votes, moi: s.moi, joueurs: s.joueurs }} onRegles=${montrerRegles} /></section>
-      ${(possible || regarde) && html`<${FicheJeu} key=${montre.id} jeu=${montre} />`}
-      ${possible && html`
-      ${jeu.equipes && html`<section><h2>${montre === jeu ? 'Les équipes' : `${jeu.nom} : les équipes`}</h2>
+      <${FicheJeu} key=${jeu.id} jeu=${jeu} />${panneauKiller}
+      ${jeu.equipes && html`<section><h2>Les équipes</h2>
         <div class="equipes">
           ${[0, 1].map((e) => html`<div key=${e} class=${`equipe eq${e}`}>
             <h3>${s.nomsEquipes[e]}</h3>
@@ -99,20 +98,36 @@ export function Salon({ l }) {
             ${s.joueurs.find((j) => j.id === s.moi).equipe !== e && html`<button class="simple" onClick=${() => l.agir('equipe', { equipe: e })}>M’asseoir ici</button>`}
           </div>`)}
         </div>
-        ${hote && s.joueurs.length > 2 && html`<button class="lien" onClick=${() => l.agir('melanger')}>Mélanger les équipes</button>`}
+        ${hote && s.joueurs.length > 2 && html`<button class="simple large" onClick=${() => l.agir('melanger')}>Mélanger les équipes</button>`}
       </section>`}
       ${jeu.ajouts && html`<section><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}</h2>
         <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
         <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
-      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${connectes.length} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`${montre !== jeu && html`<h2>${jeu.nom}, le choix de l’hôte</h2>`}<${Resume} jeu=${s.choix} r=${s.reglages} />`}`}
-      <${Confirmer} classe="lien" question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//>
-      ${regles && html`<${PanneauRegles} jeu=${JEUX[regles]} fermer=${() => montrerRegles(false)} />`}
+      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
+      ${commun}
       <footer class="barre-bas">
-        <button class="simple large voir-regles" onClick=${() => montrerRegles(possible || regarde ? montre.id : true)}>${possible || regarde ? `Voir les règles : ${montre.nom}` : 'Voir les règles des jeux'}</button>
-        ${hote ? html`<button class="principal large" disabled=${!possible || desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
-          ${nb < 2 ? 'Invite au moins une personne' : !possible ? 'Choisis un jeu' : desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : `Lancer ${jeu.nom}`}
-        </button>` : html`<p class="attente">${possible ? `${jeu.nom} : l’hôte va lancer la partie.` : 'L’hôte choisit le jeu.'}</p>`}
+        ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
+          ${desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
+        </button>` : html`<p class="attente">${nomHote} va lancer la partie.</p>`}
+        <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>
+    </div></main>`;
+
+  return html`<main class="preparation">
+    ${coupure}${appel}
+    <${Bandeau} texte="On joue à quoi ?" titre />
+    <div class="corps">
+      <div class="invitation">
+        <p>Code du salon <strong>${s.code}</strong></p>
+        <button class="simple" onClick=${() => inviter(s.code, l.avertir)}>Inviter</button>
+      </div>
+      <details class="groupe"><summary><strong>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}</strong><span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /><div class="actions"><${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} /><${Confirmer} question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//></div></details>
+      <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voir ses règles et voter. ${nomHote} décide à la fin.`}</p>
+      ${tete && html`<p class="en-tete">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
+      <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} />
+      <section class="a-cote"><h3>Pendant tout le trajet</h3>${acces(false)}</section>
+      ${commun}
+      <footer class="barre-bas">${possible ? html`<button class=${`${hote ? 'principal' : 'simple'} large`} onClick=${() => aller('fiche')}>${hote ? `Continuer avec ${jeu.nom}` : `Voir ${jeu.nom}, choisi par ${nomHote}`}</button>` : html`<p class="attente">${nb < 2 ? 'Invite au moins une personne.' : hote ? 'Choisis un jeu.' : `${nomHote} choisit le jeu.`}</p>`}</footer>
     </div>
   </main>`;
 }

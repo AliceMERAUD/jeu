@@ -2,6 +2,8 @@
 
 Des jeux à plusieurs pour les trajets, dans le navigateur du téléphone.
 
+Le style d'avant décembre 2026 (grand bandeau vert, pictos en couleur) est gardé sur la branche `ancienne-da`.
+
 - **Un seul téléphone** : on se le passe. Une fois le site ouvert une première fois en ligne (en https), ce mode marche sans réseau.
 - **Chacun son téléphone** : un salon avec un code à 4 lettres, relié par le serveur. Si le réseau coupe, la place est gardée.
 
