@@ -25,7 +25,16 @@ const ICONES = {
   killer: html`<circle cx="12" cy="12" r="10" /><line x1="22" x2="18" y1="12" y2="12" /><line x1="6" x2="2" y1="12" y2="12" /><line x1="12" x2="12" y1="6" y2="2" /><line x1="12" x2="12" y1="22" y2="18" />`,
   trajet: html`<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /><path d="M15 6h1v4" /><path d="m6.134 14.768.866-.5 2 3.464" /><circle cx="16" cy="8" r="6" />`,
 };
-export const Icone = ({ id }) => html`<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICONES[id]}</svg>`;
+/** Une couleur par jeu, jamais deux pareilles côte à côte dans la grille de 4. Dessin blanc, ou encre sur le jaune et le vert clair. */
+const TEINTES = {
+  qui: '#FFCB3D', dix: '#3D6FDB', valise: '#E26E1B', bingo: '#12868A',
+  blind: '#D6478F', imposteur: '#7A55D6', boite: '#74D124', billet: '#3D6FDB',
+  pieges: '#DB4A39', unique: '#FFCB3D', bac: '#D6478F', bus: '#2C9440',
+  cinq: '#12868A', ia: '#74D124', code: '#7A55D6', trajet: '#FFCB3D',
+  killer: '#DB4A39',
+};
+const CLAIRES = ['#FFCB3D', '#74D124'];
+export const Icone = ({ id }) => html`<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" style=${{ '--teinte': TEINTES[id], '--dessin': CLAIRES.includes(TEINTES[id]) ? E : W }}>${ICONES[id]}</svg>`;
 
 // ————— Briques des animations (cadre de 240 × 130) —————
 const T = (x, y, t, { c = E, s = 13, a = 'middle', g = 650 } = {}) => html`<text x=${x} y=${y} fill=${c} font-size=${s} text-anchor=${a} font-weight=${g}>${t}</text>`;
