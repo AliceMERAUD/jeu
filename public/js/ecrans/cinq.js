@@ -54,8 +54,29 @@ function Avance({ v, p }) {
     <div>${v.trajets[p].map((n, i) => { const { oui, non } = pointsSus(r, i); return html`<span key=${n} style=${teinte(couleur(v.plan, n))}>${n}${points && html`<em class=${oui ? 'oui' : non ? 'non' : ''}>${(oui || non) && html`<${Points} n=${oui ?? non} />`}</em>`}</span>`; })}</div>`;
 }
 
-/** Les suites des autres, toujours sous les yeux. */
-const Autres = ({ v, sauf, titre = 'Les trajets des autres' }) => { const l = v.ordre.filter((p) => p !== sauf && v.trajets[p]); return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => html`<li key=${p} class=${v.essais[p] ? '' : 'sorti'}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><${Avance} v=${v} p=${p} /></li>`)}</ul>${sauf && html`<p class="note">${l.some((p) => v.savoirs[p]?.length) ? 'Au-dessus, les bus qu’ils ont placés. En dessous, les points qu’ils connaissent (barrés : pas ce nombre).' : 'Eux ne les voient pas. Ne leur dis rien !'}</p>`}</section>`; };
+/** Le même en grand, quand on touche son nom : tous ses bus placés, ses points, ce qui lui reste possible et ses questions. */
+function Detail({ v, p }) {
+  const ici = useRef(null); useEffect(() => ici.current?.parentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), []);
+  const r = v.savoirs[p] ?? [], t = v.trajets[p], couleurs = t.map((n) => couleur(v.plan, n)), nom = nomDe(v, p);
+  // Calculé avec ce que je vois : mon propre trajet n'y est pas, donc c'est un maximum, et ça ne me dit rien sur le mien.
+  const reste = possibles({ ...v, couleurs, reponses: r }, p).map((l) => l.length);
+  return html`<div class="detail-cinq" ref=${ici}>
+    ${r.some((q) => q.quoi === 'place') && html`<p class="places-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${r.filter((q) => q.quoi === 'place' && q.r === g).map((q) => q.n).sort((x, y) => x - y).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</p>`}
+    <div>${t.map((n, i) => { const { oui } = pointsSus(r, i); return html`<section key=${n}><span style=${teinte(couleurs[i])}>${n}<small>${rang(i)}</small></span>
+      <p class="sus-cinq">${[1, 2, 3].map((e) => { const non = oui ? oui !== e : r.some((q) => q.quoi === 'etoiles' && q.i === i && !q.r && q.e === e); return html`<em key=${e} class=${oui === e ? 'oui' : non ? 'non' : ''}><${Points} n=${e} /></em>`; })}</p>
+      <p class="reste-cinq"><strong>${reste[i]}</strong>${reste[i] > 1 ? 'possibles' : 'possible'}</p></section>`; })}</div>
+    <p class="note">${v.essais[p] ? `Il lui reste ${pluriel(v.essais[p], 'essai')}. ` : ''}« Possibles » compte les numéros entre lesquels ${nom} hésite encore, si tout est bien barré.</p>
+    ${r.length ? html`<h3>${r.length > 1 ? `Ses ${r.length} questions` : 'Sa question'}</h3><ol reversed>${[...r].reverse().map((q, k) => html`<li key=${r.length - k}>${direReponse(q, nom).slice(nom.length + 3).replace(/^./, (x) => x.toUpperCase())}</li>`)}</ol>` : html`<p class="note">Aucune question posée pour l’instant.</p>`}</div>`;
+}
+
+/** Les suites des autres, toujours sous les yeux. On touche un joueur pour voir tout ce qu'il sait. */
+function Autres({ v, sauf, titre = 'Les trajets des autres' }) {
+  const [ouvert, ouvrir] = useState(null), l = v.ordre.filter((p) => p !== sauf && v.trajets[p]), sait = l.some((p) => v.savoirs[p]?.length);
+  return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => html`<li key=${p} class=${(v.essais[p] ? '' : 'sorti') + (ouvert === p ? ' ouvert' : '')}>
+      <button type="button" class="qui-cinq" aria-expanded=${ouvert === p} onClick=${() => ouvrir(ouvert === p ? null : p)}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500" /></svg>${ouvert !== p && html`<${Avance} v=${v} p=${p} />`}</button>
+      ${ouvert === p && html`<${Detail} v=${v} p=${p} />`}</li>`)}</ul>
+    <p class="note">${sait ? 'Au-dessus, les bus placés. En dessous, les points connus (barrés : pas ce nombre). ' : sauf ? 'Eux ne les voient pas. Ne leur dis rien ! ' : ''}Touche un joueur pour tout voir.</p></section>`;
+}
 
 /** Les deux questions, en grand. */
 const Tuile = ({ x, c }) => html`<rect x=${x} y="9" width="17" height="22" rx="4" fill=${TEINTES_CINQ[c][0]} stroke="#10261A" stroke-width="2" />`;
