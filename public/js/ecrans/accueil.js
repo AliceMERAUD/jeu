@@ -23,7 +23,7 @@ export function Accueil({ l, codeLien, local, commenter, enCours }) {
     <nav class="grille-jeux" aria-label="Les jeux">${VITRINE.map((id) => html`<${Tuile} key=${id} jeu=${INFOS[id]} onJeu=${montrer} />`)}
       <button type="button" class="tuile-jeu tous" onClick=${() => montrer(true)}><i aria-hidden="true">${NB_JEUX}</i><strong>Tous les jeux</strong></button></nav>
     <section class="modes" aria-label="Comment jouer">
-      <button class="principal large" onClick=${() => local()}>${enCours ? 'Reprendre la partie' : 'Un seul téléphone'}</button>
+      <button class="principal clair large" onClick=${() => local()}>${enCours ? 'Reprendre la partie' : 'Un seul téléphone'}</button>
       <button class="principal large" onClick=${() => ouvrir(true)}>Chacun son téléphone</button>
     </section>
     <button class="lien" onClick=${commenter}>Une idée, un problème ?</button>

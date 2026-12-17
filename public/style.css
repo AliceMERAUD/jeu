@@ -36,6 +36,8 @@ button:disabled { cursor: default; opacity: .5; }
 :focus-visible { outline: 3px solid var(--fenetre); outline-offset: 2px; }
 .principal { min-height: 3.5rem; padding: .7rem 1.3rem; border: 0; border-radius: 1.25rem; background: var(--vert); }
 .principal:active { background: var(--vert-appui); }
+.principal.clair { background: #C6EFA0; }
+.principal.clair:active { background: #B5E58A; }
 .simple { min-height: 3.2rem; padding: .6rem 1.1rem; border: 2px solid transparent; border-radius: 1.25rem; background: var(--blanc); }
 .simple:active { background: var(--trait); }
 .simple[aria-pressed=true] { background: var(--vert-pale); border-color: var(--vert); }
