@@ -948,42 +948,54 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .reste-ia li { padding: .3rem .8rem; border: 2px solid var(--stop); border-radius: .7rem; font-weight: 650; }
 .reste-ia .fait { border-color: transparent; background: var(--vert-pale); }
 
-/* Retrouve ton trajet */
-.etoiles-cinq { font-style: normal; font-size: .68rem; letter-spacing: -.02em; }
-.ligne-cinq { display: inline-flex; flex-direction: column; align-items: center; min-width: 2.9rem; padding: .25rem .3rem; border-radius: .6rem; font-weight: 800; line-height: 1.1; }
-.panneau-cinq { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; margin-top: .5rem; }
-.panneau-cinq button { display: grid; justify-items: center; align-content: center; min-height: 2.9rem; padding: .15rem 0; border: 3px solid transparent; border-radius: .8rem; font-size: 1.15rem; font-weight: 850; line-height: 1.05; }
-.panneau-cinq button:disabled { opacity: .55; }
-.panneau-cinq [aria-pressed=true] { border-color: var(--papier); box-shadow: 0 0 0 3px var(--encre); }
+/* Retrouve ton trajet : tout en pastel, texte toujours en encre */
+.points-cinq { display: flex; justify-content: center; gap: 2.5px; font-style: normal; }
+.points-cinq u { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.autres-cinq ul { display: grid; gap: .5rem .6rem; margin: .4rem 0; }
+.autres-cinq ul.deux { grid-template-columns: 1fr 1fr; }
+.autres-cinq li { min-width: 0; padding: .4rem .45rem .5rem; border-radius: .8rem; background: var(--blanc); }
+.autres-cinq strong { display: block; overflow: hidden; font-size: .95rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.autres-cinq li div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: .2rem; }
+.autres-cinq span { padding: .2rem 0; border-radius: .4rem; font-size: 1rem; font-weight: 800; line-height: 1.25; text-align: center; }
+.autres-cinq .sorti { opacity: .6; }
+.question-cinq { padding: .9rem; margin-inline: -.35rem; border-radius: 1.3rem; background: #E9E4F8; }
+.question-cinq h3 { margin: .7rem 0 .35rem; font-size: 1rem; }
+.types-cinq { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-top: .5rem; }
+.types-cinq button { display: grid; justify-items: center; align-content: start; gap: .2rem; padding: .6rem .5rem .7rem; border: 3px solid #CDBBF2; border-radius: 1.1rem; background: #fff; text-align: center; }
+.types-cinq svg { width: 5.2rem; }
+.types-cinq strong { font-size: 1.12rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.types-cinq small { color: var(--encre); font-size: .88rem; font-weight: 500; line-height: 1.2; text-wrap: balance; }
+.types-cinq [aria-pressed=true] { border-color: var(--encre); background: #FFF4CF; }
+.panneau-cinq, .cinq-boutons { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+.question-cinq h2 + .panneau-cinq { margin-top: .5rem; }
+.panneau-cinq button, .cinq-boutons button { display: grid; justify-items: center; align-content: center; gap: .2rem; min-height: 2.9rem; padding: 0; border: 3px solid transparent; border-radius: .8rem; color: var(--encre); font-size: 1.15rem; font-weight: 800; line-height: 1; }
+.cinq-boutons button { min-height: 2.75rem; font-size: 1.05rem; }
+.panneau-cinq button:disabled { opacity: 1; }
+.panneau-cinq .su, .cinq-boutons button:disabled { opacity: .45; }
+.panneau-cinq [aria-pressed=true], .cinq-boutons [aria-pressed=true] { border-color: var(--encre); }
 .panneau-cinq .neuf:not(:disabled) { animation: arrive-cinq .5s; }
 @keyframes arrive-cinq { from { transform: translateY(-14px); opacity: 0; } }
-.encoches-cinq { display: flex; justify-content: space-between; align-items: end; min-height: 1.5rem; margin: .4rem -.75rem .15rem; }
+.ailleurs-cinq { width: 100%; min-height: 2.75rem; margin-top: .5rem; border: 2px dashed #A9BBA0; border-radius: .9rem; background: none; font-size: 1rem; font-weight: 650; }
+.encoches-cinq { display: flex; justify-content: space-between; align-items: end; min-height: 1.4rem; margin: .5rem -.75rem .15rem; }
 .encoches-cinq span { display: grid; justify-items: center; gap: .1rem; width: 1.9rem; }
-.encoches-cinq b { padding: 0 .25rem; border-radius: .35rem; background: var(--vert-pale); font-size: .92rem; font-weight: 750; }
+.encoches-cinq b { padding: 0 .3rem; border-radius: .4rem; background: var(--encre); color: #fff; font-size: .95rem; font-weight: 750; }
 .encoches-cinq span:not(:empty)::after { content: ''; width: 3px; height: .5rem; border-radius: 2px; background: var(--encre); }
-.colonnes-cinq { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
-.colonnes-cinq > div { display: grid; gap: .25rem; align-content: start; min-width: 0; }
-.tuile-cinq { display: grid; justify-items: center; padding: .3rem 0; border-radius: .7rem; line-height: 1.1; }
+.colonnes-cinq { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+.colonnes-cinq > div { display: grid; gap: .3rem; align-content: start; min-width: 0; }
+.tuile-cinq { position: sticky; z-index: 2; top: calc(4.25rem + env(safe-area-inset-top)); display: grid; justify-items: center; padding: .3rem 0; border-radius: .7rem; background: var(--vif); line-height: 1.1; box-shadow: 0 0 0 3px var(--papier); }
 .tuile-cinq strong { font-size: 1.5rem; font-weight: 850; }
 .tuile-cinq small { color: inherit; font-size: .8rem; font-weight: 600; }
-#app .savoir-cinq { display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; }
-#app .savoir-cinq button { min-width: 0; min-height: 1.9rem; gap: 0; border: 0; border-radius: .35rem; background: none; color: var(--encre); font-size: .72rem; font-weight: 700; opacity: 1; text-decoration: none; }
-#app .savoir-cinq .non { color: #6B7B71; text-decoration: line-through; }
-#app .savoir-cinq .oui { background: var(--vert); }
-.rafale-cinq { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
-.rafale-cinq button { min-height: 2.9rem; padding: .2rem .5rem; line-height: 1.15; border: 2px solid var(--encre); border-radius: .8rem; background: none; font-size: .95rem; font-weight: 650; }
-.colonnes-cinq button { display: flex; align-items: center; justify-content: center; gap: .18rem; min-height: 2.3rem; padding: 0; border: 2px solid var(--trait); border-radius: .55rem; background: var(--blanc); color: var(--encre); font-size: 1.02rem; font-weight: 750; }
-.colonnes-cinq button:disabled, .colonnes-cinq .barre { border-color: transparent; background: none; color: #6B7B71; font-weight: 500; text-decoration: line-through; opacity: 1; }
-.colonnes-cinq button:disabled { opacity: .45; }
+.colonnes-cinq button { display: grid; justify-items: center; align-content: center; gap: .18rem; min-height: 2.45rem; padding: 0; border: 2px solid var(--vif); border-radius: .6rem; background: var(--clair); color: var(--encre); font-size: 1.08rem; font-weight: 750; line-height: 1; }
+.colonnes-cinq .barre { border-color: transparent; background: none; color: #74847A; font-weight: 500; text-decoration: line-through; text-decoration-thickness: 2px; opacity: 1; }
 .colonnes-cinq [aria-pressed=true]:not(.barre) { border-color: var(--encre); background: var(--encre); color: #fff; }
+.colonnes-cinq .savoir-cinq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; min-width: 0; }
+#app .savoir-cinq button { min-width: 0; min-height: 1.8rem; border: 0; border-radius: .4rem; background: var(--blanc); opacity: 1; }
+.savoir-cinq .points-cinq { gap: 1.5px; }
+#app .savoir-cinq .non { background: linear-gradient(to top right, #0000 46%, #A33B30 46% 54%, #0000 54%); color: #74847A; }
+#app .savoir-cinq .oui { background: var(--vif); box-shadow: inset 0 0 0 2px var(--encre); }
+.rafale-cinq { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.rafale-cinq button { min-height: 2.9rem; padding: .2rem .5rem; border: 2px solid var(--encre); border-radius: .8rem; background: none; font-size: .95rem; font-weight: 650; line-height: 1.15; }
 .barre-bas.cinq p { text-align: center; line-height: 1.3; }
-.cinq-boutons { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
-.cinq-boutons button { min-height: 2.75rem; padding: 0; border: 0; border-radius: .8rem; font-weight: 800; }
-.autres-cinq summary { min-height: 2.75rem; }
-.autres-cinq ul { display: grid; gap: .6rem; }
-.autres-cinq li { display: grid; gap: .25rem; }
-.autres-cinq li div { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
-.autres-cinq .sorti { opacity: .6; }
 
 @media (min-width: 35rem) {
   html { background: #E3ECDD; }

@@ -39,7 +39,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Passer à la suite, dans tous les jeux en ligne :** il faut que tout le monde ait appuyé. Si on attend depuis plus de 30 secondes, la moitié des joueurs connectés suffit. Un jeu déclare ses étapes concernées avec `passage(etat)`, et `serveur/salon.js` fait le reste. L'hôte garde « Débloquer ».
 
-**Retrouve ton trajet** (2 à 10 joueurs), d'après *Got Five!* de Yoann Levet. Chacun a cinq lignes de bus dans l'ordre croissant, que tous les autres voient sauf lui. À chaque arrêt, tout le monde pose en même temps une question avec une ligne du panneau : où se place-t-elle, ou a-t-elle autant d'étoiles que tel bus ? Le premier qui annonce ses cinq numéros gagne. Les lignes, leurs couleurs et leurs étoiles sont tirées à chaque manche.
+**Retrouve ton trajet** (2 à 10 joueurs), d'après *Got Five!* de Yoann Levet. Chacun a cinq lignes de bus dans l'ordre croissant, que tous les autres voient sauf lui. À chaque arrêt, tout le monde pose en même temps une question avec un bus du panneau : où se place-t-il, ou a-t-il autant de points que tel bus ? Le premier qui annonce ses cinq numéros gagne. Les lignes, leurs couleurs et leurs points sont tirées à chaque manche.
 
 **L'IA a pris le volant** (2 à 10 joueurs, coopératif), dans l'idée de *Keep Talking and Nobody Explodes*. TURBO, l'IA du bus, refuse de s'arrêter. Une personne est au tableau de bord et voit des modules ; les autres ont le manuel. Il faut tout débrancher avant la fin du chrono, avec trois erreurs maximum.
 À partir de 5 joueurs, il y a plusieurs tableaux de bord en même temps (environ un pilote pour deux guides). Les infos du bus sont réparties entre les pilotes et les pages du manuel entre les guides.

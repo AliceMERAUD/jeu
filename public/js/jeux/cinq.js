@@ -1,5 +1,6 @@
 // Retrouve ton trajet, d'après Got Five! (Yoann Levet, Blue Orange) : cinq bus à prendre, que tout le monde voit sauf toi.
-// Chaque joueur a cinq lignes rangées dans l'ordre croissant, une par couleur. Chaque ligne a aussi 1, 2 ou 3 étoiles.
+// Chaque joueur a cinq lignes rangées dans l'ordre croissant, une par couleur. Chaque ligne a aussi 1, 2 ou 3 points
+// (« etoiles » dans le code, pour ne pas confondre avec les points du score).
 import { refuser, entier, faire, melanger, meilleurs, presents } from './commun.js';
 
 const FIN_ARRETS = 40; // garde-fou : personne ne trouve, on arrête
@@ -15,12 +16,12 @@ export const cinq = {
   max: 10,
   equipes: false,
   regles: [
-    'Ton trajet, c’est cinq numéros de bus rangés du plus petit au plus grand. Les autres les voient, pas toi. Ne dites jamais à quelqu’un ses numéros !',
-    'Tu connais quand même la couleur de tes cinq bus, dans l’ordre. Chaque colonne de ta feuille montre tous les numéros possibles pour un bus. Ceux que tu vois ailleurs sont déjà barrés.',
-    'À chaque arrêt, une nouvelle ligne s’ajoute au panneau d’affichage. Tout le monde choisit en même temps une ligne du panneau et pose une question avec.',
-    'Question 1 : « Où se place cette ligne dans mon trajet ? » Tu sais alors entre quels bus elle passe.',
-    'Question 2 : « A-t-elle autant d’étoiles que mon 3e bus ? » La réponse est oui ou non. Chaque ligne a 1, 2 ou 3 étoiles.',
-    'Touche un numéro de ta feuille pour le barrer, ou pour le remettre. Touche « 2★ » en haut d’une colonne pour barrer d’un coup tous ses bus à 2 étoiles.',
+    'Ton trajet, c’est cinq numéros de bus rangés du plus petit au plus grand. Tout le monde les voit, sauf toi. Et toi, tu vois ceux de tous les autres. Ne dites jamais à quelqu’un ses numéros !',
+    'Tu connais quand même la couleur de tes cinq bus, dans l’ordre. Chaque colonne de ta feuille montre tous les numéros possibles pour un bus. Un bus n’existe qu’une fois : si tu le vois chez un autre ou au panneau, tu peux le barrer.',
+    'À chaque arrêt, un nouveau bus s’ajoute au panneau d’affichage. Tout le monde pose une question en même temps, avec un bus du panneau.',
+    'Première question : « Où se place ce bus dans mon trajet ? » Tu sais alors entre quels bus il passe.',
+    'Deuxième question : « A-t-il autant de points que mon 3e bus ? » La réponse est oui ou non. Chaque bus a 1, 2 ou 3 petits points sous son numéro.',
+    'Touche un numéro de ta feuille pour le barrer, ou pour le remettre. Touche les petits points en haut d’une colonne pour barrer d’un coup tous ses bus qui en ont autant.',
     'Tu as trouvé ? Annonce tes cinq numéros quand tu veux, sans attendre. Le premier qui a juste gagne. Si tu te trompes, tu perds un essai, et sans essai tu es éliminé.',
   ],
 
@@ -41,10 +42,10 @@ export const cinq = {
       demander() {
         actif();
         if (a.arret !== etat.arret || etat.pose.includes(pid)) return; // appui en double ou en retard
-        if (!etat.panneau.includes(a.n)) refuser('Choisis une ligne du panneau.');
+        if (!etat.panneau.includes(a.n)) refuser('Choisis un bus du panneau.');
         const t = etat.trajets[pid], q = etat.reponses[pid];
         if (a.quoi === 'place') {
-          if (q.some((x) => x.quoi === 'place' && x.n === a.n)) refuser('Tu sais déjà où elle se place.');
+          if (q.some((x) => x.quoi === 'place' && x.n === a.n)) refuser('Tu sais déjà où il se place.');
           q.push({ quoi: 'place', n: a.n, r: t.filter((n) => n < a.n).length });
         } else if (a.quoi === 'etoiles' && Number.isInteger(a.i) && a.i >= 0 && a.i < 5) {
           const e = etoiles(etat.plan, a.n);
