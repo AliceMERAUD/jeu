@@ -1,9 +1,9 @@
 // Morceaux d'écran partagés par plusieurs jeux.
-import { html, Bandeau, nomDe, useEffect, useHaut, useState, liste, pluriel, useReste } from '../ui.js';
+import { html, Bandeau, Couronne, nomDe, useEffect, useHaut, useState, liste, pluriel, useReste } from '../ui.js';
 
 /** Une grille de joueurs à toucher. */
 export const ChoixJoueur = ({ v, ids = v.ordre, choisi, onChoix }) => html`<div class="choix-joueur">
-  ${ids.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${choisi === p} onClick=${() => onChoix(p)}>${nomDe(v, p)}</button>`)}
+  ${ids.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${choisi === p} onClick=${() => onChoix(p)}>${nomDe(v, p)}<${Couronne} id=${p} /></button>`)}
 </div>`;
 
 /** Classement, du meilleur au moins bon (ex aequo compris). */
@@ -11,7 +11,7 @@ export function Classement({ v, points, unite = 'point', rangs = points, detail 
   const r = (p) => rangs[p] ?? 0, liste = [...v.ordre].map((p) => [p, points[p] ?? 0]).sort((a, b) => r(b[0]) - r(a[0]));
   return html`<ol class="classement">${liste.map(([p, n]) => {
     const rang = liste.filter(([q]) => r(q) > r(p)).length + 1;
-    return html`<li key=${p} class=${rang === 1 && n > 0 ? 'premier' : ''}><span>${rang}</span><strong>${nomDe(v, p)}${detail && html`<small>${detail(p)}</small>`}</strong><b>${n} ${unite}${n > 1 && !unite.endsWith('s') ? 's' : ''}</b></li>`;
+    return html`<li key=${p} class=${rang === 1 && n > 0 ? 'premier' : ''}><span>${rang}</span><strong>${nomDe(v, p)}<${Couronne} id=${p} />${detail && html`<small>${detail(p)}</small>`}</strong><b>${n} ${unite}${n > 1 && !unite.endsWith('s') ? 's' : ''}</b></li>`;
   })}</ol>`;
 }
 

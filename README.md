@@ -53,6 +53,8 @@ Pour ajouter un module : une entrée dans `MODULES` (`public/js/jeux/modules.js`
 **Le killer du bus** (3 à 16 joueurs) se lance au départ et tourne en fond, comme les paris. Chacun a une cible et une mission secrète (« Fais bâiller Léa »). La cible confirme, puis on récupère la sienne. Deux façons de jouer : dernier survivant, ou revanche où personne n'est éliminé. On peut entrer en cours de route.
 Chaque téléphone garde une copie chiffrée du killer, pour qu'il reprenne si le serveur s'endort sans que personne ne puisse lire les missions des autres. La clé vient de l'identifiant du service Render ; on peut en mettre une autre dans la variable `SECRET`.
 
+**Le classement du salon** compte les parties gagnées par chacun quand on joue à plusieurs téléphones. Les trois premiers portent une couronne (or, argent, bronze) à côté de leur prénom. Les jeux où l'on gagne tous ensemble ne comptent pas. Chaque téléphone en garde une copie pendant 12 h, au cas où le serveur s'endort.
+
 **Le pari du trajet** (2 à 16 joueurs) se lance au départ et tourne en fond pendant qu'on joue à tout le reste. Chaque téléphone du salon en garde une copie : si le serveur s'endort, les paris reprennent là où ils en étaient. La partie en cours, elle, est perdue.
 
 | Règle des paris | Effet |
@@ -112,6 +114,7 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `public/js/jeux/minis.js` | Les 15 mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |
 | `public/js/jeux/killer.js` | Le killer du bus (missions dans `contenus.js`). |
 | `serveur/sceau.js` | La copie chiffrée du killer gardée sur les téléphones. |
+| `public/js/jeux/palmares.js` | Le classement du salon et ses couronnes. |
 | `public/js/jeux/trajet.js` | Le pari du trajet et ses cotes. |
 | `public/js/jeux/texte.js` | La comparaison de mots : accents, pluriels, fautes, phonétique. |
 | `public/js/ecrans/` | Les écrans. |

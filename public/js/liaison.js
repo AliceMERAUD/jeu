@@ -47,10 +47,10 @@ const prevenir = () => abonnes.forEach((f) => f());
 const bavarder = () => bavards.forEach((f) => f());
 function toutLu() { const c = liaison.chat; c.lu = c.messages.at(-1)?.n ?? c.lu; memoire.ecrire(LU, { code: memoire.lire(CLE)?.code, n: c.lu }); }
 
-/** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie des paris et du killer (illisible) pour relancer le salon. */
+/** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie du classement, des paris et du killer (illisible) pour relancer le salon. */
 function garderCopie() {
-  const { salon, trajet, sceau } = liaison, paris = trajet && !trajet.fini ? trajet : null;
-  memoire.ecrire(COPIE, salon && (paris || sceau) ? { code: salon.code, hote: salon.hote, joueurs: salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: paris, sceau } : null);
+  const { salon, trajet, sceau } = liaison, paris = trajet && !trajet.fini ? trajet : null, palmares = salon?.palmares?.parties ? salon.palmares : null;
+  memoire.ecrire(COPIE, salon && (paris || sceau || palmares) ? { code: salon.code, hote: salon.hote, joueurs: salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: paris, sceau, palmares } : null);
 }
 
 function envoyer(m, muet) {

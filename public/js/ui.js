@@ -27,7 +27,13 @@ export function useReste(fin, decalage = 0) {
 export const useHaut = (etape) => useEffect(() => { scrollTo(0, 0); }, [etape]);
 
 /** À droite du bandeau : le chat, et pendant une partie le bouton des règles. */
-export const coin = { dessiner: null, regles: null };
+export const coin = { dessiner: null, regles: null, couronnes: {} }; // couronnes : joueur → 1, 2 ou 3, au classement du salon
+
+/** La petite couronne des trois premiers du salon : or, argent, bronze. */
+export const Couronne = ({ id }) => {
+  const rang = coin.couronnes[id];
+  return rang ? html`<svg class="couronne" viewBox="0 0 24 20" role="img" aria-label=${`, ${['premier', 'deuxième', 'troisième'][rang - 1]} du salon`}><path d="M4.500 17.500L2 5.500l6 4.200L12 2l4 7.700 6-4.200-2.500 12z" fill=${['#FFC93C', '#D5DDD8', '#E79A5B'][rang - 1]} stroke="#17211B" stroke-width="1.800" stroke-linejoin="round" /></svg>` : null;
+};
 
 export const Retour = ({ onClick, nom = 'Retour' }) => html`<button type="button" class="retour" aria-label=${nom} onClick=${onClick}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>`;
 

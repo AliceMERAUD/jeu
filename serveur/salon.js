@@ -7,6 +7,7 @@ import { propre } from '../public/js/jeux/texte.js';
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, reprendreTrajet, rouvrirProchain, ticTrajet } from '../public/js/jeux/trajet.js';
 import { agirKiller, creerKiller, partirKiller, reprendreKiller, ticKiller, vueKiller } from '../public/js/jeux/killer.js';
 import { ouvrir, sceller } from './sceau.js';
+import { lirePalmares } from '../public/js/jeux/palmares.js';
 import { photosUtiles } from '../public/js/jeux/bingo.js';
 
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondre
@@ -29,6 +30,8 @@ export class Salon {
   constructor(code, horloge = Date.now) {
     Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
+    this.palmares = { victoires: {}, parties: 0, quand: 0 }; // victoires : joueur → parties gagnées dans ce salon
+    this.anciens = {}; // prénom → victoires de ceux qui sont partis, s'ils reviennent
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
     this.activite = horloge();
   }
@@ -70,6 +73,8 @@ export class Salon {
     };
     this.joueurs.push(joueur);
     this.hote ??= joueur.id;
+    const cle = unique.toLowerCase();
+    if (Object.hasOwn(this.anciens, cle)) { this.palmares.victoires[joueur.id] = this.anciens[cle]; delete this.anciens[cle]; }
     if (this.partie && this.partie.phase !== 'fin') {
       const e = this.jeu.arriver(this.partie, { ...joueur, equipe: undefined });
       if (e !== undefined) joueur.equipe = e;
@@ -83,12 +88,14 @@ export class Salon {
   }
 
   retirer(id) {
-    const avant = this.partie?.phase;
+    const avant = this.partie?.phase, parti = this.joueurs.find((j) => j.id === id), gagnees = this.palmares.victoires[id];
     this.joueurs = this.joueurs.filter((j) => j.id !== id);
+    if (parti && gagnees) this.anciens[parti.nom.toLowerCase()] = gagnees;
+    delete this.palmares.victoires[id];
     delete this.votes[id];
     if (this.partie) this.jeu.partir(this.partie, id, this.ctx());
     if (this.killer) { partirKiller(this.killer, id, this.ctxTrajet()); this.versionKiller++; }
-    this.suivreTrajet(avant);
+    this.suivreFin(avant);
     if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte) ?? this.joueurs[0])?.id ?? null;
   }
 
@@ -194,7 +201,7 @@ export class Salon {
   appliquer(joueur, action) {
     const avant = this.partie.phase;
     this.jeu.agir(this.partie, joueur.id, action, this.ctx(joueur));
-    this.suivreTrajet(avant);
+    this.suivreFin(avant);
     this.effacerPhotos();
   }
 
@@ -293,10 +300,16 @@ export class Salon {
     return this.sceau.texte;
   }
 
-  /** Une partie vient de finir : « Qui gagne la prochaine partie ? » se règle tout seul. */
-  suivreTrajet(avant) {
-    if (!this.trajet || !this.partie || avant === 'fin' || this.partie.phase !== 'fin') return;
-    const g = this.jeu.vainqueurs(this.partie);
+  /** Une partie vient de finir : le classement du salon avance, et « Qui gagne la prochaine partie ? » se règle tout seul. */
+  suivreFin(avant) {
+    if (!this.partie || avant === 'fin' || this.partie.phase !== 'fin') return;
+    const g = this.jeu.vainqueurs(this.partie), p = this.palmares; // rien pour les jeux où l'on gagne tous ensemble
+    if (g?.length && this.comptee !== this.partie) {
+      this.comptee = this.partie;
+      for (const { id } of this.joueurs) if (g.includes(id)) p.victoires[id] = (p.victoires[id] ?? 0) + 1;
+      p.parties++; p.quand = this.horloge();
+    }
+    if (!this.trajet) return;
     if (g?.length) reglerProchain(this.trajet, g, this.jeu.nom, this.ctxTrajet()); else rouvrirProchain(this.trajet);
   }
 
@@ -304,13 +317,15 @@ export class Salon {
   static restaurer(code, s, horloge = Date.now) {
     const lu = reprendreTrajet(s?.trajet), trajet = lu && !lu.fini && horloge() - lu.depart <= 48 * 3600_000 ? lu : null, scelle = s?.sceau ? ouvrir(s.sceau) : null;
     const killer = scelle?.code === code && horloge() - scelle.killer.depart <= 48 * 3600_000 ? scelle.killer : null, joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
-    if ((!trajet && !killer) || !joueurs.length) return null;
+    const palmares = lirePalmares(s?.palmares, horloge());
+    if ((!trajet && !killer && !palmares) || !joueurs.length) return null;
     const salon = new Salon(code, horloge);
     salon.trajet = trajet;
     for (const j of joueurs) {
       const id = /^j\d{1,4}$/.test(j.id) ? j.id : null, nom = propre(j.nom, 16);
       if (id && nom && !salon.joueurs.some((x) => x.id === id || x.nom === nom)) salon.joueurs.push({ id, nom, jeton: null, equipe: j.equipe === 1 ? 1 : 0, connecte: false, vu: horloge() });
     }
+    if (palmares) salon.palmares = { ...palmares, victoires: Object.fromEntries(Object.entries(palmares.victoires).filter(([id]) => salon.joueurs.some((j) => j.id === id))) };
     salon.suivant = 1 + Math.max(0, ...salon.joueurs.map((j) => Number(j.id.slice(1))));
     if (salon.joueurs.some((j) => j.id === s.hote)) salon.hote = s.hote; // s'il ne revient pas dans les 30 s, un autre prend le relais
     if (trajet) rouvrirProchain(trajet);
@@ -327,7 +342,7 @@ export class Salon {
       if (autre) { this.hote = autre.id; neuf = true; }
     }
     const avant = this.partie?.phase;
-    if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreTrajet(avant); }
+    if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreFin(avant); }
     try { if (this.partie && this.passerSiPret()) neuf = true; } catch { neuf = true; }
     if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
     if (this.killer && ticKiller(this.killer, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
@@ -355,7 +370,7 @@ export class Salon {
       t: 'etat',
       maintenant: this.horloge(),
       salon: {
-        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes,
+        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes, palmares: this.palmares,
         // Les ajouts restent une surprise : seul l'hôte les voit en entier.
         reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),

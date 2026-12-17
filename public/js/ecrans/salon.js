@@ -1,5 +1,5 @@
 // Salon en ligne : salle d'attente, puis la partie.
-import { html, coin, Confirmer, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
+import { html, coin, Confirmer, Couronne, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
 import { JEUX } from '../jeux/index.js';
 import { Reglages, Resume } from './reglages.js';
 import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable, plusVote } from './choix.js';
@@ -18,6 +18,8 @@ import { CodeSalon } from './code.js';
 import { IaSalon } from './ia.js';
 import { CinqSalon } from './cinq.js';
 import { ImposteurSalon } from './imposteur.js';
+import { PanneauPalmares, Podium } from './palmares.js';
+import { couronnes } from '../jeux/palmares.js';
 import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
@@ -37,8 +39,10 @@ export function Salon({ l }) {
   const s = l.salon, hote = s.hote === s.moi, jeu = JEUX[s.choix];
   const [paris, montrerParis] = useState(false), [page, aller] = useState('salle'), [regles, montrerRegles] = useState(false), enPartie = !!l.partie;
   coin.regles = enPartie && l.partie.phase !== 'fin' ? () => montrerRegles(true) : null;
-  useEffect(() => () => { coin.regles = null; }, []);
-  useEffect(() => { aller('salle'); montrerRegles(false); }, [enPartie]);
+  coin.couronnes = couronnes(s.joueurs, s.palmares?.victoires);
+  useEffect(() => () => { coin.regles = null; coin.couronnes = {}; }, []);
+  const [palmares, montrerPalmares] = useState(false), podium = html`<${Podium} s=${s} ouvrir=${() => montrerPalmares(true)} />`, panneauPalmares = palmares && html`<${PanneauPalmares} s=${s} fermer=${() => montrerPalmares(false)} />`;
+  useEffect(() => { aller('salle'); montrerRegles(false); montrerPalmares(false); }, [enPartie]);
   useEffect(() => { scrollTo(0, 0); }, [page]);
   // Le killer, en fond lui aussi. Si quelqu'un dit t'avoir eu, un bandeau s'affiche au-dessus du jeu en cours.
   const [traque, montrerKiller] = useState(false), k = l.killer, accuse = k?.accusation, nbLa = s.joueurs.filter((j) => j.connecte).length;
@@ -56,11 +60,11 @@ export function Salon({ l }) {
     const fin = l.partie.phase === 'fin';
     return html`<main class="partie">
       ${coupure}${appel}
-      <${Ecran} v=${l.partie.passage ? { ...l.partie, passage: { ...l.partie.passage, decalage: l.decalage } } : l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`
+      <${Ecran} v=${l.partie.passage ? { ...l.partie, passage: { ...l.partie.passage, decalage: l.decalage } } : l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`${podium}
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
-        <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`<p class="note">L’hôte peut relancer une partie.</p>`} />
+        <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`${podium}<p class="note">L’hôte peut relancer une partie.</p>`} />
       ${acces(true)}${panneau}<${Chat} occupe=${enPleinJeu && !!l.partie.depart && !l.partie.ontFini.includes(s.moi) && l.partie.ordre.includes(s.moi)} />
-      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      ${panneauPalmares}${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
       <div class="menu"><details>
         <summary>Salon ${s.code}</summary>
         <${Joueurs} l=${l} s=${s} hote=${hote} />
@@ -83,7 +87,7 @@ export function Salon({ l }) {
   const voter = (j) => (!j || hote || !JEUX[j.id] || !jouable(j, nb) ? null : s.votes[s.moi] === j.id ? { texte: 'C’est déjà ton vote', faire: () => montrerRegles(false) } : { texte: 'Voter pour ce jeu', faire: () => { l.agir('voter', { jeu: j.id }); montrerRegles(false); } });
   const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} ecrit=${regles === true} fermer=${() => montrerRegles(false)} action=${regles === true ? undefined : voter}
     note=${(j) => electeurs(j.id).length > 0 && html`<p class="note">${electeurs(j.id).length > 1 ? 'Ont voté' : 'A voté'} pour ce jeu : ${liste(electeurs(j.id))}.</p>`} />`;
-  const commun = html`${panneau}<${Chat} />${feuille}`;
+  const commun = html`${panneau}<${Chat} />${feuille}${panneauPalmares}`;
 
   if (page === 'fiche' && possible) return html`<main class="preparation">
     ${coupure}${appel}
@@ -122,6 +126,7 @@ export function Salon({ l }) {
         <button class="simple" onClick=${() => inviter(s.code, l.avertir)}>Inviter</button>
       </div>
       <details class="groupe"><summary><strong>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}</strong><span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /><div class="actions"><${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} /><${Confirmer} question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//></div></details>
+      ${podium}
       <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voir ses règles et voter. ${nomHote} décide à la fin.`}</p>
       ${tete && html`<p class="en-tete">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
       <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} />
@@ -142,7 +147,7 @@ export function RejouerBlind({ r, playlist, avis, regler, rejouer, local }) {
 
 const Joueurs = ({ l, s, hote, equipe }) => html`<ul class="joueurs">
   ${s.joueurs.filter((j) => equipe === undefined || j.equipe === equipe).map((j) => html`<li key=${j.id} class=${j.connecte ? '' : 'absent'}>
-    <strong>${j.nom}</strong>
+    <strong>${j.nom}<${Couronne} id=${j.id} /></strong>
     <small>${[j.id === s.moi && 'toi', j.id === s.hote && 'hôte', !j.connecte && 'hors ligne'].filter(Boolean).join(', ')}</small>
     ${hote && j.id !== s.moi && html`<${Confirmer} classe="croix" question="Retirer ?" onOui=${() => l.agir('exclure', { id: j.id })}>×<//>`}
   </li>`)}

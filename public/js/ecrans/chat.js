@@ -1,5 +1,5 @@
 // Le chat du salon, pour se parler sans faire de bruit. Un bouton dans le bandeau, un panneau en bas qui laisse voir le jeu.
-import { html, coin, useEffect, useRef, useState } from '../ui.js';
+import { html, coin, Couronne, useEffect, useRef, useState } from '../ui.js';
 import { liaison, useChat } from '../liaison.js';
 
 const RAPIDES = ['Oui', 'Non', 'Attends', 'Chut !', 'Bien joué', 'Je sais !'];
@@ -46,7 +46,7 @@ function Panneau({ c }) {
   return html`<section class="chat" ref=${boite} aria-label="Chat du salon" onKeyDown=${(e) => { if (e.key === 'Escape') liaison.ouvrirChat(false); }}>
     <header><h2>Chat</h2><button type="button" class="lien" onClick=${() => { liaison.couperChat(true); liaison.avertir('Chat enlevé pour toi. Pour le remettre, ouvre « ' + (liaison.partie ? `Salon ${liaison.salon.code}` : 'Vous êtes…') + ' ».'); }}>Enlever le chat</button><button type="button" class="croix" aria-label="Fermer" onClick=${() => liaison.ouvrirChat(false)}>×</button></header>
     <div class="fil-chat" ref=${fil} role="log" onScroll=${(e) => { const f = e.currentTarget; bas.current = f.scrollHeight - f.scrollTop - f.clientHeight < 40; }}>
-      ${c.messages.length ? c.messages.map((m, i) => html`<p key=${m.n} class=${m.de === moi ? 'moi' : ''}>${m.de !== moi && c.messages[i - 1]?.de !== m.de && html`<small>${m.nom}</small>`}<span>${m.texte}</span></p>`) : html`<p class="vide">Écrivez-vous ici sans faire de bruit. Tout le salon voit les messages.</p>`}</div>
+      ${c.messages.length ? c.messages.map((m, i) => html`<p key=${m.n} class=${m.de === moi ? 'moi' : ''}>${m.de !== moi && c.messages[i - 1]?.de !== m.de && html`<small>${m.nom}<${Couronne} id=${m.de} /></small>`}<span>${m.texte}</span></p>`) : html`<p class="vide">Écrivez-vous ici sans faire de bruit. Tout le salon voit les messages.</p>`}</div>
     <div class="rapides">${RAPIDES.map((t) => html`<button key=${t} type="button" onClick=${() => { if (texte.trim()) ecrire(`${texte.trim()} ${t}`); else envoyer(t); }}>${t}</button>`)}</div>
     <form onSubmit=${(e) => { e.preventDefault(); envoyer(texte); }}><input aria-label="Ton message" placeholder="Ton message" maxlength="200" autocomplete="off" enterkeyhint="send" value=${texte} onInput=${(e) => ecrire(e.target.value)} /><button class="principal">Envoyer</button></form></section>`;
 }
