@@ -3,6 +3,7 @@
 // (« etoiles » dans le code, pour ne pas confondre avec les points du score).
 import { refuser, entier, faire, melanger, meilleurs, presents } from './commun.js';
 
+const BARRER = 45; // secondes pour lire sa réponse et barrer, après sa question
 const FIN_ARRETS = 40; // garde-fou : personne ne trouve, on arrête
 /** Plus on est nombreux, plus il y a de lignes : chacun part avec 8 à 10 possibilités par bus. */
 export const rangees = (nb) => (nb <= 4 ? 12 : nb <= 6 ? 14 : nb <= 8 ? 16 : 18);
@@ -23,6 +24,8 @@ export const cinq = {
     'Première question : « Où se place ce bus dans mon trajet ? » Tu sais alors entre quels bus il passe.',
     'Deuxième question : « A-t-il autant de points que mon 3e bus ? » La réponse est oui ou non. Chaque bus a 1, 2 ou 3 petits points sous son numéro.',
     'Touche un numéro de ta feuille pour le barrer, ou pour le remettre. Touche les petits points en haut d’une colonne pour barrer d’un coup tous ses bus qui en ont autant.',
+    'Après ta question, c’est encore à toi : lis ta réponse, barre ce que tu peux, puis touche « Au suivant ». En ligne, tu as 45 secondes, ensuite ça passe tout seul.',
+    'Sur les trajets des autres, tu vois aussi ce qu’ils savent déjà : au-dessus, les bus qu’ils ont placés ; en dessous, les points qu’ils connaissent.',
     'Entre tes tours, continue à barrer. Tu as trouvé ? Annonce tes cinq numéros quand tu veux, même si ce n’est pas ton tour. Le premier qui a juste gagne. Si tu te trompes, tu perds un essai, et sans essai tu es éliminé.',
   ],
 
@@ -43,7 +46,7 @@ export const cinq = {
     const monTour = () => { actif(); return etat.tour === pid && a.coup === etat.coup; }; // sinon : appui en double ou en retard
     faire({
       piocher() {
-        if (!monTour() || etat.tiree) return;
+        if (!monTour() || etat.tiree || etat.relit) return;
         if (![0, 1, 2, 3, 4].includes(a.c)) refuser('Choisis une couleur.');
         const pile = remplir(etat, a.c, ctx);
         if (!pile.length) refuser('Il n’y a plus de bus de cette couleur.');
@@ -51,7 +54,7 @@ export const cinq = {
         etat.panneau.push(etat.tiree);
       },
       demander() {
-        if (!monTour()) return;
+        if (!monTour() || etat.relit) return;
         if (!etat.tiree && peutPiocher(etat)) refuser('Pioche d’abord un bus.');
         if (!etat.panneau.includes(a.n)) refuser('Ce bus n’est plus au milieu.');
         const t = etat.trajets[pid], q = etat.reponses[pid];
@@ -67,7 +70,8 @@ export const cinq = {
         etat.joues.push(a.n);
         etat.coups.unshift({ qui: pid, ...q.at(-1) });
         etat.coups.length = Math.min(etat.coups.length, 3);
-        tourSuivant(etat, ctx);
+        etat.relit = true; // il garde la main le temps de barrer
+        minuter(etat, ctx, BARRER);
       },
       passer() { if (monTour()) tourSuivant(etat, ctx); },
       annoncer() {
@@ -109,11 +113,13 @@ export const cinq = {
 
   vue(etat, pid) {
     perime(etat);
-    const { phase, fin, local, joueurs, ordre, manche, points, historique, plan, panneau, joues = [], arret, tour, coup, coups = [], tiree, essais, dernier, motif } = etat, joue = ordre.includes(pid) && !!etat.trajets[pid], fini = phase !== 'jeu', sorti = joue && !essais[pid];
-    const v = { jeu: 'cinq', phase, fin, local, moi: pid, joueurs, ordre, manche, total: etat.reglages.manches, points, historique, plan, panneau, joues, arret, tour, coup, coups, tiree, dernier, motif, essaisMax: etat.reglages.essais, essais, aide: etat.reglages.aide, cle: etat.cle, role: !joue ? 'spectateur' : sorti ? 'sorti' : 'joueur' };
+    const { phase, fin, local, joueurs, ordre, manche, points, historique, plan, panneau, joues = [], arret, tour, coup, coups = [], tiree, relit = false, essais, dernier, motif } = etat, joue = ordre.includes(pid) && !!etat.trajets[pid], fini = phase !== 'jeu', sorti = joue && !essais[pid];
+    const v = { jeu: 'cinq', phase, fin, local, moi: pid, joueurs, ordre, manche, total: etat.reglages.manches, points, historique, plan, panneau, joues, arret, tour, coup, coups, tiree, relit, dernier, motif, essaisMax: etat.reglages.essais, essais, aide: etat.reglages.aide, cle: etat.cle, role: !joue ? 'spectateur' : sorti ? 'sorti' : 'joueur' };
     // Chacun voit les trajets des autres. Le sien, seulement quand il ne joue plus.
     v.trajets = Object.fromEntries(Object.entries(etat.trajets).filter(([p]) => fini || sorti || p !== pid));
     if (!fini) v.piles = [0, 1, 2, 3, 4].map((c) => etat.piles[c].length || etat.joues.filter((n) => couleur(plan, n) === c).length); // combien on peut encore en piocher
+    v.savoirs = Object.fromEntries(Object.entries(etat.reponses).filter(([p]) => v.trajets[p])); // où en sont les autres
+    if (!fini) v.suivant = prochain(etat);
     if (joue) Object.assign(v, { couleurs: etat.trajets[pid].map((n) => couleur(plan, n)), reponses: etat.reponses[pid] });
     if (fini) Object.assign(v, { gagnant: etat.gagnant, cause: etat.cause });
     return v;
@@ -149,7 +155,7 @@ function nouvelleManche(etat, ctx) {
   etat.attente = [];
   const rand = ctx.rand ?? Math.random, plan = creerPlan(etat.ordre.length, rand), tas = [0, 1, 2, 3, 4].map((c) => melanger(lignesDe(plan, c), rand));
   Object.assign(etat, {
-    manche: etat.manche + 1, phase: 'jeu', plan, arret: 1, coup: 1, coups: [], joues: [], tiree: null, dernier: null, gagnant: null, cause: null, cle: Math.floor(rand() * 2 ** 40).toString(36),
+    manche: etat.manche + 1, phase: 'jeu', plan, arret: 1, coup: 1, coups: [], joues: [], tiree: null, relit: false, dernier: null, gagnant: null, cause: null, cle: Math.floor(rand() * 2 ** 40).toString(36),
     trajets: Object.fromEntries(etat.ordre.map((p) => [p, tas.map((t) => t.pop()).sort((x, y) => x - y)])),
     reponses: Object.fromEntries(etat.ordre.map((p) => [p, []])), essais: Object.fromEntries(etat.ordre.map((p) => [p, etat.reglages.essais])),
     panneau: tas.map((t) => t.pop()),
@@ -160,7 +166,7 @@ function nouvelleManche(etat, ctx) {
   minuter(etat, ctx);
 }
 
-const minuter = (etat, ctx) => { etat.fin = etat.reglages.temps && !etat.local ? ctx.maintenant + etat.reglages.temps * 1000 : null; };
+const minuter = (etat, ctx, s = etat.reglages.temps) => { etat.fin = etat.reglages.temps && !etat.local ? ctx.maintenant + s * 1000 : null; };
 
 /** Une pile vide se refait avec les bus de sa couleur déjà joués. */
 function remplir(etat, c, ctx) {
@@ -172,12 +178,17 @@ function remplir(etat, c, ctx) {
 }
 const peutPiocher = (etat) => etat.piles.some((p) => p.length) || etat.joues.length > 0;
 
+function prochain(etat, ctx = {}) {
+  const l = etat.ordre, i = l.indexOf(etat.tour), suite = [...l.slice(i + 1), ...l.slice(0, i + 1)].filter((p) => actifs(etat).includes(p));
+  return presents(suite, ctx)[0] ?? suite[0];
+}
+
 function tourSuivant(etat, ctx) {
-  const l = etat.ordre, i = l.indexOf(etat.tour), suite = [...l.slice(i + 1), ...l.slice(0, i + 1)].filter((p) => actifs(etat).includes(p)), la = presents(suite, ctx), p = la[0] ?? suite[0];
+  const l = etat.ordre, i = l.indexOf(etat.tour), p = prochain(etat, ctx);
   if (!p) return;
   if (l.indexOf(p) <= i) etat.arret++; // on a fait le tour du bus
   if (etat.arret > FIN_ARRETS) { finir(etat, null, 'personne'); return; }
-  Object.assign(etat, { tour: p, coup: etat.coup + 1, tiree: null });
+  Object.assign(etat, { tour: p, coup: etat.coup + 1, tiree: null, relit: false });
   minuter(etat, ctx);
 }
 

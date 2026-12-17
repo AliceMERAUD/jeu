@@ -27,7 +27,7 @@ function partie(nb, graine, malins, reglages = {}) {
     const tout = [...Object.values(e.trajets).flat(), ...e.panneau, ...e.joues, ...e.piles.flat()]; assert.equal(tout.length, e.plan.c.length); assert.equal(new Set(tout).size, tout.length);
     const s = suites(l); if (s.length === 1) { assert.deepEqual(s[0], e.trajets[p]); cinq.agir(e, p, { type: 'annoncer', suite: s[0] }, C(rand)); continue; }
     const q = question(v, p, rand, malins); cinq.agir(e, p, q ? { type: 'demander', coup: v.coup, ...q } : { type: 'passer', coup: v.coup }, C(rand));
-    if (q) assert.ok(!e.panneau.includes(q.n), 'le bus utilisé quitte le milieu'); if (e.phase === 'jeu') assert.notEqual(e.tour, p);
+    if (q) { assert.ok(!e.panneau.includes(q.n), 'le bus utilisé quitte le milieu'); assert.equal(e.tour, p, 'il garde la main pour barrer'); cinq.agir(e, p, { type: 'passer', coup: v.coup }, C(rand)); } if (e.phase === 'jeu') assert.notEqual(e.tour, p);
   }
   return e;
 }
@@ -51,6 +51,7 @@ test('Trajet : on ne voit jamais le sien, et les réponses sont justes', () => {
   const p = e.tour, autre = e.ordre.find((x) => x !== p), n = e.panneau[0], t = e.trajets[p], dem = (x, plus) => cinq.agir(e, x, { type: 'demander', coup: e.coup, quoi: 'place', n, ...plus }, C(hasard(1)));
   assert.throws(() => dem(p), /Pioche/); cinq.agir(e, autre, { type: 'piocher', coup: 1, c: 2 }, C(hasard(1))); assert.equal(e.panneau.length, 5, 'pas son tour'); cinq.agir(e, p, { type: 'piocher', coup: 1, c: 2 }, C(hasard(1))); assert.equal(e.panneau.length, 6); assert.equal(couleur(e.plan, e.tiree), 2, 'la couleur choisie'); cinq.agir(e, p, { type: 'piocher', coup: 1, c: 3 }, C(hasard(1))); assert.equal(e.panneau.length, 6, 'un seul par tour');
   assert.throws(() => dem(p, { n: e.piles[0][0] }), /milieu/); assert.throws(() => dem(p, { quoi: 'etoiles', i: 9 })); dem(autre); assert.equal(e.coup, 1); dem(p); const q = e.reponses[p][0]; assert.ok(t.slice(0, q.r).every((x) => x < n) && t.slice(q.r).every((x) => x > n));
+  assert.equal(e.coup, 1); dem(p, { n: e.panneau[0] }); assert.equal(e.reponses[p].length, 1, 'une seule question par tour'); assert.deepEqual(cinq.vue(e, autre).savoirs[p], [q], 'les autres voient où il en est'); assert.ok(!(p in cinq.vue(e, p).savoirs)); cinq.agir(e, autre, { type: 'passer', coup: 1 }, C()); assert.equal(e.tour, p); const apres = cinq.vue(e, p).suivant; cinq.agir(e, p, { type: 'passer', coup: 1 }, C()); assert.equal(e.tour, apres);
   assert.equal(e.coup, 2); assert.ok(!e.panneau.includes(n) && e.joues.includes(n)); cinq.agir(e, e.tour, { type: 'piocher', coup: 2, c: 0 }, C(hasard(1))); assert.throws(() => dem(e.tour), /milieu/, 'le suivant ne peut plus le prendre'); assert.equal(cinq.vue(e, autre).coups[0].qui, p);
   assert.throws(() => cinq.agir(e, 'a', { type: 'annoncer', suite: [1, 2] }, C()), /colonne/);
   cinq.agir(e, 'b', { type: 'annoncer', suite: [1, 2, 3, 4, 5] }, C()); assert.equal(cinq.vue(e, 'b').role, 'sorti'); assert.ok(cinq.vue(e, 'b').trajets.b, 'éliminé, il voit son trajet'); assert.throws(() => cinq.agir(e, 'b', { type: 'annoncer', suite: e.trajets.b }, C()), /regardes/);
@@ -66,6 +67,12 @@ test('Trajet : chrono, coupures, manches, retardataires et départs', () => {
 });
 
 test('Trajet : une pile vide se refait, et une vieille partie s’arrête proprement', () => {
-  const r = hasard(3), e = cinq.creer(J(2), {}, C(r)); for (let k = 0; k < 60; k++) { const p = e.tour; cinq.agir(e, p, { type: 'piocher', coup: e.coup, c: 1 }, C(r)); assert.ok(e.tiree, `tour ${k}`); e.reponses[p] = []; cinq.agir(e, p, { type: 'demander', coup: e.coup, quoi: 'place', n: e.tiree }, C(r)); assert.equal(e.panneau.length, 5); }
+  const r = hasard(3), e = cinq.creer(J(2), {}, C(r)); for (let k = 0; k < 60; k++) { const p = e.tour; cinq.agir(e, p, { type: 'piocher', coup: e.coup, c: 1 }, C(r)); assert.ok(e.tiree, `tour ${k}`); e.reponses[p] = []; cinq.agir(e, p, { type: 'demander', coup: e.coup, quoi: 'place', n: e.tiree }, C(r)); assert.equal(e.panneau.length, 5); cinq.agir(e, p, { type: 'passer', coup: e.coup }, C(r)); }
   const v = cinq.creer(J(2), {}, C(r)); delete v.piles; Object.assign(v, { pose: [], pioche: [1] }); assert.equal(cinq.tic(v, C(r, 1)), false); assert.match(cinq.vue(v, 'a').motif, /mis à jour/); assert.equal(v.phase, 'fin');
+});
+
+test('Trajet : après sa question, 45 s pour barrer, puis ça passe tout seul', () => {
+  const r = hasard(4), e = cinq.creer(J(3), { temps: 60 }, C(r, 0)), p = e.tour; cinq.agir(e, p, { type: 'piocher', coup: 1, c: 0 }, C(r, 5000)); assert.equal(e.fin, 60_000); cinq.agir(e, p, { type: 'demander', coup: 1, quoi: 'place', n: e.tiree }, C(r, 50_000)); assert.equal(e.fin, 95_000);
+  assert.equal(cinq.tic(e, C(r, 94_000)), false); assert.equal(cinq.tic(e, C(r, 95_000)), true); assert.notEqual(e.tour, p); assert.equal(e.relit, false); assert.equal(e.fin, 155_000);
+  for (const [x, plus] of [[{ temps: 0 }, {}], [{}, { local: true }]]) { const s = cinq.creer(J(2), x, C(r, 0, plus)), q = s.tour; cinq.agir(s, q, { type: 'piocher', coup: 1, c: 0 }, C(r)); cinq.agir(s, q, { type: 'demander', coup: 1, quoi: 'place', n: s.tiree }, C(r)); assert.equal(s.fin, null); assert.equal(s.tour, q); }
 });

@@ -1,5 +1,5 @@
 // Retrouve ton trajet
-import { html, Relais, liste, nomDe, pluriel, useEffect, useState } from '../ui.js';
+import { html, Relais, liste, nomDe, pluriel, useEffect, useRef, useState } from '../ui.js';
 import { couleur, etoiles, lignesDe, possibles } from '../jeux/cinq.js';
 import { memoire } from '../liaison.js';
 import { Classement, Ecran, Suivant, gagnants } from './commun.js';
@@ -26,22 +26,36 @@ function direReponse(q, qui) {
   return `${debut}${qui ? '' : q.r ? 'Oui, ' : 'Non, '}${bus} ${q.r ? `a ${direPoints(q.e)}, comme le ${q.n}` : `n’a pas ${direPoints(q.e)}`}.`;
 }
 
+/** Entre deux bus, seuls comptent le plus petit et le plus grand des bus placés là. */
+const encoche = (reponses, g) => { const l = reponses.filter((q) => q.quoi === 'place' && q.r === g).map((q) => q.n).sort((a, b) => a - b); return l.length > 2 ? [l[0], l.at(-1)] : l; };
+/** Les points d'un bus, d'après les réponses : { oui } trouvé, { non } un seul nombre écarté, ou rien. */
+export function pointsSus(reponses, i) {
+  const q = reponses.filter((x) => x.quoi === 'etoiles' && x.i === i), non = [...new Set(q.filter((x) => !x.r).map((x) => x.e))], oui = q.find((x) => x.r)?.e ?? (non.length > 1 ? 6 - non[0] - non[1] : null);
+  return oui ? { oui } : non.length ? { non: non[0] } : {};
+}
+
 const numerosVus = (v, pid) => [...v.panneau, ...v.joues, ...Object.entries(v.trajets).filter(([p]) => p !== pid).flatMap(([, t]) => t)];
 /** La feuille : une colonne par bus. En haut, ce qu'on sait déjà ; dessous, les numéros. Rien n'est barré à la place du joueur, sauf avec l'aide. */
 function Feuille({ v, pid, barres, barrer, choix, choisir }) {
   const aide = v.aide && possibles(v, pid), miennes = new Set(v.couleurs.flatMap((c) => lignesDe(v.plan, c))), ailleurs = aide ? [] : numerosVus(v, pid).filter((n) => miennes.has(n) && !barres.has(n));
-  const encoche = (g) => { const l = v.reponses.filter((q) => q.quoi === 'place' && q.r === g).map((q) => q.n).sort((a, b) => a - b); return l.length > 2 ? [l[0], l.at(-1)] : l; }; // seuls les deux bouts comptent
   return html`<section class="feuille-cinq"><h2>${choix ? 'Touche un numéro par colonne' : 'Mon trajet'}</h2>
     ${!choix && (ailleurs.length ? html`<button type="button" class="ailleurs-cinq" onClick=${() => barrer(ailleurs)}>Barrer les ${ailleurs.length > 1 ? `${ailleurs.length} bus` : 'bus'} que je vois ailleurs</button>` : html`<p class="note">Touche un numéro pour le barrer.</p>`)}
-    <div class="encoches-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${encoche(g).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</div>
+    <div class="encoches-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${encoche(v.reponses, g).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</div>
     <div class="colonnes-cinq">${v.couleurs.map((c, i) => { const q = v.reponses.filter((x) => x.quoi === 'etoiles' && x.i === i), oui = q.find((x) => x.r)?.e; return html`<div key=${i} style=${{ '--vif': TEINTES_CINQ[c][0], '--clair': TEINTES_CINQ[c][1] }}>
       <p class="tuile-cinq"><strong>${choix?.[i] ?? '?'}</strong><small>${rang(i)}</small></p>
       <div class="savoir-cinq">${[1, 2, 3].map((e) => { const l = lignesDe(v.plan, c).filter((n) => etoiles(v.plan, n) === e && (!aide || aide[i].includes(n))), non = oui ? oui !== e : q.some((x) => x.e === e); return html`<button key=${e} type="button" disabled=${!!choix || !l.length} class=${oui === e ? 'oui' : non ? 'non' : ''} aria-label=${`Barrer les bus à ${direPoints(e)} de cette colonne${oui === e ? ' (c’est le bon nombre)' : non ? ' (ce n’est pas ce nombre)' : ''}`} onClick=${() => barrer(l)}><${Points} n=${e} /></button>`; })}</div>
       ${lignesDe(v.plan, c).map((n) => { const mort = aide && !aide[i].includes(n), barre = !mort && barres.has(n); return html`<button key=${n} type="button" disabled=${mort} aria-pressed=${choix ? choix[i] === n : barre} aria-label=${`${n}, ${direPoints(etoiles(v.plan, n))}${mort || barre ? ', barré' : ''}`} class=${mort || barre ? 'barre' : ''} onClick=${() => (choix ? choisir(i, n) : barrer([n]))}>${n}<${Points} n=${etoiles(v.plan, n)} /></button>`; })}</div>`; })}</div></section>`;
 }
 
+/** Le trajet d'un autre, avec ce qu'il en sait : les bus qu'il a placés au-dessus, les points qu'il connaît en dessous. */
+function Avance({ v, p }) {
+  const r = v.savoirs[p] ?? [], places = r.some((q) => q.quoi === 'place'), points = r.some((q) => q.quoi === 'etoiles');
+  return html`${places && html`<p class="places-cinq" aria-label="Bus déjà placés">${[0, 1, 2, 3, 4, 5].map((g) => html`<span key=${g}>${encoche(r, g).map((n) => html`<b key=${n}>${n}</b>`)}</span>`)}</p>`}
+    <div>${v.trajets[p].map((n, i) => { const { oui, non } = pointsSus(r, i); return html`<span key=${n} style=${teinte(couleur(v.plan, n))}>${n}${points && html`<em class=${oui ? 'oui' : non ? 'non' : ''}>${(oui || non) && html`<${Points} n=${oui ?? non} />`}</em>`}</span>`; })}</div>`;
+}
+
 /** Les suites des autres, toujours sous les yeux. */
-const Autres = ({ v, sauf, titre = 'Les trajets des autres' }) => { const l = v.ordre.filter((p) => p !== sauf && v.trajets[p]); return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => html`<li key=${p} class=${v.essais[p] ? '' : 'sorti'}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><div>${v.trajets[p].map((n) => html`<span key=${n} style=${teinte(couleur(v.plan, n))}>${n}</span>`)}</div></li>`)}</ul>${sauf && html`<p class="note">Eux ne les voient pas. Ne leur dis rien !</p>`}</section>`; };
+const Autres = ({ v, sauf, titre = 'Les trajets des autres' }) => { const l = v.ordre.filter((p) => p !== sauf && v.trajets[p]); return html`<section class="autres-cinq"><h2>${titre}</h2><ul class=${l.length > 1 ? 'deux' : ''}>${l.map((p) => html`<li key=${p} class=${v.essais[p] ? '' : 'sorti'}><strong>${nomDe(v, p)}${v.essais[p] ? '' : ' (éliminé)'}</strong><${Avance} v=${v} p=${p} /></li>`)}</ul>${sauf && html`<p class="note">${l.some((p) => v.savoirs[p]?.length) ? 'Au-dessus, les bus qu’ils ont placés. En dessous, les points qu’ils connaissent (barrés : pas ce nombre).' : 'Eux ne les voient pas. Ne leur dis rien !'}</p>`}</section>`; };
 
 /** Les deux questions, en grand. */
 const Tuile = ({ x, c }) => html`<rect x=${x} y="9" width="17" height="22" rx="4" fill=${TEINTES_CINQ[c][0]} stroke="#10261A" stroke-width="2" />`;
@@ -51,10 +65,18 @@ const QUESTIONS = [
 ];
 const Bus = ({ v, n, ...p }) => html`<button type="button" style=${teinte(couleur(v.plan, n))} ...${p}>${n}<${Points} n=${etoiles(v.plan, n)} /></button>`;
 
-/** aMoi : c'est mon tour. apres : sur un seul téléphone, le bouton pour passer au suivant une fois ma question posée. */
-function Jeu({ v, pid, agir, aMoi, apres }) {
+/** Mon tour : je pioche, je pose ma question, puis je lis la réponse et je barre jusqu'à « Au suivant ». */
+function Jeu({ v, pid, agir }) {
   const [barres, barrer] = useFiche(v, pid), [choix, choisir] = useState(null), [q, questionner] = useState({}), reste = v.essais[pid], derniere = v.reponses.at(-1);
-  const piocher = aMoi && !v.tiree && v.piles.some(Boolean), demande = aMoi && !piocher;
+  const aMoi = v.tour === pid, relit = aMoi && v.relit, piocher = aMoi && !relit && !v.tiree && v.piles.some(Boolean), demande = aMoi && !relit && !piocher, lui = nomDe(v, v.tour);
+  const avant = useRef(null), [pret, preparer] = useState(false), etape = relit ? 'relit' : aMoi ? 'tour' : '';
+  // On amène sous les yeux ce qu'il faut faire : la pioche quand mon tour arrive, ma feuille quand j'ai ma réponse.
+  useEffect(() => {
+    const change = avant.current !== null && avant.current !== etape; avant.current = etape;
+    if (change && etape && !choix) document.querySelector(relit ? '.feuille-cinq' : '.question-cinq')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    preparer(false); // « Au suivant » arrive là où était « Demander » : un appui en double ne doit pas passer le tour
+    const t = setTimeout(() => preparer(true), 900); return () => clearTimeout(t);
+  }, [etape]);
   useEffect(() => { questionner({}); if (aMoi && !v.local) try { navigator.vibrate?.(120); } catch { /* pas grave */ } }, [v.coup, aMoi]);
   const seul = (c) => { const l = lignesDe(v.plan, c).filter((x) => !barres.has(x)); return l.length === 1 ? l[0] : null; };
   const complet = choix?.every((x) => x !== null), croissant = complet && choix.every((x, i) => !i || x > choix[i - 1]);
@@ -65,14 +87,15 @@ function Jeu({ v, pid, agir, aMoi, apres }) {
   const phrase = su ? 'Tu as déjà cette réponse. Change de bus.' : !q.quoi ? `Que veux-tu savoir sur le ${n} ?` : !n ? 'Choisis un bus du milieu.' : q.quoi === 'place' ? `Où se place le ${n} dans mon trajet ?` : i === null ? `Compare le ${n} à l’un de tes bus.` : `Le ${n} a-t-il autant de points que mon ${rang(i)} bus ?`;
   const autres = html`<${Autres} v=${v} sauf=${pid} />`, foule = v.ordre.length > 5; // à beaucoup, leurs suites prennent de la place : le jeu passe devant
   const milieu = html`<div class="panneau-cinq">${v.panneau.map((x) => html`<div key=${x} class="place-cinq"><${Bus} v=${v} n=${x} disabled=${!demande} aria-pressed=${demande && n === x} class=${(x === v.tiree ? 'neuf' : '') + (demande && q.quoi === 'place' && dejaPlace(x) ? ' su' : '')} onClick=${() => changer({ n: n === x ? null : x })} />${x === v.tiree && html`<small>${aMoi ? 'pioché' : 'nouveau'}</small>`}</div>`)}</div>`;
+  const coup = v.coups[0], coupDe = coup && direReponse(coup, coup.qui === pid ? 'Toi' : nomDe(v, coup.qui));
   return html`
     ${v.dernier && v.coup - v.dernier.coup < 2 && html`<p class="annonce mauvais" key=${v.dernier.n}>${v.dernier.qui === pid ? 'Ce n’est pas ton trajet.' : `${nomDe(v, v.dernier.qui)} s’est trompé.`} ${v.dernier.sorti ? (v.dernier.qui === pid ? '' : 'Éliminé !') : v.dernier.qui === pid ? `Il te reste ${pluriel(reste, 'essai')}.` : ''}</p>`}
     ${!choix && !foule && autres}
-    ${!choix && html`<section class=${'question-cinq' + (aMoi ? ' a-moi' : '')}><h2>${piocher ? 'À toi ! Pioche un bus' : demande ? 'Ma question' : apres ? 'Au milieu' : `C’est à ${nomDe(v, v.tour)} de jouer`}</h2>
+    ${!choix && html`<section class=${'question-cinq' + (aMoi ? ' a-moi' : '')}><h2>${piocher ? 'À toi ! Pioche un bus' : demande ? 'Ma question' : relit ? 'Ma réponse' : v.relit ? `${lui} barre ses bus` : `C’est à ${lui} de jouer`}</h2>
       ${piocher && html`<p class="note">Choisis sa couleur. Il rejoindra ceux du milieu.</p><div class="piles-cinq">${v.piles.map((nb, c) => html`<button key=${c} type="button" disabled=${!nb} style=${teinte(c)} aria-label=${`Piocher un bus ${TEINTES_CINQ[c][2]}`} onClick=${() => agir('piocher', { c, coup: v.coup })}><strong>?</strong><small>${TEINTES_CINQ[c][2]}</small></button>`)}</div>`}
       ${demande && html`<div class="types-cinq">${QUESTIONS.map(([id, titre, detail, dessin]) => html`<button key=${id} type="button" aria-pressed=${q.quoi === id} onClick=${() => changer({ quoi: q.quoi === id ? null : id })}><svg viewBox="0 0 80 34" aria-hidden="true">${dessin}</svg><strong>${titre}</strong><small>${detail}</small></button>`)}</div>`}
-      ${!aMoi && !apres && v.coups.length > 0 && html`<p class="note coup-cinq">${direReponse(v.coups[0], v.coups[0].qui === pid ? 'Toi' : nomDe(v, v.coups[0].qui))}</p>`}
-      ${(aMoi || !apres) && html`<h3>${demande ? 'Avec quel bus du milieu ?' : 'Au milieu'}</h3>`}${milieu}
+      ${relit ? html`<p class="note coup-cinq">${derniere && direReponse(derniere)}</p>` : !aMoi && coup && html`<p class="note coup-cinq">${coupDe}${v.relit && v.suivant === pid ? html` <strong>Ensuite, c’est à toi.</strong>` : ''}</p>`}
+      <h3>${demande ? 'Avec quel bus du milieu ?' : 'Au milieu'}</h3>${milieu}
       ${demande && q.quoi === 'etoiles' && html`<h3>À comparer avec mon…</h3><div class="cinq-boutons">${v.couleurs.map((c, k) => html`<button key=${k} type="button" disabled=${connu(k, n)} aria-pressed=${i === k} style=${teinte(c)} onClick=${() => changer({ i: i === k ? null : k })}>${rang(k)}</button>`)}</div>`}
       ${v.joues.length > 0 && html`<p class="joues-cinq"><span>Déjà joués</span>${[...v.joues].sort((x, y) => x - y).map((x) => html`<b key=${x} style=${teinte(couleur(v.plan, x))}>${x}</b>`)}</p>`}</section>`}
     ${!choix && foule && autres}
@@ -81,7 +104,7 @@ function Jeu({ v, pid, agir, aMoi, apres }) {
         <div class="duo"><button class="simple" onClick=${() => choisir(null)}>Annuler</button><button class="principal" disabled=${!croissant} onClick=${() => { agir('annoncer', { suite: choix }); choisir(null); }}>C’est mon trajet !</button></div>`
       : commence ? html`<p role="status"><strong>${phrase}</strong></p><div class="duo"><button class="simple" onClick=${() => questionner({})}>Annuler</button><button class="principal" disabled=${!prete} onClick=${() => { agir('demander', { quoi: q.quoi, n, ...(q.quoi === 'etoiles' && { i }), coup: v.coup }); questionner({}); }}>Demander</button></div>`
       : html`<p role="status">${piocher ? html`<strong>À toi de jouer : pioche une couleur.</strong>` : demande ? 'Choisis une des deux questions.' : derniere ? html`<strong>${direReponse(derniere)}</strong>` : 'En attendant ton tour, barre les bus que tu vois.'}</p>
-        ${!aMoi && apres}<div class=${demande ? 'duo' : ''}>${demande && html`<button class="simple" onClick=${() => agir('passer', { coup: v.coup })}>Passer</button>`}<button class="simple large" onClick=${() => choisir(v.couleurs.map(seul))}>J’ai trouvé !</button></div>`}</footer>`;
+        <div class=${demande || relit ? 'duo' : ''}>${demande && html`<button class="simple" onClick=${() => agir('passer', { coup: v.coup })}>Passer</button>`}<button class="simple large" onClick=${() => choisir(v.couleurs.map(seul))}>J’ai trouvé !</button>${relit && html`<button class="principal" disabled=${!pret} onClick=${() => agir('passer', { coup: v.coup })}>Au suivant</button>`}</div>`}</footer>`;
 }
 
 const cadre = (v, decalage, corps, cle = '') => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `Tour ${v.arret}`} texte=${v.phase === 'jeu' ? (v.total > 1 ? `Manche ${v.manche}` : 'Ton trajet') : 'Terminus'} etape=${v.phase + v.manche + cle}>${corps}<//>`;
@@ -89,11 +112,11 @@ const Bilan = ({ v, children }) => html`<section class=${'resultat ' + (v.gagnan
   <p>${v.motif ?? { trouve: `Trouvé au ${rang(v.arret - 1)} tour.`, dernier: 'Tous les autres se sont trompés.', personne: 'Aucun trajet trouvé.' }[v.cause]}</p>${children}</section>
   <${Autres} v=${v} titre="Tous les trajets" />`;
 const Final = ({ v, children }) => { const g = gagnants(v, v.points); return html`<${Bilan} v=${v}>${v.total > 1 && html`<p>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} la partie.` : ''}</p>`}${children}${v.total > 1 && html`<${Classement} v=${v} points=${v.points} unite="trajet" />`}<//>`; };
-const Regarder = ({ v }) => html`<p class="attente">${v.role === 'sorti' ? 'Tu as utilisé tous tes essais. Voilà ton trajet, et ceux des autres.' : 'Tu joueras à la prochaine manche. En attendant, regarde.'}</p><${Autres} v=${v} titre="Tous les trajets" /><p class="note">C’est à ${nomDe(v, v.tour)} de jouer.</p>`;
+const Regarder = ({ v }) => html`<p class="attente">${v.role === 'sorti' ? 'Tu as utilisé tous tes essais. Voilà ton trajet, et ceux des autres.' : 'Tu joueras à la prochaine manche. En attendant, regarde.'}</p><${Autres} v=${v} titre="Tous les trajets" /><p class="note">${v.relit ? `${nomDe(v, v.tour)} barre ses bus.` : `C’est à ${nomDe(v, v.tour)} de jouer.`}</p>`;
 
 export function CinqSalon({ v, jeu, decalage, boutonsFin }) {
   return cadre(v, decalage, {
-    jeu: () => (v.role === 'joueur' ? html`<${Jeu} key=${v.cle} v=${v} pid=${v.moi} agir=${jeu} aMoi=${v.tour === v.moi} />` : html`<${Regarder} v=${v} />`),
+    jeu: () => (v.role === 'joueur' ? html`<${Jeu} key=${v.cle} v=${v} pid=${v.moi} agir=${jeu} />` : html`<${Regarder} v=${v} />`),
     resultat: () => html`<${Bilan} v=${v}><${Suivant} v=${v} onClick=${() => jeu('suivant', { manche: v.manche })}>Manche suivante<//><//>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());
@@ -101,11 +124,10 @@ export function CinqSalon({ v, jeu, decalage, boutonsFin }) {
 
 /** Un téléphone : chacun pose sa question, lit la réponse, barre, puis passe. */
 export function CinqLocal({ vueDe, agir, boutonsFin }) {
-  const tous = vueDe(null), [tenu, donner] = useState(null), ici = tenu?.cle === tous.cle && tous.essais[tenu.pid] ? tenu : { cle: tous.cle, pid: tous.tour, coup: tous.coup }, v = vueDe(ici.pid), cle = `${tous.cle}${ici.coup}`;
-  if (tenu !== ici && tous.phase === 'jeu') donner(ici); // le téléphone reste à celui qui lit sa réponse, jusqu'à ce qu'il le passe
+  const tous = vueDe(null), pid = tous.tour, cle = `${tous.cle}${tous.coup}`;
   return cadre(tous, 0, {
-    jeu: () => html`<${Relais} key=${cle} cle=${cle} a=${nomDe(tous, ici.pid)} detail="Regarde ta feuille sans lire tout haut les numéros des autres.">
-      <${Jeu} v=${v} pid=${ici.pid} agir=${(t, a) => agir(ici.pid, t, a)} aMoi=${tous.coup === ici.coup} apres=${html`<button class="principal large" onClick=${() => donner({ cle: tous.cle, pid: tous.tour, coup: tous.coup })}>Passer à ${nomDe(tous, tous.tour)}</button>`} /><//>`,
+    jeu: () => html`<${Relais} key=${cle} cle=${cle} a=${nomDe(tous, pid)} detail="Regarde ta feuille sans lire tout haut les numéros des autres.">
+      <${Jeu} v=${vueDe(pid)} pid=${pid} agir=${(t, a) => agir(pid, t, a)} /><//>`,
     resultat: () => html`<${Bilan} v=${tous}><${Suivant} v=${tous} onClick=${() => agir(tous.ordre[0], 'suivant', { manche: tous.manche })}>Manche suivante<//><//>`,
     fin: () => html`<${Final} v=${tous}>${boutonsFin}<//>`,
   }[tous.phase](), cle);

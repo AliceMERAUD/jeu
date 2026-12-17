@@ -137,7 +137,7 @@ const CHAMPS = {
   cinq: (r, m, local) => html`
     <${Curseur} nom="Manches" v=${r.manches} min=${1} max=${5} onChange=${m('manches')} />
     <${Curseur} nom="Essais pour annoncer" v=${r.essais} min=${1} max=${3} onChange=${m('essais')} />
-    ${!local && html`<p class="titre-champ">Temps par tour</p><div class="puces" role="radiogroup" aria-label="Temps par tour">${[[30, '30 s'], [45, '45 s'], [60, '1 min'], [90, '1 min 30'], [0, 'Sans limite']].map(([x, nom]) => html`<button key=${x} type="button" role="radio" aria-checked=${r.temps === x} aria-pressed=${r.temps === x} onClick=${() => m('temps')(x)}>${nom}</button>`)}</div>`}
+    ${!local && html`<p class="titre-champ">Temps par tour</p><div class="puces" role="radiogroup" aria-label="Temps par tour">${[[30, '30 s'], [45, '45 s'], [60, '1 min'], [90, '1 min 30'], [0, 'Sans limite']].map(([x, nom]) => html`<button key=${x} type="button" role="radio" aria-checked=${r.temps === x} aria-pressed=${r.temps === x} onClick=${() => m('temps')(x)}>${nom}</button>`)}</div><p class="note">${r.temps ? 'Pour piocher et poser sa question. Ensuite, 45 s de plus pour barrer avant de passer.' : 'Chacun passe au suivant quand il a fini.'}</p>`}
     <${Case} nom="Barrer à ma place" v=${r.aide} onChange=${m('aide')} aide="Plus facile : le téléphone barre tout seul les bus que tu vois ailleurs et ceux que tes réponses rendent impossibles." />`,
   ia: (r, m, local) => html`
     <${Curseur} nom="Niveau de départ" v=${r.niveau} min=${1} max=${10} onChange=${m('niveau')} />
