@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Admin – Fou du bus</title>
+  <link rel="icon" href="/icons/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .admin { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .admin h1 { margin: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; }
+    .admin h2 { margin: 2.2rem 0 .8rem; font-size: 1.2rem; font-weight: 650; }
+    .admin .haut { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .admin .doux { color: var(--doux); font-size: .95rem; }
+    .connexion { display: grid; gap: .9rem; max-width: 22rem; margin: 18vh auto 0; }
+    .connexion label { display: grid; gap: .35rem; font-weight: 550; }
+    .connexion input { padding: .85rem 1rem; border: 0; border-radius: 1rem; background: var(--surface); font: inherit; }
+    .connexion .erreur { margin: 0; color: var(--stop); }
+    .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1.4rem; }
+    .chiffres div { padding: .9rem 1rem; border-radius: 1.25rem; background: var(--surface); }
+    .chiffres strong { display: block; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+    .chiffres span { color: var(--doux); font-size: .9rem; }
+    .jeux { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+    .jeux li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .1rem .6rem; align-items: baseline; }
+    .jeux .rang { color: var(--vert-fonce); font-weight: 650; }
+    .jeux .nb { font-weight: 650; }
+    .jeux .barre { grid-column: 2 / -1; height: .45rem; border-radius: 1rem; background: var(--surface); overflow: hidden; }
+    .jeux .barre i { display: block; height: 100%; border-radius: 1rem; background: var(--vert); }
+    .jeux .detail { grid-column: 2 / -1; color: var(--doux); font-size: .88rem; }
+    .salons { display: grid; gap: .7rem; }
+    .salons article { padding: 1rem 1.1rem; border-radius: 1.25rem; background: var(--surface); }
+    .salons header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
+    .salons header strong { font-size: 1.15rem; letter-spacing: .06em; }
+    .salons .en-partie { color: var(--vert-fonce); font-weight: 600; }
+    .salons ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+    .salons li { padding: .25rem .7rem; border-radius: 1rem; background: #fff; font-size: .95rem; }
+    .salons li.absent { color: var(--doux); text-decoration: line-through; text-decoration-thickness: 1px; }
+    .salons li small { color: var(--vert-fonce); font-weight: 600; }
+    .vide { color: var(--doux); }
+    .jeux + .doux { margin-top: 1.2rem; }
+    @media (max-width: 420px) { .chiffres strong { font-size: 1.6rem; } }
+  </style>
+</head>
+<body>
+  <main id="admin" class="admin"></main>
+  <script type="module">
+    import { html, render, useEffect, useState } from '/vendor/preact-htm.js';
+
+    const duree = (ms) => { const m = Math.round(ms / 60_000); return m < 1 ? 'à l’instant' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+    const dateHeure = (t) => new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+    function Connexion({ connecte }) {
+      const [erreur, poser] = useState(''), [envoi, envoyer] = useState(false);
+      const valider = async (ev) => {
+        ev.preventDefault();
+        const f = new FormData(ev.target);
+        envoyer(true); poser('');
+        try {
+          const r = await fetch('/api/admin/connexion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: f.get('nom'), mdp: f.get('mdp') }) });
+          if (r.ok) return connecte();
+          poser((await r.json().catch(() => ({}))).erreur ?? 'Connexion impossible.');
+        } catch { poser('Pas de réseau.'); } finally { envoyer(false); }
+      };
+      return html`<form class="connexion" onSubmit=${valider}>
+        <h1>Admin</h1>
+        <label>Compte<input name="nom" autocomplete="username" autocapitalize="none" required /></label>
+        <label>Mot de passe<input name="mdp" type="password" autocomplete="current-password" required /></label>
+        ${erreur && html`<p class="erreur" role="alert">${erreur}</p>`}
+        <button class="principal large" disabled=${envoi}>${envoi ? 'Connexion…' : 'Se connecter'}</button>
+      </form>`;
+    }
+
+    function Tableau({ e, sortir }) {
+      const parties = (j) => j.enLigne + j.local, max = Math.max(1, ...e.jeux.map(parties)), joues = e.jeux.filter((j) => parties(j) || j.votes), autres = e.jeux.filter((j) => !parties(j) && !j.votes);
+      const detail = (j) => [j.enLigne && `${j.enLigne} en ligne`, j.local && `${j.local} sur un téléphone`, j.finies && `${j.finies} ${j.finies > 1 ? 'finies' : 'finie'} en ligne`, j.votes && pluriel(j.votes, 'vote'), parties(j) && `${Math.round((j.joueurs / parties(j)) * 10) / 10} joueurs en moyenne`].filter(Boolean).join(', ');
+      const connectes = e.salons.reduce((n, s) => n + s.joueurs.filter((j) => j.connecte).length, 0), enPartie = e.salons.filter((s) => s.etat === 'En partie').length;
+      return html`<div class="haut"><h1>Fou du bus</h1><button class="simple" onClick=${sortir}>Se déconnecter</button></div>
+        <p class="doux">Chiffres depuis le dernier démarrage du serveur, ${dateHeure(e.depuis)}. Mis à jour toutes les 5 secondes.</p>
+        <div class="chiffres">
+          <div><strong>${connectes}</strong><span>${connectes > 1 ? 'joueurs connectés' : 'joueur connecté'}</span></div>
+          <div><strong>${enPartie}</strong><span>${enPartie > 1 ? 'parties en cours' : 'partie en cours'}</span></div>
+          <div><strong>${e.salonsCrees}</strong><span>${e.salonsCrees > 1 ? 'salons créés' : 'salon créé'}</span></div>
+        </div>
+
+        <h2>Les jeux les plus aimés</h2>
+        ${joues.length ? html`<ol class="jeux">${joues.map((j, i) => html`<li key=${j.id}>
+          <span class="rang">${i + 1}</span><span>${j.nom}</span><span class="nb">${pluriel(parties(j), 'partie')}</span>
+          <span class="barre"><i style=${{ width: `${(parties(j) / max) * 100}%` }}></i></span>
+          <span class="detail">${detail(j)}</span>
+        </li>`)}</ol>` : html`<p class="vide">Aucune partie lancée pour l’instant.</p>`}
+        ${autres.length > 0 && html`<p class="doux"><strong>Pas encore joués :</strong> ${autres.map((j) => j.nom).join(', ')}.</p>`}
+        <p class="doux">Classés par parties lancées. Les parties sur un seul téléphone comptent quand le téléphone a du réseau. Les votes sont ceux des salons en ligne.</p>
+
+        <h2>Salons ouverts</h2>
+        ${e.salons.length ? html`<div class="salons">${e.salons.map((s) => html`<article key=${s.code}>
+          <header><strong>${s.code}</strong><span class=${s.etat === 'En partie' ? 'en-partie' : ''}>${s.etat === 'Dans le salon' ? 'Dans le salon' : `${s.jeu} : ${s.etat.toLowerCase()}`}</span><span class="doux">${pluriel(s.joueurs.length, 'joueur')}, ouvert depuis ${duree(e.maintenant - s.cree)}</span></header>
+          <ul>${s.joueurs.map((j) => html`<li class=${j.connecte ? '' : 'absent'} title=${j.connecte ? '' : 'Déconnecté'}>${j.nom}${j.hote ? html` <small>hôte</small>` : ''}</li>`)}</ul>
+        </article>`)}</div>` : html`<p class="vide">Aucun salon ouvert pour l’instant.</p>`}`;
+    }
+
+    function Admin() {
+      const [e, poser] = useState(undefined);
+      const lire = async () => {
+        try {
+          const r = await fetch('/api/admin/etat', { cache: 'no-store' });
+          poser(r.status === 401 ? null : r.ok ? await r.json() : (x) => x);
+        } catch { /* hors ligne : on garde l'écran */ }
+      };
+      useEffect(() => { lire(); const t = setInterval(() => { if (!document.hidden) lire(); }, 5000); return () => clearInterval(t); }, []);
+      const sortir = async () => { await fetch('/api/admin/sortie', { method: 'POST' }).catch(() => {}); poser(null); };
+      if (e === undefined) return null;
+      return e ? html`<${Tableau} e=${e} sortir=${sortir} />` : html`<${Connexion} connecte=${lire} />`;
+    }
+    render(html`<${Admin} />`, document.getElementById('admin'));
+  </script>
+</body>
+</html>

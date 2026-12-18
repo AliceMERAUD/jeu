@@ -33,7 +33,8 @@ export class Salon {
     this.palmares = { victoires: {}, parties: 0, quand: 0 }; // victoires : joueur → parties gagnées dans ce salon
     this.anciens = {}; // prénom → victoires de ceux qui sont partis, s'ils reviennent
     this.nomsEquipes = ['Côté fenêtre', 'Côté couloir'];
-    this.activite = horloge();
+    this.activite = this.cree = horloge();
+    this.noter = () => {}; // les chiffres de l'espace admin : branché par le serveur
   }
 
   get jeu() { return JEUX[this.choix]; }
@@ -115,7 +116,7 @@ export class Salon {
       case 'voter': // tout le monde dit ce qu'il a envie de faire, l'hôte tranche
         attente();
         if (!Object.hasOwn(JEUX, a.jeu)) return;
-        if (this.votes[joueur.id] === a.jeu) delete this.votes[joueur.id]; else this.votes[joueur.id] = a.jeu;
+        if (this.votes[joueur.id] === a.jeu) delete this.votes[joueur.id]; else { this.votes[joueur.id] = a.jeu; this.noter('vote', a.jeu); }
         return;
       case 'regler': hote(); if (this.partie?.phase !== 'fin') attente(); { // réglable aussi avant de rejouer
         const avant = this.reglages[this.choix];
@@ -180,6 +181,7 @@ export class Salon {
     if (presents.length < this.jeu.min) refuser(`Il faut au moins ${this.jeu.min} joueurs connectés.`);
     if (presents.length > this.jeu.max) refuser(`${this.jeu.max} joueurs au maximum pour ce jeu.`);
     this.partie = this.jeu.creer(this.jeu.ordreFixe ? presents : melanger(presents), this.reglages[this.choix], this.ctx());
+    this.noter('lance', this.choix, presents.length);
     this.votes = {};
     if (this.trajet && !this.jeu.coop) fermerProchain(this.trajet); // les jeux où l'on gagne tous ensemble ne comptent pas
     for (const j of this.joueurs) if (!j.connecte) this.jeu.arriver(this.partie, j); // ils reprendront en route
@@ -303,6 +305,7 @@ export class Salon {
   /** Une partie vient de finir : le classement du salon avance, et « Qui gagne la prochaine partie ? » se règle tout seul. */
   suivreFin(avant) {
     if (!this.partie || avant === 'fin' || this.partie.phase !== 'fin') return;
+    if (this.notee !== this.partie) { this.notee = this.partie; this.noter('fin', this.choix); }
     const g = this.jeu.vainqueurs(this.partie), p = this.palmares; // rien pour les jeux où l'on gagne tous ensemble
     if (g?.length && this.comptee !== this.partie) {
       this.comptee = this.partie;

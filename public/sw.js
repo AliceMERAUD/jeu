@@ -1,5 +1,5 @@
 // Garde le site en mémoire : le mode « un seul téléphone » marche sans réseau.
-const CACHE = 'fou-du-bus-38';
+const CACHE = 'fou-du-bus-41';
 const FICHIERS = [
   '/', '/style.css', '/manifest.webmanifest', '/icons/icone.svg', '/icons/icone-192.png',
   '/vendor/preact-htm.js', '/js/app.js', '/js/ui.js', '/js/liaison.js', '/js/images.js',
@@ -23,7 +23,7 @@ self.addEventListener('activate', (e) => {
 // Réseau d'abord (pour avoir la dernière version), mémoire au bout de 2,5 s ou sans réseau.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/sante' || url.pathname.startsWith('/api/')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/sante' || url.pathname === '/admin' || url.pathname.startsWith('/api/')) return;
   const cle = e.request.mode === 'navigate' ? '/' : e.request;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

@@ -9,6 +9,8 @@ import { Salon, nouveauCode } from './salon.js';
 import { Refus } from '../public/js/jeux/commun.js';
 import { creerDeezer } from './deezer.js';
 import { creerCommentaires } from './commentaires.js';
+import { creerAdmin } from './admin.js';
+import { creerStats } from './stats.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = {
@@ -19,7 +21,7 @@ const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
 const MAX_POIDS = 150_000_000; // toutes les photos en cours, en mémoire
 
-export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires() } = {}) {
+export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires(), admin = creerAdmin(), stats = creerStats() } = {}) {
   const salons = new Map();
   const liens = new Map(); // ws → { salon, joueur }
 
@@ -28,12 +30,13 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       let chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (chemin === '/sante') return res.end('ok');
       if (chemin.startsWith('/api/')) return await api(req, res, chemin);
+      if (chemin === '/admin') chemin = '/admin.html';
       if (chemin === '/' || chemin === '/commentaires' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
       if (!fichier.startsWith(RACINE + path.sep) || !type) throw new Error('introuvable');
       const contenu = await readFile(fichier);
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type === 'font/woff2' ? 'max-age=31536000' : 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type === 'font/woff2' ? 'max-age=31536000' : 'no-cache', 'X-Content-Type-Options': 'nosniff', ...(chemin === '/admin.html' && { 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY' }) });
       res.end(contenu);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -50,6 +53,20 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
     if (demandes.get(qui) > 90) return json(429, { erreur: 'Trop de demandes. Attends une minute.' });
     const params = new URL(req.url, 'http://x').searchParams;
     try {
+      if (chemin === '/api/stat' && req.method === 'POST') { try { stats.local(JSON.parse(await corps(req)), qui); } catch { /* signal abîmé : on l'oublie */ } res.writeHead(204); return res.end(); }
+      if (chemin === '/api/admin/connexion' && req.method === 'POST') {
+        let m;
+        try { m = JSON.parse(await corps(req)); } catch (e) { if (e instanceof Refus) throw e; throw new Refus('Demande illisible.'); }
+        const jeton = await admin.connecter(m, qui), sur = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+        res.setHeader('Set-Cookie', `admin=${jeton}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${admin.duree / 1000}${sur}`);
+        return json(200, {});
+      }
+      if (chemin.startsWith('/api/admin/')) {
+        const jeton = admin.session(req.headers.cookie);
+        if (!jeton) return json(401, { erreur: 'Connecte-toi.' });
+        if (chemin === '/api/admin/etat') return json(200, stats.etat(salons));
+        if (chemin === '/api/admin/sortie' && req.method === 'POST') { admin.sortir(jeton); res.setHeader('Set-Cookie', 'admin=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0'); return json(200, {}); }
+      }
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));
@@ -127,6 +144,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (m.t === 'creer') {
         if (salons.size >= MAX_SALONS) throw new Refus('Trop de salons ouverts en ce moment. Réessaie plus tard.');
         salon = new Salon(nouveauCode(salons));
+        stats.noter('salon');
       } else {
         const code = String(m.code ?? '').toUpperCase();
         salon = salons.get(code);
@@ -136,6 +154,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (m.reprise && !salon.joueurs.some((j) => j.jeton === m.jeton || (!j.jeton && j.nom === m.nom))) {
         return envoyer(ws, { t: 'introuvable', message: 'Tu n’es plus dans ce salon.' });
       }
+      salon.noter = stats.noter;
       const joueur = salon.entrer(m.nom, m.jeton);
       salons.set(salon.code, salon);
       liens.set(ws, { salon, joueur });

@@ -18,11 +18,11 @@ export const cinq = {
   equipes: false,
   regles: [
     '## Le but',
-    'Être le premier à retrouver ton trajet : tes cinq numéros de bus. Tout le monde les voit, sauf toi !',
+    'Être le premier à retrouver ton trajet : tes cinq numéros de bus. Tout le monde les voit, sauf toi ! Chacun a un trajet différent.',
     '## Ce que tu as',
     'Ton trajet : cinq bus, un de chaque couleur, rangés du plus petit au plus grand. Tu connais leurs couleurs, mais pas leurs numéros. Tu vois les trajets des autres : ne leur dis rien !',
     'Ta feuille : une colonne par bus, avec tous les numéros qu’il peut avoir. Touche un numéro pour le barrer quand tu sais que ce n’est pas le tien.',
-    'Chaque numéro n’existe qu’une fois. Un numéro que tu vois chez un autre ou au milieu n’est donc pas à toi : barre-le.',
+    'Chaque bus est unique : chaque numéro n’existe qu’une seule fois dans tout le jeu. Personne n’a donc le même bus, ni le même trajet que toi. Un numéro que tu vois chez un autre ou au milieu ne peut pas être à toi : barre-le.',
     '## Comment on joue',
     'Piocher : à ton tour, choisis une couleur. Un bus de cette couleur est retourné et va au milieu. Tout le monde le voit.',
     'Demander UN SEUL indice avec un bus du milieu, celui que tu viens de piocher ou un autre. Au choix, soit le placer, soit comparer ses points. Pas les deux.',

@@ -79,6 +79,7 @@ export function Local({ avertir, quitter, voulu }) {
     ranger();
     try { e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); } catch (err) { e.partie = finie; throw err; }
     if (e.trajet && !jeu.coop) fermerProchain(e.trajet);
+    try { navigator.sendBeacon?.('/api/stat', JSON.stringify({ jeu: e.choix, n: e.joueurs.length })); } catch { /* sans réseau, tant pis */ } // pour les chiffres de l'espace admin, sans les prénoms
   });
   const moi = e.joueurs.some((j) => j.id === parieur) ? parieur : e.joueurs[0]?.id;
   const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />
