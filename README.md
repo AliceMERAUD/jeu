@@ -53,7 +53,7 @@ Pour ajouter un module : une entrée dans `MODULES` (`public/js/jeux/modules.js`
 **Le killer du bus** (3 à 16 joueurs) se lance au départ et tourne en fond, comme les paris. Chacun a une cible et une mission secrète (« Fais bâiller Léa »). La cible confirme, puis on récupère la sienne. Deux façons de jouer : dernier survivant, ou revanche où personne n'est éliminé. On peut entrer en cours de route.
 Chaque téléphone garde une copie chiffrée du killer, pour qu'il reprenne si le serveur s'endort sans que personne ne puisse lire les missions des autres. La clé vient de l'identifiant du service Render ; on peut en mettre une autre dans la variable `SECRET`.
 
-**L'espace admin** : ajouter `/admin` à l'adresse du site. On y voit les jeux les plus lancés (en ligne et sur un seul téléphone), les votes, et les salons ouverts avec le prénom des joueurs. Le dépôt étant public, le mot de passe n'est pas dans le code : on le met sur Render, dans les variables d'environnement `ADMIN_MOT_DE_PASSE` (et `ADMIN_NOM`, `alice` sinon). Sans cette variable, l'espace reste fermé. Les chiffres sont gardés en mémoire et repartent de zéro quand le serveur redémarre.
+**La page admin** : ajouter `/admin` à l'adresse du site. Sans connexion, elle montre les jeux les plus lancés (en ligne et sur un seul téléphone), les votes, et les salons ouverts avec le prénom des joueurs. Les chiffres sont gardés en mémoire et repartent de zéro quand le serveur redémarre.
 
 **Le classement du salon** compte les parties gagnées par chacun quand on joue à plusieurs téléphones. Les trois premiers portent une couronne (or, argent, bronze) à côté de leur prénom. Les jeux où l'on gagne tous ensemble ne comptent pas. Chaque téléphone en garde une copie pendant 12 h, au cas où le serveur s'endort.
 

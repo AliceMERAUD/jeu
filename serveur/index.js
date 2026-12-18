@@ -9,7 +9,6 @@ import { Salon, nouveauCode } from './salon.js';
 import { Refus } from '../public/js/jeux/commun.js';
 import { creerDeezer } from './deezer.js';
 import { creerCommentaires } from './commentaires.js';
-import { creerAdmin } from './admin.js';
 import { creerStats } from './stats.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -21,7 +20,7 @@ const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
 const MAX_POIDS = 150_000_000; // toutes les photos en cours, en mémoire
 
-export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires(), admin = creerAdmin(), stats = creerStats() } = {}) {
+export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires(), stats = creerStats() } = {}) {
   const salons = new Map();
   const liens = new Map(); // ws → { salon, joueur }
 
@@ -54,19 +53,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
     const params = new URL(req.url, 'http://x').searchParams;
     try {
       if (chemin === '/api/stat' && req.method === 'POST') { try { stats.local(JSON.parse(await corps(req)), qui); } catch { /* signal abîmé : on l'oublie */ } res.writeHead(204); return res.end(); }
-      if (chemin === '/api/admin/connexion' && req.method === 'POST') {
-        let m;
-        try { m = JSON.parse(await corps(req)); } catch (e) { if (e instanceof Refus) throw e; throw new Refus('Demande illisible.'); }
-        const jeton = await admin.connecter(m, qui), sur = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-        res.setHeader('Set-Cookie', `admin=${jeton}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${admin.duree / 1000}${sur}`);
-        return json(200, {});
-      }
-      if (chemin.startsWith('/api/admin/')) {
-        const jeton = admin.session(req.headers.cookie);
-        if (!jeton) return json(401, { erreur: 'Connecte-toi.' });
-        if (chemin === '/api/admin/etat') return json(200, stats.etat(salons));
-        if (chemin === '/api/admin/sortie' && req.method === 'POST') { admin.sortir(jeton); res.setHeader('Set-Cookie', 'admin=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0'); return json(200, {}); }
-      }
+      if (chemin === '/api/admin/etat') return json(200, stats.etat(salons));
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));

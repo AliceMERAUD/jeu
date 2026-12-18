@@ -11,12 +11,7 @@
     .admin { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
     .admin h1 { margin: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; }
     .admin h2 { margin: 2.2rem 0 .8rem; font-size: 1.2rem; font-weight: 650; }
-    .admin .haut { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .admin .doux { color: var(--doux); font-size: .95rem; }
-    .connexion { display: grid; gap: .9rem; max-width: 22rem; margin: 18vh auto 0; }
-    .connexion label { display: grid; gap: .35rem; font-weight: 550; }
-    .connexion input { padding: .85rem 1rem; border: 0; border-radius: 1rem; background: var(--surface); font: inherit; }
-    .connexion .erreur { margin: 0; color: var(--stop); }
     .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1.4rem; }
     .chiffres div { padding: .9rem 1rem; border-radius: 1.25rem; background: var(--surface); }
     .chiffres strong { display: block; font-size: 2rem; font-weight: 700; line-height: 1.1; }
@@ -51,32 +46,11 @@
     const dateHeure = (t) => new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
-    function Connexion({ connecte }) {
-      const [erreur, poser] = useState(''), [envoi, envoyer] = useState(false);
-      const valider = async (ev) => {
-        ev.preventDefault();
-        const f = new FormData(ev.target);
-        envoyer(true); poser('');
-        try {
-          const r = await fetch('/api/admin/connexion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: f.get('nom'), mdp: f.get('mdp') }) });
-          if (r.ok) return connecte();
-          poser((await r.json().catch(() => ({}))).erreur ?? 'Connexion impossible.');
-        } catch { poser('Pas de réseau.'); } finally { envoyer(false); }
-      };
-      return html`<form class="connexion" onSubmit=${valider}>
-        <h1>Admin</h1>
-        <label>Compte<input name="nom" autocomplete="username" autocapitalize="none" required /></label>
-        <label>Mot de passe<input name="mdp" type="password" autocomplete="current-password" required /></label>
-        ${erreur && html`<p class="erreur" role="alert">${erreur}</p>`}
-        <button class="principal large" disabled=${envoi}>${envoi ? 'Connexion…' : 'Se connecter'}</button>
-      </form>`;
-    }
-
-    function Tableau({ e, sortir }) {
+    function Tableau({ e }) {
       const parties = (j) => j.enLigne + j.local, max = Math.max(1, ...e.jeux.map(parties)), joues = e.jeux.filter((j) => parties(j) || j.votes), autres = e.jeux.filter((j) => !parties(j) && !j.votes);
       const detail = (j) => [j.enLigne && `${j.enLigne} en ligne`, j.local && `${j.local} sur un téléphone`, j.finies && `${j.finies} ${j.finies > 1 ? 'finies' : 'finie'} en ligne`, j.votes && pluriel(j.votes, 'vote'), parties(j) && `${Math.round((j.joueurs / parties(j)) * 10) / 10} joueurs en moyenne`].filter(Boolean).join(', ');
       const connectes = e.salons.reduce((n, s) => n + s.joueurs.filter((j) => j.connecte).length, 0), enPartie = e.salons.filter((s) => s.etat === 'En partie').length;
-      return html`<div class="haut"><h1>Fou du bus</h1><button class="simple" onClick=${sortir}>Se déconnecter</button></div>
+      return html`<h1>Fou du bus</h1>
         <p class="doux">Chiffres depuis le dernier démarrage du serveur, ${dateHeure(e.depuis)}. Mis à jour toutes les 5 secondes.</p>
         <div class="chiffres">
           <div><strong>${connectes}</strong><span>${connectes > 1 ? 'joueurs connectés' : 'joueur connecté'}</span></div>
@@ -101,17 +75,12 @@
     }
 
     function Admin() {
-      const [e, poser] = useState(undefined);
+      const [e, poser] = useState(null), [rate, rater] = useState(false);
       const lire = async () => {
-        try {
-          const r = await fetch('/api/admin/etat', { cache: 'no-store' });
-          poser(r.status === 401 ? null : r.ok ? await r.json() : (x) => x);
-        } catch { /* hors ligne : on garde l'écran */ }
+        try { const r = await fetch('/api/admin/etat', { cache: 'no-store' }); if (r.ok) { poser(await r.json()); rater(false); } else rater(true); } catch { rater(true); }
       };
       useEffect(() => { lire(); const t = setInterval(() => { if (!document.hidden) lire(); }, 5000); return () => clearInterval(t); }, []);
-      const sortir = async () => { await fetch('/api/admin/sortie', { method: 'POST' }).catch(() => {}); poser(null); };
-      if (e === undefined) return null;
-      return e ? html`<${Tableau} e=${e} sortir=${sortir} />` : html`<${Connexion} connecte=${lire} />`;
+      return e ? html`<${Tableau} e=${e} />` : html`<p class="vide">${rate ? 'Le serveur ne répond pas. Nouvel essai dans 5 secondes.' : 'Chargement…'}</p>`;
     }
     render(html`<${Admin} />`, document.getElementById('admin'));
   </script>
