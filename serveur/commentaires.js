@@ -32,7 +32,7 @@ export function creerCommentaires({ jeton = process.env.GITHUB_TOKEN, depot = pr
       try {
         r = await fetch(`https://api.github.com/repos/${depot}/issues`, {
           method: 'POST', signal: AbortSignal.timeout(8000), body: JSON.stringify({ title: titre, body: corps }),
-          headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'fond-du-bus', 'Content-Type': 'application/json' },
+          headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'fou-du-bus', 'Content-Type': 'application/json' },
         });
       } catch { return { lien }; }
       if (r.status !== 201) { console.error(`Commentaire refusé par GitHub : ${r.status}. Vérifier GITHUB_TOKEN.`); return { lien }; }

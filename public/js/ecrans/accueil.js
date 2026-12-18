@@ -17,7 +17,7 @@ const VITRINE = ['qui', 'dix', 'valise', 'imposteur', 'pieges', 'cinq', 'ia'];
 export function Accueil({ l, codeLien, local, commenter, enCours }) {
   const [enLigne, ouvrir] = useState(!!codeLien), [regles, montrer] = useState(null); // regles : true pour la liste, ou l'id d'un jeu
   return html`<main class="accueil">
-    <h1>Fond du bus</h1>
+    <h1>Fou du bus</h1>
     <p>Des jeux à plusieurs, le temps du trajet.</p>
     <${Car} />
     <nav class="grille-jeux" aria-label="Les jeux">${VITRINE.map((id) => html`<${Tuile} key=${id} jeu=${INFOS[id]} onJeu=${montrer} />`)}

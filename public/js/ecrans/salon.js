@@ -29,7 +29,7 @@ const ECRANS = { pieges: PiegesSalon, unique: UniqueSalon, bus: BusSalon, boite:
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'Fond du bus', text: `Rejoins-nous, code ${code}`, url });
+    if (navigator.share) await navigator.share({ title: 'Fou du bus', text: `Rejoins-nous, code ${code}`, url });
     else { await navigator.clipboard.writeText(url); avertir('Lien copié. Envoie-le aux autres.'); }
   } catch (e) { if (e.name !== 'AbortError') avertir(`Donne-leur cette adresse : ${url}`); }
 }
