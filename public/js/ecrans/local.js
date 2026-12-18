@@ -20,6 +20,7 @@ import { BacLocal } from './bac.js';
 import { CodeLocal } from './code.js';
 import { IaLocal } from './ia.js';
 import { CinqLocal } from './cinq.js';
+import { ReseauLocal } from './reseau.js';
 import { ImposteurLocal } from './imposteur.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
@@ -27,7 +28,7 @@ import { agirKiller, creerKiller, partirKiller, vueKiller } from '../jeux/killer
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
+const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 /** voulu : le jeu touché sur l'accueil. On y va dès que les joueurs sont là. */

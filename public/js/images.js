@@ -15,6 +15,7 @@ const ICONES = (({ E, V, J, R, B, M, O, W, G }) => ({
   billet: ['#FFD9EC', html`<circle cx="24" cy="17" r="8" fill=${E} /><path d="M8 41q0-14 16-14t16 14z" fill=${E} /><path d="M21 15q0-3.500 3.200-3.500t3.200 3q0 2-2 3-1.200.7-1.200 2" fill="none" stroke=${J} stroke-width="2.400" stroke-linecap="round" /><circle cx="24.200" cy="22.300" r="1.400" fill=${J} /><path d="M29 31l10 10M39 31L29 41" stroke=${R} stroke-width="3.500" stroke-linecap="round" />`],
   bus: ['#CDEBFF', html`<path d="M5 34l12-5 14 5 12-5v10l-12 5-14-5-12 5z" fill=${G} /><path d="M24 35S11 24 11 16a13 13 0 0 1 26 0c0 8-13 19-13 19z" fill=${V} stroke=${E} stroke-width="2.500" stroke-linejoin="round" /><rect x="16.500" y="10" width="15" height="11" rx="2.500" fill=${W} stroke=${E} stroke-width="2" /><path d="M17 16h14" stroke=${E} stroke-width="1.800" /><circle cx="20" cy="21.500" r="2" fill=${E} /><circle cx="28" cy="21.500" r="2" fill=${E} />`],
   arrets: ['#D6F0EE', html`<g stroke=${E} stroke-width="2.500" stroke-linejoin="round"><rect x="4.500" y="23" width="12" height="17" rx="3" fill=${W} /><rect x="18" y="15" width="12" height="25" rx="3" fill=${J} /><rect x="31.500" y="7" width="12" height="33" rx="3" fill=${V} /></g><g fill=${E} font-weight="800" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="10.500" y="35" font-size="9">8</text><text x="24" y="31" font-size="9">23</text><text x="37.500" y="27" font-size="9">57</text></g>`],
+  reseau: ['#E3ECFF', html`<rect x="5" y="5" width="38" height="38" rx="6" fill=${W} stroke=${E} stroke-width="2.500" /><path d="M5 24h11q8 0 8-8V5M24 43V31q0-7 7-7h12" fill="none" stroke="#56625A" stroke-width="7" /><path d="M5 24h11q8 0 8-8V5M24 43V31q0-7 7-7h12" fill="none" stroke=${J} stroke-width="1.800" stroke-dasharray="3 3" /><circle cx="35" cy="13" r="5.500" fill=${B} stroke=${W} stroke-width="2" /><circle cx="13" cy="35" r="5.500" fill=${B} stroke=${W} stroke-width="2" />`],
   cinq: ['#E9E4F8', html`<path d="M7 34h34" stroke=${E} stroke-width="3" /><g stroke=${E} stroke-width="2.500"><circle cx="7" cy="34" r="4.500" fill="#BDE89A" /><circle cx="15.500" cy="34" r="4.500" fill="#AED0F8" /><circle cx="24" cy="34" r="4.500" fill="#F6BAD6" /><circle cx="32.500" cy="34" r="4.500" fill="#FFE07F" /><circle cx="41" cy="34" r="4.500" fill="#CDBBF2" /></g><rect x="13" y="6" width="22" height="20" rx="5" fill=${E} /><text x="24" y="22" text-anchor="middle" font-size="17" font-weight="850" fill=${J}>?</text>`],
   ia: ['#FFE9A8', html`<rect x="6" y="8" width="36" height="24" rx="7" fill=${E} /><path d="M14 16l6 3M34 16l-6 3" stroke=${J} stroke-width="3.200" stroke-linecap="round" /><path d="M16 24q8 5 16 0" fill="none" stroke=${J} stroke-width="3.200" stroke-linecap="round" /><path d="M8 37h14" stroke=${R} stroke-width="4" stroke-linecap="round" /><path d="M28 39q6-8 12-2" fill="none" stroke=${R} stroke-width="4" stroke-linecap="round" /><path d="M24 34v9" stroke=${E} stroke-width="2.500" stroke-dasharray="2 3" />`],
   code: ['#FFD8D3', html`<path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke=${E} stroke-width="4" /><rect x="9" y="21" width="30" height="21" rx="5" fill=${J} stroke=${E} stroke-width="2.500" /><g fill=${E}>${[0, 1, 2, 3, 4, 5].map((i) => html`<rect x=${15 + (i % 3) * 7} y=${26 + Math.floor(i / 3) * 6.500} width="4.500" height="4.500" rx="1.200" />`)}</g>`],
@@ -148,14 +149,14 @@ function dessinValise(k) {
 /** Sens interdit à deux. 0 vos grilles · 1 l'indice · 2 vert · 3 neutre ou interdit · 4 le but */
 function dessinDuo(k) {
   const MOTS = ['plage', 'sable', 'train', 'pont', 'radio', 'été', 'pluie', 'quai', 'phare'], MOI = 'vnnxvnvnn', LUI = 'nvvnnxnvn';
-  const case_ = (x, y, i, cle, o = {}) => { const c = cle[i], f = o.trouve ? V : c === 'v' ? '#EAF8DB' : c === 'x' ? '#FBE4E1' : W, b = o.trouve || c === 'v' ? V : c === 'x' ? R : '#E4E9E1'; return html`${Bloc(x, y, 30, 20, f, 5, { stroke: b, 'stroke-width': 2 })}${T(x + 15, y + 13.5, MOTS[i], { s: 8.5 })}${o.pastille ? html`<circle cx=${x + 2} cy=${y + 1} r="5" fill="#7E8A82" />${T(x + 2, y + 4, 'L', { s: 7, c: W })}` : ''}`; };
+  const case_ = (x, y, i, cle, o = {}) => { const c = cle[i], f = o.trouve ? V : c === 'v' ? '#EAF8DB' : c === 'x' ? '#FBE4E1' : W, b = o.trouve || c === 'v' ? V : c === 'x' ? R : '#E4E9E1'; return html`${Bloc(x, y, 30, 20, f, 5, { stroke: b, 'stroke-width': 2 })}${T(x + 15, y + 13.5, MOTS[i], { s: 8.5 })}${o.pastille ? html`<circle cx=${x + 2} cy=${y + 1} r="5" fill="#7E8A82" />${T(x + 2, y + 4, 'T', { s: 7, c: W })}` : ''}`; };
   const grille = (x0, y0, cle, o = {}) => MOTS.map((_, i) => case_(x0 + (i % 3) * 33, y0 + Math.floor(i / 3) * 23, i, cle, { trouve: o.trouves?.includes(i), pastille: o.neutre === i }));
   return html`<g class="fond" style=${si(k === 0)}>${T(64, 16, 'Toi', { s: 12 })}${grille(16, 24, MOI)}${T(176, 16, 'Léa', { s: 12 })}${grille(128, 24, LUI)}${T(120, 122, 'Chacun ses couleurs', { s: 12, g: 550 })}</g>
-    <g class="fond" style=${si(k > 0)}>${T(64, 16, 'Ce que voit Léa', { s: 12 })}${grille(16, 24, LUI, { trouves: k >= 2 ? [1] : [], neutre: k >= 3 ? 0 : -1 })}</g>
+    <g class="fond" style=${si(k > 0)}>${T(64, 16, 'Tes couleurs', { s: 12 })}${grille(16, 24, MOI, { trouves: k >= 2 ? [0] : [], neutre: k >= 3 ? 5 : -1 })}</g>
     ${Bulle(178, 52, 'plage 2', { vu: k >= 1 && k < 4, f: J })}${T(178, 82, k === 1 ? 'Ton indice' : '', { s: 11, g: 550 })}
-    <g class="fond" style=${si(k === 2)}>${T(178, 92, 'sable : vert !', { s: 12, c: '#3C7F0A' })}${T(178, 108, 'Léa continue', { s: 11, g: 550 })}</g>
-    <g class="fond" style=${si(k === 3)}>${T(178, 92, 'plage : neutre', { s: 12 })}${T(178, 108, 'le tour s’arrête', { s: 11, g: 550 })}${Bloc(146, 114, 64, 14, '#FBE4E1', 5, { stroke: R, 'stroke-width': 2 })}${T(178, 124.5, 'rouge : perdu', { s: 8.5 })}</g>
-    ${k === 2 ? Doigt(64, 46, true) : k === 3 ? Doigt(31, 46, true) : ''}
+    <g class="fond" style=${si(k === 2)}>${T(178, 92, 'plage : vert !', { s: 12, c: '#3C7F0A' })}${T(178, 108, 'Léa continue', { s: 11, g: 550 })}</g>
+    <g class="fond" style=${si(k === 3)}>${T(178, 92, 'été : neutre', { s: 12 })}${T(178, 108, 'le tour s’arrête', { s: 11, g: 550 })}${Bloc(146, 114, 64, 14, '#FBE4E1', 5, { stroke: R, 'stroke-width': 2 })}${T(178, 124.5, 'rouge : perdu', { s: 8.5 })}</g>
+    ${k === 2 ? Doigt(31, 46, true) : k === 3 ? Doigt(97, 69, true) : ''}
     <g class="fond" style=${si(k === 4)}>${T(178, 60, '15 mots verts', { s: 14 })}${T(178, 78, 'en 9 tours', { s: 13 })}</g>${Couronne(178, 98, k === 4)}`;
 }
 
@@ -168,11 +169,31 @@ function dessinArrets(k) {
     <g class="fond" style=${si(k >= 1 && k <= 4)}>${T(28, 20, 'La pile', { s: 12, a: 'start' })}${k <= 2 || k === 4 ? coeurs(3) : coeurs(2)}</g>
     ${[8, 23, 41].map((n, i) => carte(46 + i * 40, 62, n, { vu: k === 1 || k === 2 }))}${k === 1 ? Fleche(40, 100, 140, 100) : ''}
     ${carte(166, 62, 61, { vu: k === 2 || k === 3, f: k === 3 ? '#FBE4E1' : W, b: k === 3 ? R : E })}
-    <g class="fond" style=${si(k === 2)}>${Bloc(132, 96, 92, 26, V, 13)}${T(178, 113.5, 'Poser mon 61', { s: 11.5 })}</g>${k === 2 ? Doigt(206, 116, true) : ''}
+    <g class="fond" style=${si(k === 2)}>${Bloc(100, 88, 116, 26, V, 13)}${T(146, 105.5, 'Poser mon 61', { s: 11.5 })}</g>${k === 2 ? Doigt(204, 101, true) : ''}
     <g class="fond" style=${si(k === 3)}>${T(70, 58, 'Léa avait', { s: 12 })}${T(70, 78, 'le 52 !', { s: 16, c: R })}${T(120, 116, 'Une vie en moins', { s: 12, g: 550 })}</g>
     <g class="fond" style=${si(k === 4)}>${Bloc(70, 30, 100, 26, P, 13, { stroke: E, 'stroke-width': 2 })}${T(120, 47.5, 'Frein (tous)', { s: 12 })}</g>
     ${[[60, 'Toi', 23], [120, 'Léa', 52], [180, 'Tom', 77]].map(([x, nom, n]) => html`<g class="fond" style=${si(k === 4)}>${T(x, 76, nom, { s: 11, g: 550 })}${Bloc(x - 15, 82, 30, 30, W, 7, { stroke: E, 'stroke-width': 2.5 })}${T(x, 102, n, { s: 14 })}<path d=${`M${x - 11} 97h22`} stroke=${R} stroke-width="3" stroke-linecap="round" /></g>`)}
     <g class="fond" style=${si(k === 5)}>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => html`${Bloc(14 + (n - 1) * 27.5, 62, 22, 22, n <= 5 ? V : P, 6)}${T(25 + (n - 1) * 27.5, 77.5, n, { s: 11 })}`)}${T(120, 108, 'Niveau 5 : 5 numéros chacun', { s: 12, g: 550 })}</g>${Couronne(120, 40, k === 5)}`;
+}
+
+/** Le plan du réseau. 0 la carte · 1 les morceaux · 2 poser · 3 relier · 4 les bouts · 5 la fin */
+function dessinReseau(k) {
+  const X0 = 14, Y0 = 8, PAS = 28, route = '#56625A';
+  const cel = (l, c) => [X0 + c * PAS, Y0 + l * PAS];
+  const arret = (l, c, f, t) => { const [x, y] = cel(l, c); return html`<circle cx=${x + 7} cy=${y + 7} r="6" fill=${f} stroke=${W} stroke-width="1.500" />${T(x + 7, y + 10, t, { s: 7, c: f === J ? E : W })}`; };
+  const morceau = (x, y, m, o = {}) => html`<g class="bouge" style=${{ ...en(x, y), ...si(o.vu ?? true) }}>${o.cadre ? Bloc(-1, -1, PAS, PAS, W, 4, { stroke: E, 'stroke-width': 1.5 }) : ''}<g stroke=${route} stroke-width="9">${[[1, 'M13 13V0'], [2, 'M13 13H26'], [4, 'M13 13V26'], [8, 'M13 13H0']].filter(([d]) => m & d).map(([, d]) => html`<path d=${d} />`)}</g><rect x="8.500" y="8.500" width="9" height="9" fill=${route} />${o.bout ? html`<circle cx=${o.bout[0]} cy=${o.bout[1]} r="3.500" fill=${R} stroke=${W} stroke-width="1.500" />` : ''}</g>`;
+  const grille = html`${[0, 1, 2, 3].map((l) => [0, 1, 2, 3].map((c) => Bloc(cel(l, c)[0], cel(l, c)[1], PAS - 2, PAS - 2, W, 4)))}`;
+  // la ligne qui relie les deux B : (0,0) → (0,1) → (1,1) → (2,1) → (2,2)
+  const ligne = [[0, 0, 2], [0, 1, 12], [1, 1, 5], [2, 1, 3], [2, 2, 8]];
+  const nPoses = k >= 4 ? 6 : k >= 3 ? 5 : k >= 2 ? 1 : 0;
+  return html`<g class="fond" style=${si(k !== 1)}>${grille}${arret(0, 0, B, 'G')}${arret(2, 2, B, 'G')}${arret(1, 3, J, 'É')}${arret(3, 0, J, 'É')}</g>
+    ${ligne.map(([l, c, m], i) => morceau(...cel(l, c), m, { vu: k !== 1 && i < nPoses }))}${morceau(...cel(3, 3), 7, { vu: k >= 4 && k !== 1, bout: [13, 2] })}
+    <g class="fond" style=${si(k === 1)}>${T(120, 26, 'Les 3 morceaux de la manche', { s: 12 })}</g>
+    ${[[10, 60], [12, 105], [7, 150]].map(([m, x], i) => html`<g class="fond" style=${si(k === 1)}>${morceau(x, 50, m, { cadre: true })}${T(x + 13, 96, ['droite', 'virage', 'en T'][i], { s: 10, g: 550 })}</g>`)}
+    <g class="fond" style=${si(k === 2)}>${T(178, 40, 'Pose-le,', { s: 12 })}${T(178, 56, 'touche-le', { s: 12 })}${T(178, 72, 'pour tourner', { s: 12 })}</g>${k === 2 ? Doigt(...[X0 + 12, Y0 + 14], true) : ''}
+    <g class="fond" style=${si(k === 3)}>${T(178, 48, 'Gare reliée', { s: 13, c: '#3C7F0A' })}${T(178, 66, '+6 points', { s: 15 })}</g>
+    <g class="fond" style=${si(k === 4)}>${T(178, 48, 'Ce bout de route', { s: 11.5 })}${T(178, 63, 'ne mène nulle part', { s: 11.5 })}${T(178, 82, '−1 point', { s: 15, c: R })}</g>
+    <g class="fond" style=${si(k === 5)}>${T(178, 58, 'Après 8 manches', { s: 12 })}${T(178, 76, 'le meilleur gagne', { s: 12 })}</g>${Couronne(178, 30, k === 5)}`;
 }
 
 const DEMOS = {
@@ -240,6 +261,7 @@ const DEMOS = {
   // ————— Les mini-jeux —————
   piegesDuo: [['À deux, vous jouez ensemble. Chacun voit ses couleurs : ses mots verts, que l’autre doit trouver.', 'Donne un indice : un seul mot et un chiffre.', 'L’autre touche les mots. Vert : bravo, il continue.', 'Neutre : le tour s’arrête. Rouge, le sens interdit : perdu !', 'Trouvez les 15 mots verts en 9 tours.'], dessinDuo, 130],
   arrets: [['Chacun reçoit des numéros d’arrêt secrets, de 1 à 100.', 'Sans parler, posez-les tous dans l’ordre, du plus petit au plus grand.', 'Pas de tour : pose ton plus petit numéro quand tu le sens.', 'Trop tôt ? Quelqu’un avait plus petit : une vie en moins.', 'Bloqués ? Le frein : chacun retire son plus petit numéro.', 'À chaque niveau, un numéro de plus chacun. Passez-les tous !'], dessinArrets, 130],
+  reseau: [['Chacun a sa carte de la ville, avec les mêmes arrêts : 4 paires de couleurs.', 'À chaque manche, tout le monde reçoit les mêmes 3 morceaux de route.', 'Pose-les où tu veux sur ta carte. Touche un morceau pour le tourner.', 'Relie les deux arrêts de même couleur : 6 points.', 'Chaque bout de route qui ne mène nulle part coûte 1 point.', 'Après 8 manches, le meilleur réseau gagne.'], dessinReseau, 130],
   reflexe: [['Rouge : attends…', 'Vert !', 'Tape vite !'], (k) => html`${Bloc(90, 8, 60, 110, E, 16)}<circle cx="120" cy="38" r="20" fill=${k ? '#4B5A50' : R} /><circle cx="120" cy="88" r="20" fill=${k ? V : '#4B5A50'} />${Doigt(k === 2 ? 122 : 178, k === 2 ? 88 : 92, k === 2)}`],
   chrono: [['Ouvre à 6 secondes pile.', 'Le chrono disparaît : compte !', 'Ouvre les portes !'], (k) => html`${Bloc(26, 14, 92, 102, E, 12)}${Bloc(34, 22, 76, 86, '#DDF4C6', 4)}<g><rect x="34" y="22" width="38" height="86" fill=${V} stroke=${W} stroke-width="2" class="bouge" style=${en(k === 2 ? -24 : 0, 0)} /><rect x="72" y="22" width="38" height="86" fill=${V} stroke=${W} stroke-width="2" class="bouge" style=${en(k === 2 ? 24 : 0, 0)} /></g>${T(178, 58, ['1,2 s', '· · ·', '6,0 s'][k], { s: 24 })}${Doigt(k === 2 ? 178 : 200, k === 2 ? 84 : 92, k === 2)}`],
   compte: [['Regarde bien…', 'Ils disparaissent.', 'Combien étaient-ils ?'], (k) => html`${Bloc(20, 10, 130, 110, E, 12)}<g class="fond" style=${si(k === 0)}>${[[45, 35], [80, 28], [120, 45], [60, 70], [100, 80], [130, 100], [40, 100]].map(([x, y]) => html`<circle cx=${x} cy=${y} r="8" fill=${V} />`)}</g>${T(85, 78, k ? '?' : '', { c: W, s: 40 })}${Bulle(192, 62, '7 !', { vu: k === 2, f: V })}`],

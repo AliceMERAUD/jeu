@@ -15,8 +15,9 @@ import { imposteur } from './imposteur.js';
 import { ia } from './ia.js';
 import { cinq } from './cinq.js';
 import { arrets } from './arrets.js';
+import { reseau } from './reseau.js';
 
-export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, ia, code, qui, dix, valise, bingo, blind };
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, ia, code, qui, dix, valise, bingo, blind };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
 
