@@ -1,10 +1,10 @@
 // Choisir un jeu, et lire ses règles.
 import { html, pluriel, useEffect, useState } from '../ui.js';
-import { JEUX, FAMILLES } from '../jeux/index.js';
+import { JEUX, FAMILLES, jouable, selon, combien } from '../jeux/index.js';
 import { REGLES } from '../jeux/killer.js';
 import { Demo, Icone } from '../images.js';
 
-export const jouable = (jeu, nb) => nb >= jeu.min && nb <= jeu.max;
+export { jouable, selon, combien };
 
 /** Les deux jeux qui tournent en fond pendant tout le trajet. Ils se lancent à part. */
 const EN_FOND = {
@@ -26,7 +26,7 @@ export const Tuile = ({ jeu, onJeu, petit, ferme, choisi, voix = [] }) => html`<
 /** Tous les jeux d'un coup. nb : le nombre de joueurs, pour griser ceux qui ne vont pas. onJeu(id, jouable). voix(id) : qui a voté pour lui. */
 export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => fond || !j.fond).map((j) => {
   const ok = nb === undefined || jouable(j, nb);
-  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
+  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
 })}</nav>`;
 
 /** Le jeu le plus demandé, pour aider l'hôte à trancher. */
@@ -37,10 +37,9 @@ export function plusVote(votes) {
   return max ? { jeux: Object.keys(n).filter((id) => n[id] === max).map((id) => JEUX[id].nom), voix: max } : null;
 }
 
-export const combien = (jeu) => `${jeu.min} à ${jeu.max} joueurs`;
 
 /** La page d'un jeu : l'animation d'abord, puis son nom. */
-export const FicheJeu = ({ jeu }) => html`<${Demo} id=${jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${combien(jeu)}. ${jeu.resume}</p></div>`;
+export const FicheJeu = ({ jeu: brut, nb }) => { const jeu = selon(brut, nb); return html`<${Demo} id=${jeu.demo ?? jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu)}. ${jeu.resume}</p></div>`; };
 
 /** Les règles, dans une feuille qui monte du bas. L'animation d'abord, le texte complet juste derrière.
  *  jeu : null pour la liste de tous les jeux. ecrit : ouvrir directement le texte. action : { texte, faire } pour le gros bouton. */
@@ -48,13 +47,13 @@ export const FicheJeu = ({ jeu }) => html`<${Demo} id=${jeu.id} /><div class="ti
 const parties = (regles) => regles.reduce((t, r) => { if (r.startsWith('## ')) t.push({ titre: r.slice(3), l: [] }); else (t.at(-1) ?? t[t.push({ titre: null, l: [] }) - 1]).l.push(r); return t; }, []);
 
 export function PanneauRegles({ jeu: depart, fermer, ecrit = false, action, note, nb }) {
-  const [id, ouvrir] = useState(depart?.id ?? null), [texte, lire] = useState(ecrit), jeu = INFOS[id], a = action?.(jeu) ?? null;
+  const [id, ouvrir] = useState(depart?.id ?? null), [texte, lire] = useState(ecrit), jeu = selon(INFOS[id], nb), a = action?.(jeu) ?? null;
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const tete = (titre) => html`<div class="fiche"><h2>${titre}</h2><button class="croix" aria-label="Fermer" onClick=${fermer}>×</button></div>`;
   if (!jeu) return html`<div class="par-dessus feuille" role="dialog" aria-label="Tous les jeux">${tete('Tous les jeux')}<${GrilleJeux} nb=${nb} fond onJeu=${ouvrir} /></div>`;
   return html`<div key=${`${id}${texte}`} class="par-dessus feuille" role="dialog" aria-label=${`Règles : ${jeu.nom}`}>
     ${tete(jeu.nom)}
-    ${texte ? parties(jeu.regles).map(({ titre, l }, i) => html`${titre && html`<h3 key=${`t${i}`} class="titre-regles">${titre}</h3>`}<ol key=${i} class=${'suite-regles' + (titre && l.length < 2 ? ' seule' : '')}>${l.map((r) => html`<li>${r}</li>`)}</ol>`) : html`<${Demo} id=${jeu.id} /><p class="note">${combien(jeu)}. ${jeu.resume}</p>`}${note?.(jeu)}
+    ${texte ? parties(jeu.regles).map(({ titre, l }, i) => html`${titre && html`<h3 key=${`t${i}`} class="titre-regles">${titre}</h3>`}<ol key=${i} class=${'suite-regles' + (titre && l.length < 2 ? ' seule' : '')}>${l.map((r) => html`<li>${r}</li>`)}</ol>`) : html`<${Demo} id=${jeu.demo ?? jeu.id} /><p class="note">${jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu)}. ${jeu.resume}</p>`}${note?.(jeu)}
     <footer class="barre-bas">${a ? html`<button class="principal large" onClick=${a.faire}>${a.texte}</button>` : html`<button class="principal large" onClick=${fermer}>J’ai compris</button>`}
       ${!ecrit && html`<button class="lien" onClick=${() => lire(!texte)}>${texte ? 'Revoir l’animation' : 'Règles détaillées'}</button>`}
       ${!depart && html`<button class="lien" onClick=${() => { lire(false); ouvrir(null); }}>Voir un autre jeu</button>`}</footer></div>`;

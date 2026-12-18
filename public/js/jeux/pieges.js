@@ -1,18 +1,20 @@
 // Mots piégés : deux équipes. Le meneur fait deviner un mot, l'équipe d'en face a posé des mots pièges.
 import { refuser, paquet, entier, themesValides, persoValides } from './commun.js';
 import { chercher, comparer, estConnu, estTrouve, estVide, propre, tropProche } from './texte.js';
+import { creerDuo, agirDuo, partirDuo, vueDuo, reglesDuo, resumeDuo } from './duo.js';
 
 const DUREE_VOTE = 25_000;
 
 export const pieges = {
   id: 'pieges',
   famille: 'Mots',
-  vainqueurs(etat) { const [a, b] = etat.equipes; return a.score === b.score ? [] : (a.score > b.score ? a : b).joueurs; },
+  vainqueurs(etat) { if (etat.mode === 'duo') return []; const [a, b] = etat.equipes; return a.score === b.score ? [] : (a.score > b.score ? a : b).joueurs; },
   nom: 'Sens interdit',
   resume: 'Deux équipes. Fais deviner ton mot sans dire les mots interdits posés sur ta route par l’équipe d’en face.',
   min: 4,
   max: 16,
   equipes: true,
+  duo: { resume: resumeDuo, regles: reglesDuo, demo: 'piegesDuo' }, // à 2 : la version coopérative (duo.js)
   regles: [
     'À chaque manche, le meneur d’une équipe reçoit un mot à faire deviner.',
     'L’équipe d’en face voit ce mot. Elle discute, propose des mots pièges et vote : les plus votés deviennent les pièges.',
@@ -20,6 +22,7 @@ export const pieges = {
     'Si le meneur dit un mot piège, même mal écrit, la manche s’arrête et l’équipe d’en face marque 1 point.',
     'Si son équipe trouve le mot à temps, elle marque 1 point. Si le temps est écoulé, personne ne marque.',
     'Ensuite, c’est à l’autre équipe de jouer.',
+    'À deux, Sens interdit se joue en équipe, avec une grille de 25 mots : ses règles s’affichent quand vous êtes deux.',
   ],
 
   reglages(r = {}) {
@@ -38,6 +41,7 @@ export const pieges = {
   /** joueurs : [{ id, nom, equipe: 0|1 }] */
   creer(joueurs, reglages, ctx) {
     const s = this.reglages(reglages);
+    if (joueurs.length === 2) return creerDuo(joueurs, s, ctx);
     const equipes = [0, 1].map((e) => ({
       nom: ctx.nomsEquipes?.[e] || ['Côté fenêtre', 'Côté couloir'][e],
       joueurs: joueurs.filter((j) => j.equipe === e).map((j) => j.id),
@@ -55,9 +59,10 @@ export const pieges = {
     return etat;
   },
 
-  passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', tour: etat.tour } : null),
+  passage: (etat) => (etat.mode !== 'duo' && etat.phase === 'resultat' ? { type: 'suivant', tour: etat.tour } : null),
 
   agir(etat, pid, a, ctx) {
+    if (etat.mode === 'duo') return agirDuo(etat, pid, a, ctx);
     const role = roleDe(etat, pid);
     const actions = {
       changer() {
@@ -167,6 +172,7 @@ export const pieges = {
 
   /** À appeler régulièrement : renvoie vrai si un chrono est arrivé au bout. */
   tic(etat, ctx) {
+    if (etat.mode === 'duo') return false;
     if (etat.fin && ctx.maintenant >= etat.fin) {
       echeance(etat, ctx);
       return true;
@@ -180,6 +186,7 @@ export const pieges = {
 
   arriver(etat, joueur) {
     etat.joueurs.push({ id: joueur.id, nom: joueur.nom });
+    if (etat.mode === 'duo') return undefined; // à deux, on regarde
     const [a, b] = etat.equipes;
     const e = joueur.equipe ?? (a.joueurs.length <= b.joueurs.length ? 0 : 1);
     etat.equipes[e].joueurs.push(joueur.id);
@@ -187,6 +194,7 @@ export const pieges = {
   },
 
   partir(etat, pid, ctx) {
+    if (etat.mode === 'duo') return partirDuo(etat, pid);
     const e = etat.equipes.find((x) => x.joueurs.includes(pid));
     if (!e || etat.phase === 'fin') return;
     const i = e.joueurs.indexOf(pid);
@@ -205,6 +213,7 @@ export const pieges = {
 
   /** Ce que le joueur a le droit de voir. Les secrets ne quittent jamais le serveur. */
   vue(etat, pid) {
+    if (etat.mode === 'duo') return vueDuo(etat, pid);
     const role = roleDe(etat, pid);
     const piegeur = role === 'piegeur';
     const fini = etat.phase === 'resultat' || etat.phase === 'fin';

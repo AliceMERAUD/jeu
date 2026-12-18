@@ -1,8 +1,10 @@
 // Mots piégés sur un téléphone qu'on se passe. On parle à voix haute, les piégeurs gardent le téléphone.
 import { html, Confirmer, Relais, Saisie, liste, nomDe } from '../ui.js';
 import { EnTete, Final, MotSecret, Resultat } from './pieges.js';
+import { DuoLocal } from './duo.js';
 
 export function PiegesLocal({ vueDe, agir, boutonsFin }) {
+  if (vueDe(null).mode === 'duo') return html`<${DuoLocal} vueDe=${vueDe} agir=${agir} boutonsFin=${boutonsFin} />`;
   const public_ = vueDe(null);
   const { meneur, active, phase, tour } = public_;
   const adverse = public_.equipes[1 - active];

@@ -1,6 +1,7 @@
 // Mots piégés, chacun son téléphone.
 import { html, Bandeau, Plan, Saisie, nomDe, liste, useEffect, useHaut, useRef, useState } from '../ui.js';
 import { Suivant } from './commun.js';
+import { DuoSalon } from './duo.js';
 
 const TITRES = { pret: 'Mot secret', passage: 'Mot secret', pieges: 'Pièges', 'pieges-poses': 'Prêts ?', devine: 'Devinez', vote: 'Vote', resultat: 'Arrêt', fin: 'Terminus' };
 const ISSUES = { trouve: (v) => `eq${v.gagnante}`, piege: (v) => `eq${v.gagnante}`, temps: () => 'nul', passe: () => 'nul' };
@@ -162,6 +163,7 @@ function Vote({ v, jeu }) {
 }
 
 export function PiegesSalon({ v, jeu, decalage, boutonsFin }) {
+  if (v.mode === 'duo') return html`<${DuoSalon} v=${v} jeu=${jeu} decalage=${decalage} boutonsFin=${boutonsFin} />`;
   const meneur = nomDe(v, v.meneur);
   const corps = {
     pret: () => (v.role === 'meneur' ? html`

@@ -64,7 +64,7 @@ export function Salon({ l }) {
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`${podium}<p class="note">L’hôte peut relancer une partie.</p>`} />
       ${acces(true)}${panneau}<${Chat} occupe=${enPleinJeu && !!l.partie.depart && !l.partie.ontFini.includes(s.moi) && l.partie.ordre.includes(s.moi)} />
-      ${panneauPalmares}${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      ${panneauPalmares}${regles && html`<${PanneauRegles} jeu=${jeu} nb=${l.partie.mode === 'duo' ? 2 : undefined} fermer=${() => montrerRegles(false)} />`}
       <div class="menu"><details>
         <summary>Salon ${s.code}</summary>
         <${Joueurs} l=${l} s=${s} hote=${hote} />
@@ -80,12 +80,12 @@ export function Salon({ l }) {
 
   const connectes = s.joueurs.filter((j) => j.connecte);
   const nb = connectes.length, possible = jouable(jeu, nb), tete = plusVote(s.votes);
-  const desequilibre = jeu.equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
+  const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
   const nomHote = s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte', electeurs = (id) => s.joueurs.filter((j) => s.votes[j.id] === id).map((j) => j.nom);
   // L'hôte touche un jeu : il le choisit. Les autres voient ses règles et peuvent voter pour lui.
   const toucher = (id, ok) => { if (hote && ok) { l.agir('choisir', { jeu: id }); aller('fiche'); } else montrerRegles(id); };
   const voter = (j) => (!j || hote || !JEUX[j.id] || !jouable(j, nb) ? null : s.votes[s.moi] === j.id ? { texte: 'C’est déjà ton vote', faire: () => montrerRegles(false) } : { texte: 'Voter pour ce jeu', faire: () => { l.agir('voter', { jeu: j.id }); montrerRegles(false); } });
-  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} ecrit=${regles === true} fermer=${() => montrerRegles(false)} action=${regles === true ? undefined : voter}
+  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} nb=${nb} ecrit=${regles === true} fermer=${() => montrerRegles(false)} action=${regles === true ? undefined : voter}
     note=${(j) => electeurs(j.id).length > 0 && html`<p class="note">${electeurs(j.id).length > 1 ? 'Ont voté' : 'A voté'} pour ce jeu : ${liste(electeurs(j.id))}.</p>`} />`;
   const commun = html`${panneau}<${Chat} />${feuille}${panneauPalmares}`;
 
@@ -93,8 +93,8 @@ export function Salon({ l }) {
     ${coupure}${appel}
     <${Bandeau} retour=${() => aller('salle')} texte="" />
     <div class="corps">
-      <${FicheJeu} key=${jeu.id} jeu=${jeu} />${panneauKiller}
-      ${jeu.equipes && html`<section><h2>Les équipes</h2>
+      <${FicheJeu} key=${jeu.id} jeu=${jeu} nb=${nb} />${panneauKiller}
+      ${equipes && html`<section><h2>Les équipes</h2>
         <div class="equipes">
           ${[0, 1].map((e) => html`<div key=${e} class=${`equipe eq${e}`}>
             <h3>${s.nomsEquipes[e]}</h3>
@@ -107,7 +107,7 @@ export function Salon({ l }) {
       ${jeu.ajouts && html`<section><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}</h2>
         <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
         <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
-      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} />`}
+      ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} nb=${nb} />`}
       ${commun}
       <footer class="barre-bas">
         ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>

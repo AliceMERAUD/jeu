@@ -18,3 +18,9 @@ import { cinq } from './cinq.js';
 export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, ia, code, qui, dix, valise, bingo, blind };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
+
+/** Peut-on y jouer à nb ? Sens interdit se joue aussi à deux, autrement. */
+export const jouable = (jeu, nb) => (nb >= jeu.min && nb <= jeu.max) || (!!jeu.duo && nb === 2);
+/** Le jeu tel qu'on le joue à ce nombre : à deux, Sens interdit a ses propres règles et sa propre animation. */
+export const selon = (jeu, nb) => (jeu?.duo && nb === 2 ? { ...jeu, ...jeu.duo } : jeu);
+export const combien = (jeu) => (jeu.duo ? `2 joueurs, ou ${jeu.min} à ${jeu.max}` : `${jeu.min} à ${jeu.max} joueurs`);

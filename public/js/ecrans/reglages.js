@@ -162,7 +162,7 @@ export function Reglages({ jeu, r, onChange, local, ...plus }) {
   const nb = r.themes?.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
   return html`<section class="reglages">
     <h2>Réglages</h2>
-    ${CHAMPS[jeu](r, (cle) => (v) => onChange({ [cle]: v }), local, onChange, plus)}
+    ${jeu === 'pieges' && plus.nb === 2 ? html`<p class="note">À deux : une grille de 25 mots, 9 tours. Choisis les thèmes des mots.</p>` : CHAMPS[jeu](r, (cle) => (v) => onChange({ [cle]: v }), local, onChange, plus)}
     ${r.themes && html`<details class="themes">
       <summary>Mots : ${r.themes.length ? pluriel(r.themes.length, 'thème') : 'tous les thèmes'}, ${nb + r.perso.length} mots</summary>
       <${Puces} choix=${CATEGORIES.map((c) => [c.id, c.nom])} actifs=${r.themes} onChange=${(themes) => onChange({ themes })} />
@@ -190,4 +190,4 @@ const RESUMES = {
   imposteur: (r) => `${r.imposteurs > 1 ? `${r.imposteurs} imposteurs` : 'Un imposteur'} par mini-jeu, ${r.manches} mini-jeux.`,
   blind: (r) => `${r.playlist ? `${r.titres} morceaux de la playlist « ${r.playlist.titre} ».` : 'L’hôte choisit la playlist.'}`,
 };
-export const Resume = ({ jeu, r }) => html`<p class="note">${RESUMES[jeu](r)}</p>`;
+export const Resume = ({ jeu, r, nb }) => html`<p class="note">${jeu === 'pieges' && nb === 2 ? 'À deux : une grille de 25 mots, 9 tours.' : RESUMES[jeu](r)}</p>`;

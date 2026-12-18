@@ -10,6 +10,8 @@ Le style d'avant décembre 2026 (grand bandeau vert, pictos en couleur) est gard
 ## Les jeux
 
 **Sens interdit** (4 à 16 joueurs, deux équipes). Le meneur fait deviner un mot à son équipe. Avant, l'équipe d'en face a discuté, proposé et voté des mots pièges. S'il en dit un, elle marque le point.
+
+**Sens interdit à deux** : à 2 joueurs, Sens interdit devient coopératif, d'après *Codenames Duet*. Une grille de 25 mots ; chacun voit ses couleurs à lui (9 mots verts à faire trouver à l'autre, 3 sens interdits). On se donne à tour de rôle un indice d'un mot et un chiffre, et il faut trouver les 15 mots verts en 9 tours sans toucher un sens interdit. Sur un seul téléphone, on se le passe et l'indice se dit à voix haute.
 Le temps des pièges (30 s à 3 min), le temps pour deviner, le nombre de pièges et de manches se règlent avant la partie.
 
 **Ticket unique** (3 à 12 joueurs, coopératif), d'après les règles de *Just One*. Chacun écrit un indice pour le devin, les indices identiques s'annulent.

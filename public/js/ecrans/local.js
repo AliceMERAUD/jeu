@@ -106,7 +106,7 @@ export function Local({ avertir, quitter, voulu }) {
         boutonsFin=${html`${e.choix === 'blind' ? html`<${RejouerBlind} r=${jeu.reglages(e.reglages.blind)} local playlist=${playlist} regler=${(c) => { e.reglages.blind = jeu.reglages({ ...e.reglages.blind, ...c }); sauver(); }} rejouer=${lancer} />` : html`<button class="principal large" onClick=${lancer}>Rejouer</button>`}
           <button class="simple large" onClick=${() => { ranger(); aller('jeux'); sauver(); }}>Changer de jeu ou de joueurs</button>`} />
       ${acces(true)}${panneau}
-      ${regles && html`<${PanneauRegles} jeu=${jeu} fermer=${() => montrerRegles(false)} />`}
+      ${regles && html`<${PanneauRegles} jeu=${jeu} nb=${e.partie?.mode === 'duo' ? 2 : undefined} fermer=${() => montrerRegles(false)} />`}
       ${e.partie.phase !== 'fin' && html`<div class="sortie"><${Confirmer} classe="lien" question="Vraiment arrêter ?" onOui=${() => { ranger(); if (e.trajet) rouvrirProchain(e.trajet); aller('jeux'); sauver(); }}>Arrêter la partie<//></div>`}
     <//>`;
   }
@@ -121,15 +121,15 @@ export function Local({ avertir, quitter, voulu }) {
   const r = jeu.reglages(e.reglages[e.choix]);
 
   const ouvrirJeu = (id, ok) => { if (!ok) return montrerRegles(id); e.choix = id; sauver(); return aller('fiche'); };
-  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} ecrit=${regles === true} fermer=${() => montrerRegles(false)} />`;
+  const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} nb=${nb} ecrit=${regles === true} fermer=${() => montrerRegles(false)} />`;
 
   // 3. Un jeu : son animation, ses réglages, et on lance.
   if (page === 'fiche' && possible) return html`<main class="preparation">
     <${Bandeau} retour=${() => aller('jeux')} texte="" />
     <div class="corps">
-      <${FicheJeu} key=${jeu.id} jeu=${jeu} />
+      <${FicheJeu} key=${jeu.id} jeu=${jeu} nb=${nb} />
       ${jeu.ordreFixe && html`<p class="note">Le jeu suit l’ordre de votre liste : mettez-la dans l’ordre des sièges. <button class="lien" onClick=${() => aller('joueurs')}>Voir la liste</button></p>`}
-      ${jeu.equipes && html`<section><h2>Les équipes</h2><p class="note">Touche une équipe pour en changer.</p><ul class="joueurs">${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
+      ${jeu.equipes && !(jeu.duo && nb === 2) && html`<section><h2>Les équipes</h2><p class="note">Touche une équipe pour en changer.</p><ul class="joueurs">${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
         <button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button></li>`)}</ul>
         <button class="simple large" onClick=${() => { melanger(e.joueurs).forEach((j, i) => { j.equipe = i % 2; }); sauver(); }}>Mélanger les équipes</button></section>`}
       <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${nb} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />

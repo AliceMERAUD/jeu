@@ -144,6 +144,20 @@ function dessinValise(k) {
 }
 
 /** id → [phrases courtes, une par image ; dessin(k) ; hauteur du cadre si ce n'est pas 130]. */
+/** Sens interdit à deux. 0 vos grilles · 1 l'indice · 2 vert · 3 neutre ou interdit · 4 le but */
+function dessinDuo(k) {
+  const MOTS = ['plage', 'sable', 'train', 'pont', 'radio', 'été', 'pluie', 'quai', 'phare'], MOI = 'vnnxvnvnn', LUI = 'nvvnnxnvn';
+  const case_ = (x, y, i, cle, o = {}) => { const c = cle[i], f = o.trouve ? V : c === 'v' ? '#EAF8DB' : c === 'x' ? '#FBE4E1' : W, b = o.trouve || c === 'v' ? V : c === 'x' ? R : '#E4E9E1'; return html`${Bloc(x, y, 30, 20, f, 5, { stroke: b, 'stroke-width': 2 })}${T(x + 15, y + 13.5, MOTS[i], { s: 8.5 })}${o.pastille ? html`<circle cx=${x + 2} cy=${y + 1} r="5" fill="#7E8A82" />${T(x + 2, y + 4, 'L', { s: 7, c: W })}` : ''}`; };
+  const grille = (x0, y0, cle, o = {}) => MOTS.map((_, i) => case_(x0 + (i % 3) * 33, y0 + Math.floor(i / 3) * 23, i, cle, { trouve: o.trouves?.includes(i), pastille: o.neutre === i }));
+  return html`<g class="fond" style=${si(k === 0)}>${T(64, 16, 'Toi', { s: 12 })}${grille(16, 24, MOI)}${T(176, 16, 'Léa', { s: 12 })}${grille(128, 24, LUI)}${T(120, 122, 'Chacun ses couleurs', { s: 12, g: 550 })}</g>
+    <g class="fond" style=${si(k > 0)}>${T(64, 16, 'Ce que voit Léa', { s: 12 })}${grille(16, 24, LUI, { trouves: k >= 2 ? [1] : [], neutre: k >= 3 ? 0 : -1 })}</g>
+    ${Bulle(178, 52, 'plage 2', { vu: k >= 1 && k < 4, f: J })}${T(178, 82, k === 1 ? 'Ton indice' : '', { s: 11, g: 550 })}
+    <g class="fond" style=${si(k === 2)}>${T(178, 92, 'sable : vert !', { s: 12, c: '#3C7F0A' })}${T(178, 108, 'Léa continue', { s: 11, g: 550 })}</g>
+    <g class="fond" style=${si(k === 3)}>${T(178, 92, 'plage : neutre', { s: 12 })}${T(178, 108, 'le tour s’arrête', { s: 11, g: 550 })}${Bloc(146, 114, 64, 14, '#FBE4E1', 5, { stroke: R, 'stroke-width': 2 })}${T(178, 124.5, 'rouge : perdu', { s: 8.5 })}</g>
+    ${k === 2 ? Doigt(64, 46, true) : k === 3 ? Doigt(31, 46, true) : ''}
+    <g class="fond" style=${si(k === 4)}>${T(178, 60, '15 mots verts', { s: 14 })}${T(178, 78, 'en 9 tours', { s: 13 })}</g>${Couronne(178, 98, k === 4)}`;
+}
+
 const DEMOS = {
   // ————— Les jeux —————
   pieges: [['Ton mot : « plage ».', 'L’autre équipe interdit des mots.', 'Fais-le deviner sans les dire.', 'Trouvé : 1 point !', 'Un mot interdit ? C’est perdu.'], (k) => html`
@@ -207,6 +221,7 @@ const DEMOS = {
     <g class="fond" style=${si(k === 0 || k === 3)}>${[0, 1, 2, 3].map((i) => html`<ellipse cx=${k === 3 ? 60 : 130} cy=${50 - i * 8} rx="18" ry="7" fill=${J} stroke="#C08A1E" stroke-width="1.500" />`)}${T(k === 3 ? 108 : 178, 44, k === 3 ? '185' : '100', { s: 20 })}</g>${Bulle(80, 38, '18 h 12 !', { vu: k === 1, f: V })}${Bulle(160, 30, '18 h 40 !', { vu: k === 1, f: J })}${T(120, 42, k === 2 ? '♪  ?  ★' : '', { s: 24 })}`],
 
   // ————— Les mini-jeux —————
+  piegesDuo: [['À deux, vous jouez ensemble. Chacun voit ses couleurs : ses mots verts, que l’autre doit trouver.', 'Donne un indice : un seul mot et un chiffre.', 'L’autre touche les mots. Vert : bravo, il continue.', 'Neutre : le tour s’arrête. Rouge, le sens interdit : perdu !', 'Trouvez les 15 mots verts en 9 tours.'], dessinDuo, 130],
   reflexe: [['Rouge : attends…', 'Vert !', 'Tape vite !'], (k) => html`${Bloc(90, 8, 60, 110, E, 16)}<circle cx="120" cy="38" r="20" fill=${k ? '#4B5A50' : R} /><circle cx="120" cy="88" r="20" fill=${k ? V : '#4B5A50'} />${Doigt(k === 2 ? 122 : 178, k === 2 ? 88 : 92, k === 2)}`],
   chrono: [['Ouvre à 6 secondes pile.', 'Le chrono disparaît : compte !', 'Ouvre les portes !'], (k) => html`${Bloc(26, 14, 92, 102, E, 12)}${Bloc(34, 22, 76, 86, '#DDF4C6', 4)}<g><rect x="34" y="22" width="38" height="86" fill=${V} stroke=${W} stroke-width="2" class="bouge" style=${en(k === 2 ? -24 : 0, 0)} /><rect x="72" y="22" width="38" height="86" fill=${V} stroke=${W} stroke-width="2" class="bouge" style=${en(k === 2 ? 24 : 0, 0)} /></g>${T(178, 58, ['1,2 s', '· · ·', '6,0 s'][k], { s: 24 })}${Doigt(k === 2 ? 178 : 200, k === 2 ? 84 : 92, k === 2)}`],
   compte: [['Regarde bien…', 'Ils disparaissent.', 'Combien étaient-ils ?'], (k) => html`${Bloc(20, 10, 130, 110, E, 12)}<g class="fond" style=${si(k === 0)}>${[[45, 35], [80, 28], [120, 45], [60, 70], [100, 80], [130, 100], [40, 100]].map(([x, y]) => html`<circle cx=${x} cy=${y} r="8" fill=${V} />`)}</g>${T(85, 78, k ? '?' : '', { c: W, s: 40 })}${Bulle(192, 62, '7 !', { vu: k === 2, f: V })}`],
