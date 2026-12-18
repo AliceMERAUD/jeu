@@ -14,7 +14,7 @@ export const imposteur = {
   id: 'imposteur',
   famille: 'Bluff',
   nom: 'L’imposteur a triché',
-  resume: '15 mini-jeux. À chaque manche, un ou plusieurs imposteurs reçoivent une aide secrète. Gagne, puis trouve qui a triché.',
+  resume: '30 mini-jeux. À chaque manche, un ou plusieurs imposteurs reçoivent une aide secrète. Gagne, puis trouve qui a triché.',
   min: 3,
   max: 12,
   equipes: false,

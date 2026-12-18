@@ -150,7 +150,7 @@ const CHAMPS = {
     ${maxImposteurs(plus.nb) > 1 ? html`<${Curseur} nom="Imposteurs par mini-jeu" v=${Math.min(r.imposteurs, maxImposteurs(plus.nb))} min=${1} max=${Math.min(5, maxImposteurs(plus.nb))} onChange=${m('imposteurs')} />` : html`<p class="note">À partir de 5 joueurs, vous pourrez mettre plusieurs imposteurs.</p>`}
     <${Curseur} nom="Nombre de mini-jeux" v=${r.manches} min=${3} max=${15} onChange=${m('manches')} />
     <p class="note">L’imposteur est tiré au hasard à chaque fois.</p>
-    <details><summary>Mini-jeux : ${r.jeux.length >= 3 ? `${r.jeux.length} choisis` : 'tous les 15'}</summary><${Puces} choix=${MINIS.map((x) => [x.id, x.nom])} actifs=${r.jeux} onChange=${m('jeux')} /><p class="note">Choisissez-en au moins 3, ou aucun pour jouer avec tous.</p></details>`,
+    <details><summary>Mini-jeux : ${r.jeux.length >= 3 ? `${r.jeux.length} choisis` : `tous les ${MINIS.length}`}</summary><${Puces} choix=${MINIS.map((x) => [x.id, x.nom])} actifs=${r.jeux} onChange=${m('jeux')} /><p class="note">Choisissez-en au moins 3, ou aucun pour jouer avec tous.</p></details>`,
   blind: (r, m, local, changer, plus) => html`
     <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />
     ${r.playlist && html`<${Curseur} nom="Nombre de morceaux" v=${r.titres} min=${3} max=${Math.max(3, r.playlist.nb)} dire=${(x) => `${x} sur ${r.playlist.nb}`} onChange=${m('titres')} />`}

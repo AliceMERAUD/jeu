@@ -1,45 +1,12 @@
-// Les 15 mini-jeux, côté écran. Chacun reçoit le tirage (d), l'aide (vrai pour l'imposteur) et appelle fini(score, départage).
+// Les 15 premiers mini-jeux, côté écran (les 15 suivants sont dans minis2.js). Chacun reçoit le tirage (d), l'aide (vrai pour l'imposteur) et appelle fini(score, départage).
 // avance(chiffre) montre aux autres où l'on en est, en ligne seulement.
 // Le départage sert quand deux scores sont égaux : le plus petit passe devant. Sans lui, c'est le temps passé sur le mini-jeu.
 import { html, liste, pluriel, useEffect, useRef, useState } from '../ui.js';
+import { Etapes, Jauge, Nombre, useChrono, useDernier, useImages, useRebours, vibrer } from './minis-outils.js';
+import { ECRANS2 } from './minis2.js';
 import { euros, miniDe } from '../jeux/minis.js';
 import { useAvances } from '../liaison.js';
 import { Demo } from '../images.js';
-
-const vibrer = (n) => { try { navigator.vibrate?.(n); } catch { /* pas grave */ } };
-
-/** Appelle f(temps écoulé en ms) à chaque image tant que actif est vrai. */
-function useImages(actif, f) {
-  const ref = useRef(f);
-  ref.current = f;
-  useEffect(() => {
-    if (!actif) return undefined;
-    const debut = performance.now();
-    let n = requestAnimationFrame(function boucle(t) { if (ref.current(Math.max(0, t - debut)) !== false) n = requestAnimationFrame(boucle); });
-    return () => cancelAnimationFrame(n);
-  }, [actif]);
-}
-/** Compte à rebours de s secondes, puis fin(). Renvoie la part restante de 1 à 0. */
-function useRebours(s, fin) {
-  const [reste, dire] = useState(1), f = useRef(fin);
-  f.current = fin;
-  useImages(true, (t) => { const r = 1 - t / (s * 1000); dire(Math.max(0, r)); if (r <= 0) { f.current(); return false; } return true; });
-  return reste;
-}
-/** Temps de réflexion cumulé, en ms : il ne compte pas les démonstrations. */
-function useChrono() {
-  const r = useRef(null);
-  r.current ??= { somme: 0, t: null, lancer() { this.t = performance.now(); }, arreter() { if (this.t !== null) this.somme += performance.now() - this.t; this.t = null; }, total() { return this.somme; } };
-  return r.current;
-}
-/** Moment de la dernière réponse, en ms : à score égal, celui qui y est arrivé le plus tôt passe devant. */
-function useDernier() {
-  const r = useRef(null);
-  if (!r.current) { const debut = performance.now(); r.current = { t: 0, noter() { this.t = performance.now() - debut; } }; }
-  return r.current;
-}
-const Jauge = ({ v }) => html`<div class="jauge"><i style=${{ transform: `scaleX(${v})` }}></i></div>`;
-const Etapes = ({ n, total }) => html`<p class="note">${n} sur ${total}</p>`;
 
 function Reflexe({ d, aide, fini, avance }) {
   const [tour, aller] = useState(0), [feu, mettre] = useState('rouge'), [temps, noter] = useState([]), [faux, rater] = useState(0), vert = useRef(0);
@@ -79,10 +46,6 @@ function Chrono({ d, aide, fini, avance }) {
     ${etat === 'bilan' && html`<button class="principal large" onClick=${() => { if (tour) fini(total); else { aller(1); dire(0); mettre('pret'); } }}>${tour ? 'Valider' : 'Arrêt suivant'}</button>`}`;
 }
 
-function Nombre({ fini, unite, placeholder = 'Ta réponse' }) {
-  const [x, ecrire] = useState('');
-  return html`<form class="saisie" onSubmit=${(e) => { e.preventDefault(); if (x !== '') fini(Number(x)); }}><input inputmode="numeric" autofocus aria-label=${placeholder} placeholder=${unite || placeholder} value=${x} onInput=${(e) => ecrire(e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6))} /><button class="principal">Valider</button></form>`;
-}
 
 function Compte({ d, aide, fini, avance }) {
   const pense = useChrono(), [tour, aller] = useState(0), [voit, montrer] = useState(true), [total, cumuler] = useState(0), t = d.tours[tour];
@@ -240,7 +203,7 @@ function Chemin({ d, aide, fini, avance }) {
     const bon = c[l] === x; return html`<button key=${`${l}-${x}`} aria-label=${`Ligne ${l + 1}, case ${x + 1}`} class=${((vu < 7 && bon && l < vu) || (bon && (l < pos || (faux && l <= pos))) ? 'plein' : '') + (faux?.[0] === l && faux[1] === x ? ' faux' : '') + (vu >= 7 && l === pos && !faux ? ' rang' : '') + (aide && vu >= 7 && bon ? ' voile' : '')} onPointerDown=${() => toucher(l, x)}></button>`; }))}</div><p class="borne">Départ</p>`;
 }
 
-const ECRANS = { reflexe: Reflexe, chrono: Chrono, compte: Compte, suite: Suite, paires: Paires, calcul: Calcul, intrus: Intrus, klaxons: Klaxons, frein: Frein, slalom: Slalom, doigts: Doigts, ordre: Ordre, estime: Estime, couleurs: Couleurs, chemin: Chemin };
+const ECRANS = { ...ECRANS2, reflexe: Reflexe, chrono: Chrono, compte: Compte, suite: Suite, paires: Paires, calcul: Calcul, intrus: Intrus, klaxons: Klaxons, frein: Frein, slalom: Slalom, doigts: Doigts, ordre: Ordre, estime: Estime, couleurs: Couleurs, chemin: Chemin };
 
 /** Mini-jeu discret : juste qui est encore en jeu, sans dire où il en est. Les places ne bougent pas. */
 const EnJeu = ({ joueurs }) => html`<ul class=${'en-jeu' + (joueurs.length > 6 ? ' serre' : '')} aria-label="Encore en jeu">${joueurs.map((j) => html`<li key=${j.id} class=${(j.moi ? 'moi' : '') + (j.fini ? ' fini' : '')}>${j.nom}<small>${j.fini ? 'terminé' : 'en jeu'}</small></li>`)}</ul>`;

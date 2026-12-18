@@ -1,7 +1,8 @@
-// Les 15 mini-jeux de « L'imposteur a triché ». Ici : les consignes, les aides secrètes et les tirages.
+// Les 30 mini-jeux de L'imposteur a triché : les 15 premiers ici, les 15 suivants dans minis2.js. Ici : consignes, aides secrètes et tirages.
 // Tout le monde reçoit exactement le même tirage ; les écrans sont dans ../ecrans/minis.js.
 import { ESTIMATIONS } from './contenus.js';
 import { melanger } from './commun.js';
+import { MINIS2 } from './minis2.js';
 
 const h = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const fois = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -14,7 +15,7 @@ export const euros = (c) => `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', '
  *  discret : les autres voient seulement qui est encore en jeu. Sinon, on verrait l'imposteur se prendre un camion et continuer.
  *  sansHorloge : le chrono de la manche est caché, il aiderait à compter.
  *  egalite : ce qui départage deux scores identiques (« plus rapide » par défaut). */
-export const MINIS = [
+const PREMIERS = [
   { id: 'reflexe', but: 5, etapes: true, nom: 'Feu vert', consigne: 'Tape dès que le feu passe au vert. Cinq fois.', aide: 'Un petit point jaune s’allume juste avant chaque feu vert.', sens: 'bas', min: 60, max: 3000, dire: (x) => `${Math.round(x)} ms`,
     creer: (r) => ({ delais: fois(5, () => h(r, 1200, 3800)) }) },
   { id: 'chrono', sansHorloge: true, but: 2, etapes: true, nom: 'Attention à l’ouverture', consigne: 'Ouvre les portes pile à la bonne seconde. Le chrono se cache : compte dans ta tête.', aide: 'Pour toi, le chrono reste visible jusqu’à une seconde de la fin.', sens: 'bas', min: 0, max: 30_000, dire: (x) => `${s1(x)} s d’écart`,
@@ -52,4 +53,5 @@ export const MINIS = [
   { id: 'chemin', but: 24, nom: 'Le GPS a planté', consigne: 'Retiens la route, puis refais-la du bas vers le haut.', aide: 'Pour toi, l’itinéraire reste un tout petit peu visible.', sens: 'haut', min: 0, max: 24, dire: (x) => `${x} ${x > 1 ? 'cases' : 'case'}`,
     creer: (r) => ({ niveaux: fois(4, () => { let c = h(r, 0, 4); return fois(6, () => { const x = c; c = Math.min(4, Math.max(0, c + h(r, -1, 1))); return x; }); }) }) },
 ];
+export const MINIS = [...PREMIERS, ...MINIS2];
 export const miniDe = (id) => MINIS.find((m) => m.id === id);

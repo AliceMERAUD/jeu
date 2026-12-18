@@ -120,8 +120,8 @@ test('code : morceaux tous distribués, solution jamais envoyée, malus, victoir
   const p = partie('code', 2, { minutes: 5 }); p.agir('a', 'commencer'); p.tic(300_001); assert.equal(p.etat.gagne, false);
 });
 
-test('imposteur : 15 mini-jeux, une seule aide, secrète', () => {
-  assert.equal(MINIS.length, 15); for (const m of MINIS) { const t = JSON.stringify(m.creer(Math.random)); assert.ok(t.length < 12_000, m.id + t.length); assert.ok(m.dire(m.min) && m.aide && m.consigne); }
+test('imposteur : 30 mini-jeux, une seule aide, secrète', () => {
+  assert.equal(MINIS.length, 30); assert.equal(new Set(MINIS.map((m) => m.id)).size, 30); for (const m of MINIS) { const t = JSON.stringify(m.creer(Math.random)); assert.ok(t.length < 12_000, m.id + t.length); assert.ok(m.dire(m.min) && m.aide && m.consigne); }
   const p = partie('imposteur', 5, { manches: 15 }), imp = [], minis = [];
   while (p.etat.phase !== 'fin') {
     const aides = [...'abcde'].filter((x) => p.vue(x).aide); assert.equal(aides.length, 1); imp.push(aides[0]); minis.push(p.etat.mini);

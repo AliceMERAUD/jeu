@@ -1145,3 +1145,98 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .cartes-fin figure { margin: 0; }
 .cartes-fin figcaption { display: flex; flex-wrap: wrap; gap: 0 .4rem; margin-top: .35rem; font-size: .92rem; }
 .cartes-fin figcaption small { flex-basis: 100%; color: var(--doux); }
+
+/* Les 15 mini-jeux ajoutés à L'imposteur */
+.pile-valises { position: relative; height: 18rem; width: 100%; padding: 0; border: 0; border-radius: 1.4rem; background: var(--surface); overflow: hidden; touch-action: manipulation; }
+.pile-valises b { position: absolute; height: 1.45rem; margin-bottom: .6rem; border: 2px solid var(--encre); border-radius: .35rem; }
+.pile-valises .tombe { animation: tombe-valise .7s ease-in forwards; }
+.pile-valises .bord { position: absolute; top: 0; bottom: 0; border-left: 2px dashed #9AA79F; }
+@keyframes tombe-valise { to { transform: translateY(20rem) rotate(25deg); opacity: .4; } }
+.grand-chiffre small { font-size: 1.3rem; font-weight: 600; }
+.compteur-vitesse { position: relative; height: 1.1rem; margin: .2rem 0; border-radius: .55rem; background: var(--trait); }
+.compteur-vitesse i { position: absolute; top: 0; bottom: 0; border-radius: .55rem; background: #A6DE73; }
+.compteur-vitesse b { position: absolute; top: -.35rem; width: .3rem; height: 1.8rem; margin-left: -.15rem; border-radius: .15rem; background: var(--encre); }
+.panneau-mot { display: flex; justify-content: center; gap: .3rem; min-height: 3.6rem; margin: 0; padding: .6rem; border-radius: 1rem; background: #1E5BB8; }
+.panneau-mot span { display: grid; place-items: center; width: 2.2rem; border-bottom: 3px solid #ffffff80; color: #fff; font-size: 1.7rem; font-weight: 750; }
+.lettres-jeu { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.lettres-jeu button { aspect-ratio: 1; border: 0; border-radius: 1rem; background: var(--blanc); font-size: 1.8rem; font-weight: 600; }
+.lettres-jeu .fait { opacity: .2; }
+.lettres-jeu .rate { background: #F7DCD8; }
+.lettres-jeu .gras { font-weight: 900; }
+.panneau-arret { display: flex; flex-direction: column; align-items: center; margin: .3rem 0; padding: 1.4rem 1rem; border-radius: 1.2rem; background: #1E5BB8; color: #fff; font-size: 2.1rem; font-weight: 700; text-align: center; animation: arrive-mini .18s ease-out; }
+.panneau-arret small { font-size: .95rem; font-weight: 550; opacity: .8; }
+.panneau-arret.penche { font-style: italic; }
+.panneau-arret.rate, .ticket-jeu.rate, .fiche-horaire.rate, .grande-question.rate, .bagage-jeu.rate { box-shadow: 0 0 0 3px var(--stop); }
+@keyframes arrive-mini { from { transform: translateY(.6rem); opacity: .3; } }
+.sieges-descendu { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: .7rem; border-radius: 1.4rem; background: var(--surface); transition: opacity .2s; }
+.sieges-descendu.cache { opacity: .15; }
+.sieges-descendu button { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 1rem; background: #fff; }
+.sieges-descendu i { width: 58%; aspect-ratio: 1; border-radius: 50%; }
+.sieges-descendu .etait { box-shadow: inset 0 0 0 3px var(--vert); }
+.sieges-descendu .faux { background: #F7DCD8; }
+.sieges-descendu .cligne i { animation: cligne .5s 2 .4s; }
+@keyframes cligne { 50% { transform: scaleY(.15); } }
+.compteur-bus { display: flex; flex-direction: column; align-items: center; padding: 1.2rem; border-radius: 1.4rem; background: var(--surface); animation: arrive-mini .2s ease-out; }
+.compteur-bus strong { font-size: 4rem; font-weight: 750; line-height: 1.1; }
+.compteur-bus small { color: var(--doux); font-size: 1rem; font-weight: 550; }
+.compteur-bus.monte { background: var(--vert-pale); color: var(--vert-fonce); }
+.compteur-bus.descend { background: #FBE4E1; color: var(--stop); }
+.route-feux { display: flex; justify-content: center; gap: .6rem; }
+.route-feux i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--trait); }
+.route-feux .passe { background: var(--vert); }
+.route-feux .ici { box-shadow: 0 0 0 3px var(--encre); }
+.feu-tricolore { display: flex; flex-direction: column; align-items: center; gap: .8rem; align-self: center; padding: 1rem 1.3rem; border-radius: 1.6rem; background: var(--encre); }
+.feu-tricolore i { width: 4.4rem; height: 4.4rem; border-radius: 50%; background: #4B5A50; }
+.feu-tricolore .rouge { background: var(--stop); }
+.feu-tricolore .orange { background: #F0A030; animation: cligne-feu .2s infinite alternate; }
+.feu-tricolore .vert { background: var(--vert); }
+.feu-tricolore.grille { animation: secousse-ia .4s; }
+@keyframes cligne-feu { to { opacity: .45; } }
+.ligne-du-jour { margin: 0; text-align: center; font-size: 1.1rem; }
+.ligne-du-jour strong { padding: .1rem .6rem; border-radius: .6rem; background: var(--encre); color: #fff; }
+.ticket-jeu { position: relative; display: flex; flex-direction: column; align-items: center; padding: 1.4rem 1rem; border: 3px dashed var(--encre); border-radius: 1rem; background: #FFF4CF; animation: arrive-mini .18s ease-out; }
+.ticket-jeu strong { font-size: 2.4rem; font-weight: 750; }
+.ticket-jeu.point-coin::after { content: ''; position: absolute; top: .5rem; right: .6rem; width: .35rem; height: .35rem; border-radius: 50%; background: var(--encre); }
+.fiche-horaire { padding: .9rem 1rem; border-radius: 1.2rem; background: var(--surface); animation: arrive-mini .18s ease-out; }
+.fiche-horaire p { margin: 0 0 .6rem; font-size: 1.2rem; text-align: center; }
+.fiche-horaire ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.fiche-horaire li { padding: .4rem; border-radius: .7rem; background: #fff; font-size: 1.15rem; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; }
+.lignes-jeu { display: grid; gap: .5rem; }
+.lignes-jeu button { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; padding: .7rem .9rem; border: 0; border-left: .5rem solid var(--c); border-radius: 1rem; background: var(--blanc); text-align: left; }
+.lignes-jeu b { padding: .1rem .6rem; border-radius: .6rem; background: var(--c); color: #fff; font-size: .9rem; }
+.lignes-jeu span { font-size: .98rem; font-weight: 550; }
+.lignes-jeu .fremit { animation: fremit 1.2s infinite; }
+.plaque { display: inline-flex; align-items: stretch; overflow: hidden; border: 3px solid var(--encre); border-radius: .5rem; background: #fff; font-size: 1.6rem; font-weight: 750; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.plaque i { display: grid; place-items: center; width: 1.4rem; background: #1E5BB8; color: #fff; font-size: .8rem; font-style: normal; }
+.plaque { gap: .5rem; }
+.passage-plaque { display: grid; place-items: center; min-height: 6rem; }
+.passage-plaque .plaque { animation: passe-plaque .9s ease-out; }
+.passage-plaque p { font-size: 1.4rem; font-weight: 650; }
+@keyframes passe-plaque { from { transform: translateX(60%); opacity: 0; } 25% { transform: none; opacity: 1; } }
+.choix-plaques { display: grid; gap: .5rem; }
+.choix-plaques button { display: grid; place-items: center; padding: .5rem; border: 0; border-radius: 1rem; background: var(--surface); }
+.choix-plaques .juste { box-shadow: inset 0 0 0 3px var(--vert); }
+.choix-plaques .faux { background: #F7DCD8; }
+.sonnette { display: grid; place-items: center; align-self: center; width: 9rem; height: 9rem; border: 5px solid var(--encre); border-radius: 50%; background: #7A2A22; color: #fff; font-size: 1.6rem; font-weight: 800; }
+.sonnette.allume { background: #FF4A35; box-shadow: 0 0 0 8px #FFD45C; }
+.traits-sonnette { min-height: 1.2rem; margin: 0; color: var(--doux); text-align: center; letter-spacing: .3em; }
+.places-jeu { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; }
+.places-jeu button { display: grid; place-items: center; aspect-ratio: .9; border: 0; border-radius: .7rem .7rem .35rem .35rem; background: #E7ECE5; }
+.places-jeu i { width: 62%; aspect-ratio: 1; border-radius: 50%; }
+.places-jeu .clair { background: #F2F5F0; }
+.places-jeu .prise { background: var(--vert-pale); box-shadow: inset 0 0 0 2px var(--vert); }
+.places-jeu .rate { background: #F7DCD8; }
+.bagage-jeu { display: grid; place-items: center; align-self: center; width: 12rem; height: 8rem; border-radius: 1.4rem; background: #8C6A3F; animation: arrive-mini .18s ease-out; }
+.etiquette { position: relative; padding: .4rem 1.2rem; border-radius: .5rem; color: #fff; font-size: 1.8rem; font-weight: 750; }
+.etiquette i { position: absolute; right: .2rem; bottom: 0; font-size: .7rem; font-style: normal; }
+.villes { border: 0; color: #fff; font-weight: 700; }
+.equilibre { position: relative; height: 15rem; border-radius: 1.4rem; background: var(--surface); overflow: hidden; }
+.perso-debout { position: absolute; left: calc(50% - .6rem); bottom: 1.4rem; width: 1.2rem; height: 8.5rem; transform-origin: 50% 100%; }
+.perso-debout b { position: absolute; left: 0; bottom: 0; width: 1.2rem; height: 6.2rem; border-radius: .6rem; background: var(--encre); }
+.perso-debout i { position: absolute; left: -.6rem; top: 0; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--encre); }
+.equilibre .sol { position: absolute; left: 10%; right: 10%; bottom: 1rem; height: .4rem; border-radius: .2rem; background: #9AA79F; }
+.alerte-secousse { position: absolute; top: .8rem; color: var(--stop); font-size: 2.4rem; font-weight: 800; }
+.alerte-secousse.droite { right: 1.2rem; }
+.alerte-secousse.gauche { left: 1.2rem; }
+.panneau-arret small { color: inherit; }
+.villes { min-height: 4.4rem; border-radius: 1.2rem; font-size: 1.2rem; }
