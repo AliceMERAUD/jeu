@@ -24,9 +24,9 @@ export const Tuile = ({ jeu, onJeu, petit, ferme, choisi, voix = [] }) => html`<
   <${Icone} id=${jeu.id} /><span>${jeu.nom}${petit && html`<small>${petit}</small>`}</span>${voix.length > 0 && html`<b>${voix.length}</b>`}</button>`;
 
 /** Tous les jeux d'un coup. nb : le nombre de joueurs, pour griser ceux qui ne vont pas. onJeu(id, jouable). voix(id) : qui a voté pour lui. */
-export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => fond || !j.fond).map((j) => {
-  const ok = nb === undefined || jouable(j, nb);
-  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
+export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond, local }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => fond || !j.fond).map((j) => {
+  const ok = (nb === undefined || jouable(j, nb)) && !(local && j.enLigne);
+  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : local && j.enLigne ? 'chacun son tél.' : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
 })}</nav>`;
 
 /** Le jeu le plus demandé, pour aider l'hôte à trancher. */

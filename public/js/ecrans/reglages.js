@@ -74,6 +74,7 @@ const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
 
 /** Les réglages propres à chaque jeu. m('cle') renvoie la fonction qui change ce réglage. */
 const CHAMPS = {
+  arrets: (r, m, local, c, { nb } = {}) => html`<p class="note">Rien à régler. ${nb >= 2 && nb <= 6 ? `À ${nb}, il y a ${{ 2: 12, 3: 10, 4: 8, 5: 7, 6: 6 }[nb]} niveaux.` : 'Le nombre de niveaux dépend du nombre de joueurs.'}</p>`,
   pieges: (r, m, local) => html`
     <${Curseur} nom="Temps pour choisir les pièges" v=${r.tempsPieges} min=${30} max=${180} pas=${15} dire=${duree} onChange=${m('tempsPieges')} />
     <${Curseur} nom="Temps pour faire deviner" v=${r.tempsDevine} min=${30} max=${300} pas=${15} dire=${duree} onChange=${m('tempsDevine')} />
@@ -174,6 +175,7 @@ export function Reglages({ jeu, r, onChange, local, ...plus }) {
 }
 
 const RESUMES = {
+  arrets: () => 'Rien à régler.',
   pieges: (r) => `${pluriel(r.manches, 'manche')} par équipe, ${r.nbPieges} pièges, ${duree(r.tempsPieges)} pour piéger, ${duree(r.tempsDevine)} pour deviner.`,
   unique: (r) => `${r.cartes} cartes, ${r.tempsIndices ? duree(r.tempsIndices) + ' par indice' : 'indices sans chrono'}.`,
   bus: (r) => `${r.difficile ? 'Mode difficile' : 'Mode normal'}, ${r.tempsTour ? duree(r.tempsTour) + ' par tour' : 'sans chrono'}.`,

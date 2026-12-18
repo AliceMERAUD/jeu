@@ -117,7 +117,7 @@ export function Local({ avertir, quitter, voulu }) {
     const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
-  const nb = e.joueurs.length, possible = jouable(jeu, nb);
+  const nb = e.joueurs.length, possible = jouable(jeu, nb) && !jeu.enLigne;
   const r = jeu.reglages(e.reglages[e.choix]);
 
   const ouvrirJeu = (id, ok) => { if (!ok) return montrerRegles(id); e.choix = id; sauver(); return aller('fiche'); };
@@ -145,13 +145,13 @@ export function Local({ avertir, quitter, voulu }) {
     <${Bandeau} retour=${quitter} texte="On joue à quoi ?" titre />
     <div class="corps">
       <button class="simple joueurs-court" onClick=${() => aller('joueurs')}><strong>${pluriel(nb, 'joueur')}</strong><span>${e.joueurs.map((j) => j.nom).join(', ')}</span></button>
-      <${GrilleJeux} nb=${nb} onJeu=${ouvrirJeu} />
+      <${GrilleJeux} nb=${nb} local onJeu=${ouvrirJeu} />
       <section class="a-cote"><h3>Pendant tout le trajet</h3>${acces(false)}</section>${panneau}${feuille}
       <div class="bout"></div>
     </div></main>`;
 
   // 1. Qui joue ?
-  const suite = () => { const j = JEUX[but]; viser(null); if (j) ouvrirJeu(j.id, jouable(j, nb)); if (!j || !jouable(j, nb)) aller('jeux'); };
+  const suite = () => { const j = JEUX[but]; viser(null); if (j) ouvrirJeu(j.id, jouable(j, nb) && !j.enLigne); if (!j || !jouable(j, nb) || j.enLigne) aller('jeux'); };
   return html`<main class="preparation">
     <${Bandeau} retour=${quitter} texte="Qui joue ?" titre />
     <div class="corps">

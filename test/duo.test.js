@@ -25,7 +25,7 @@ test('Sens interdit à deux : indice, vert, neutre, puis l’autre donne l’ind
   const e = duo(), [a, b] = qui(e);
   assert.throws(() => pieges.agir(e, b, { type: 'indice', mot: 'plage 2' }, ctx()), /pas à toi/);
   for (const mot of ['plage', 'deux mots 2', 'plage deux']) assert.throws(() => pieges.agir(e, a, { type: 'indice', mot }, ctx()), /Un seul mot/);
-  assert.throws(() => pieges.agir(e, a, { type: 'indice', mot: `${e.mots[3]} 1` }, ctx()), /trop proche/);
+  assert.throws(() => pieges.agir(e, a, { type: 'indice', mot: `${e.mots.find((m) => !/[\s'’-]/.test(m))} 1` }, ctx()), /trop proche/);
   pieges.agir(e, a, { type: 'indice', mot: 'zzzyx 2' }, ctx());
   assert.equal(e.phase, 'devine'); assert.deepEqual(e.indice, { mot: 'zzzyx', n: 2 });
   assert.throws(() => pieges.agir(e, a, { type: 'toucher', i: 0 }, ctx()), /l’autre/);

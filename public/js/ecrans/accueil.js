@@ -27,7 +27,7 @@ export function Accueil({ l, codeLien, local, commenter, enCours }) {
       <button class="principal large" onClick=${() => ouvrir(true)}>Chacun son téléphone</button>
     </section>
     <button class="lien" onClick=${commenter}>Une idée, un problème ?</button>
-    ${regles && html`<${PanneauRegles} jeu=${INFOS[regles]} fermer=${() => montrer(null)} action=${(j) => (j && !j.fond && !enCours ? { texte: 'Y jouer sur ce téléphone', faire: () => local(j.id) } : null)} note=${(j) => j.fond && html`<p class="note">Il se lance depuis l’écran où on choisit un jeu.</p>`} />`}
+    ${regles && html`<${PanneauRegles} jeu=${INFOS[regles]} fermer=${() => montrer(null)} action=${(j) => (j?.enLigne ? { texte: 'Jouer, chacun son téléphone', faire: () => { montrer(null); ouvrir(true); } } : j && !j.fond && !enCours ? { texte: 'Y jouer sur ce téléphone', faire: () => local(j.id) } : null)} note=${(j) => j.fond && html`<p class="note">Il se lance depuis l’écran où on choisit un jeu.</p>`} />`}
     ${enLigne && html`<${EnLigne} l=${l} codeLien=${codeLien} fermer=${() => ouvrir(false)} />`}
   </main>`;
 }
