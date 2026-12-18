@@ -1,12 +1,14 @@
 // Page Commentaires : une idée ou un problème, envoyé sur le GitHub du site.
-import { html, Bandeau, useState } from '../ui.js';
+import { html, Bandeau, useEffect, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { JEUX } from '../jeux/index.js';
 
 const TYPES = [['idee', 'Une idée'], ['probleme', 'Un problème'], ['jeu', 'Un nouveau jeu'], ['autre', 'Autre chose']];
 
-export function Commentaires({ quitter }) {
-  const [type, choisir] = useState('idee'), [jeu, viser] = useState(''), [texte, ecrire] = useState(() => memoire.lire('fdb.commentaire', '')), [nom, nommer] = useState(() => memoire.lire('fdb.nom', ''));
+/** dessus : en panneau par-dessus la page en cours (partie, salon…), sans la quitter. sujet : le jeu en cours. */
+export function Commentaires({ quitter, dessus, sujet = '' }) {
+  useEffect(() => { if (!dessus) return undefined; const f = (e) => { if (e.key === 'Escape') quitter(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  const [type, choisir] = useState('idee'), [jeu, viser] = useState(sujet && JEUX[sujet] ? sujet : ''), [texte, ecrire] = useState(() => memoire.lire('fdb.commentaire', '')), [nom, nommer] = useState(() => memoire.lire('fdb.nom', ''));
   const [etat, mettre] = useState('libre'), [erreur, dire] = useState(null), [lien, garder] = useState(null); // libre | envoi | merci | lien
   const noter = (t) => { ecrire(t); memoire.ecrire('fdb.commentaire', t || null); };
   const envoyer = async (e) => {
@@ -20,7 +22,7 @@ export function Commentaires({ quitter }) {
       noter(''); mettre('merci');
     } catch { dire('Pas de réseau. Ton texte est gardé, réessaie plus tard.'); mettre('libre'); }
   };
-  return html`<main class="preparation"><${Bandeau} texte="Commentaires" titre /><div class="corps">
+  const contenu = html`
     ${etat === 'merci' ? html`<section class="resultat bon"><h2>Merci, c’est envoyé !</h2><p>Ton commentaire est arrivé sur le GitHub du site.</p></section><button class="simple large" onClick=${() => mettre('libre')}>En écrire un autre</button>`
     : etat === 'lien' ? html`<section><h2>Encore une étape</h2><p>Ton texte est déjà rempli sur GitHub. Il reste à l’envoyer là-bas, et il faut un compte GitHub.</p></section><a class="principal large" href=${lien} target="_blank" rel="noopener noreferrer">Ouvrir GitHub</a><button class="simple large" onClick=${() => mettre('libre')}>Modifier mon texte</button>`
     : html`<p>Une idée pour améliorer un jeu ? Un truc qui ne marche pas ? Dis-le ici, ça arrive directement chez la personne qui fait le site.</p>
@@ -33,5 +35,8 @@ export function Commentaires({ quitter }) {
         ${erreur && html`<p class="erreur" role="alert">${erreur}</p>`}
         <button class="principal large" disabled=${etat === 'envoi'}>${etat === 'envoi' ? 'Envoi…' : 'Envoyer'}</button>
       </form>`}
-    <button class="lien" onClick=${quitter}>Retour à l’accueil</button></div></main>`;
+    <button class="lien" onClick=${quitter}>${dessus ? 'Fermer' : 'Retour à l’accueil'}</button>`;
+  return dessus
+    ? html`<div class="par-dessus feuille commentaires" role="dialog" aria-label="Tes idées ou commentaires"><div class="fiche"><h2>Tes idées</h2><button class="croix" aria-label="Fermer" onClick=${quitter}>×</button></div>${contenu}</div>`
+    : html`<main class="preparation"><${Bandeau} texte="Commentaires" titre /><div class="corps">${contenu}</div></main>`;
 }

@@ -1240,3 +1240,9 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .alerte-secousse.gauche { left: 1.2rem; }
 .panneau-arret small { color: inherit; }
 .villes { min-height: 4.4rem; border-radius: 1.2rem; font-size: 1.2rem; }
+
+/* Le lien des commentaires, en bas de chaque page */
+main:has(+ .pied) { min-height: calc(100dvh - 3.4rem); }
+.pied { max-width: 34rem; margin: 0 auto; padding: .2rem 1rem calc(.8rem + env(safe-area-inset-bottom) + var(--chat, 0px)); background: var(--papier); text-align: center; }
+.pied .lien { text-decoration: underline; text-decoration-color: var(--trait); text-underline-offset: .25em; }
+.commentaires.feuille { gap: .9rem; }

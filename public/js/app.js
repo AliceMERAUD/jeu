@@ -12,7 +12,7 @@ function App() {
   const l = useLiaison();
   const [local, jouerLocal] = useState(false);
   const [commente, commenter] = useState(location.pathname === '/commentaires');
-  const [avis, poser] = useState(null);
+  const [avis, poser] = useState(null), [ecrit, ecrire] = useState(false); // ecrit : le panneau des commentaires, par-dessus la page
   const avertir = (message) => poser((a) => ({ message, n: (a?.n ?? 0) + 1 }));
 
   useEffect(() => { // page rechargée en pleine partie : on y retourne
@@ -30,7 +30,9 @@ function App() {
   else if (commente) ecran = html`<${Commentaires} quitter=${() => { commenter(false); scrollTo(0, 0); }} />`;
   else if (local) ecran = html`<${Local} avertir=${avertir} voulu=${typeof local === 'string' ? local : null} quitter=${() => jouerLocal(false)} />`;
   else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
-  return html`${ecran}<${Avis} avis=${avis} />`;
+  const sujet = l.partie?.jeu ?? l.salon?.choix ?? (local ? memoire.lire('fdb.local')?.choix : '');
+  return html`${ecran}${!commente && html`<footer class="pied"><button class="lien" onClick=${() => ecrire(true)}>Mettre tes idées ou commentaires</button></footer>`}
+    ${ecrit && html`<${Commentaires} dessus sujet=${sujet} quitter=${() => ecrire(false)} />`}<${Avis} avis=${avis} />`;
 }
 
 render(html`<${App} />`, document.getElementById('app'));
