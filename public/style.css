@@ -887,7 +887,7 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .soute-ia b { font-size: .95rem; white-space: nowrap; }
 .soute-ia small { color: inherit; font-size: .88rem; }
 .zone-bouton { display: grid; grid-template-columns: 1fr 1.4rem; gap: .8rem; align-items: stretch; justify-self: center; }
-.bouton-ia { width: 11rem; height: 11rem; border: 6px solid var(--encre); border-radius: 50%; font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; box-shadow: 0 .6rem 0 var(--encre); touch-action: none; -webkit-touch-callout: none; }
+.bouton-ia { width: 11rem; height: 11rem; border: 6px solid var(--encre); border-radius: 50%; font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; box-shadow: 0 .6rem 0 var(--encre); touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .bouton-ia.bas { transform: translateY(.5rem); box-shadow: 0 .1rem 0 var(--encre); }
 .bande-ia { border: 3px solid var(--encre); border-radius: .7rem; }
 .girouette-ia { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
@@ -1246,3 +1246,4 @@ main:has(+ .pied) { min-height: calc(100dvh - 3.4rem); }
 .pied { max-width: 34rem; margin: 0 auto; padding: .2rem 1rem calc(.8rem + env(safe-area-inset-bottom) + var(--chat, 0px)); background: var(--papier); text-align: center; }
 .pied .lien { text-decoration: underline; text-decoration-color: var(--trait); text-underline-offset: .25em; }
 .commentaires.feuille { gap: .9rem; }
+.consigne-ia.enfonce { color: var(--vert-fonce); font-weight: 650; }

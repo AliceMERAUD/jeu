@@ -82,13 +82,15 @@ Pour chaque jeu à idées (bingo, petit bac, qui du bus, valise, dix sièges, pa
 
 ## Recevoir les commentaires
 
-La page `/commentaires` crée un ticket dans l'onglet **Issues** de ce dépôt. Pour que ça parte tout seul, sans que les joueurs aient un compte GitHub :
+Le lien « Mettre tes idées ou commentaires », en bas de chaque page, ouvre le formulaire. Personne n'a besoin de compte : les commentaires et les propositions (questions, catégories, thèmes…) s'affichent sur la page `/admin`, section *Commentaires reçus*.
+
+Sur Render gratuit, le disque est effacé à chaque redémarrage : ils peuvent disparaître. Pour les garder pour toujours, ils arrivent aussi dans l'onglet **Issues** de ce dépôt avec un jeton :
 
 1. Sur GitHub : *Settings → Developer settings → Fine-grained tokens → Generate new token*.
 2. *Repository access* : seulement ce dépôt. *Permissions* : **Issues : Read and write**, rien d'autre.
 3. Sur Render : le service → *Environment* → ajouter `GITHUB_TOKEN` avec ce jeton. Ne jamais le mettre dans le code : le dépôt est public.
 
-Sans ce jeton, la page ouvre GitHub avec le texte déjà rempli, et il faut un compte pour l'envoyer. Le jeton a une date de fin : quand il expire, c'est ce mode de secours qui prend le relais.
+Sans jeton, ou quand il a expiré, les commentaires restent seulement sur `/admin`. Sur un serveur avec un vrai disque, ils sont gardés dans `donnees/commentaires.json` (ou le fichier donné par `COMMENTAIRES_FICHIER`).
 Limite : 5 commentaires par personne et 100 en tout par jour.
 
 ## Mettre en ligne (gratuit)
@@ -116,7 +118,7 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 | `public/js/jeux/mots.js` | La base de mots, par thème. |
 | `public/js/jeux/contenus.js` | Les questions, destinations, thèmes et choses à voir. |
 | `public/js/images.js` | Les icônes et les animations qui expliquent les règles. |
-| `serveur/commentaires.js` | L'envoi des commentaires vers GitHub. |
+| `serveur/commentaires.js` | Les commentaires : gardés pour `/admin`, et envoyés vers GitHub s'il y a un jeton. |
 | `public/js/jeux/modules.js` | Les modules de TURBO et le manuel tiré au hasard. |
 | `public/js/jeux/enigmes.js` | Les énigmes et les histoires du code du chauffeur. |
 | `public/js/jeux/minis.js` | Les 15 premiers mini-jeux de l'imposteur (écrans dans `ecrans/minis.js`). |

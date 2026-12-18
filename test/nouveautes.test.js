@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { Salon } from '../serveur/salon.js';
 import { creerCommentaires } from '../serveur/commentaires.js';
 import { demarrer } from '../serveur/index.js';
@@ -59,19 +61,27 @@ test('rejouer impossible : l’écran de fin reste là', () => {
   const [s, a, b, c] = salon('Ana', 'Bob', 'Cléo'); s.agir(a, { type: 'choisir', jeu: 'qui' }); s.agir(a, { type: 'lancer' }); s.partie.phase = 'fin'; s.deconnecter(c); assert.throws(() => s.agir(a, { type: 'rejouer' }), /3 joueurs/); assert.equal(s.partie.phase, 'fin'); assert.ok(b);
 });
 
-test('commentaires : envoyés sur GitHub, ou lien prêt à l’emploi, sans abus', async () => {
-  const appels = [], faux = (status) => async (url, o) => { appels.push({ url, ...o, corps: JSON.parse(o.body) }); return { status }; };
+test('commentaires : gardés pour /admin sans compte, envoyés aussi sur GitHub avec un jeton, sans abus', async () => {
+  const appels = [], faux = (status) => async (url, o) => { appels.push({ url, ...o, corps: JSON.parse(o.body) }); return { status, json: async () => ({ number: 7 }) }; };
   let t = 0; const c = creerCommentaires({ jeton: 'secret', depot: 'A/b', fetch: faux(201), maintenant: () => t }), m = { type: 'idee', jeu: 'bac', texte: 'Plus de catégories @quelquun #12\n<script>x</script>', nom: 'Léa' };
   assert.deepEqual(await c.envoyer(m, 'ip'), { envoye: true }); const [x] = appels; assert.equal(x.url, 'https://api.github.com/repos/A/b/issues'); assert.equal(x.headers.Authorization, 'Bearer secret');
   assert.match(x.corps.title, /^Idée, Petit bac du bus : Plus de catégories/); assert.ok(!/@quelquun|#12/.test(x.corps.title + x.corps.body), 'aucune mention ni lien de ticket'); assert.ok(!/(^|[^\\])<script/.test(x.corps.body)); assert.match(x.corps.body, /\*\*De :\*\* Léa/);
+  assert.deepEqual(c.liste().recus[0], { quand: 0, type: 'idee', jeu: 'Petit bac du bus', texte: m.texte, nom: 'Léa', github: 7 });
   for (const y of [{}, { texte: '  ' }, null, { texte: 12 }]) await assert.rejects(c.envoyer(y, 'ip'), /commentaire/);
   for (let k = 0; k < 4; k++) await c.envoyer(m, 'ip'); await assert.rejects(c.envoyer(m, 'ip'), /demain/); assert.ok((await c.envoyer(m, 'autre')).envoye); t = 25 * 3600_000; assert.ok((await c.envoyer(m, 'ip')).envoye);
-  const sans = await creerCommentaires({ jeton: '', depot: 'A/b' }).envoyer(m, 'ip'); assert.match(sans.lien, /^https:\/\/github\.com\/A\/b\/issues\/new\?title=/);
-  const erreur = console.error; console.error = () => {}; assert.ok((await creerCommentaires({ jeton: 'périmé', depot: 'A/b', fetch: faux(401) }).envoyer(m, 'ip')).lien, 'jeton refusé : on ne perd pas le texte'); console.error = erreur;
-  assert.ok((await creerCommentaires({ jeton: 'x', fetch: async () => { throw new Error('réseau'); } }).envoyer(m, 'ip')).lien);
+  // Sans jeton, ou GitHub en panne : rien à faire de plus pour la personne, le commentaire attend sur /admin.
+  const sans = creerCommentaires({ jeton: '', depot: 'A/b' }); assert.deepEqual(await sans.envoyer({ type: 'proposition', jeu: 'bac', texte: 'Pays' }, 'ip'), { envoye: true });
+  assert.equal(sans.liste().github, false); assert.equal(sans.liste().recus[0].type, 'proposition'); assert.equal(sans.liste().recus[0].github, null);
+  await assert.rejects(sans.envoyer({ type: 'idee', texte: 'Pays' }, 'ip'), /commentaire/);
+  const erreur = console.error; console.error = () => {}; const perime = creerCommentaires({ jeton: 'périmé', depot: 'A/b', fetch: faux(401) }); assert.ok((await perime.envoyer(m, 'ip')).envoye); assert.equal(perime.liste().recus.length, 1); console.error = erreur;
+  assert.ok((await creerCommentaires({ jeton: 'x', fetch: async () => { throw new Error('réseau'); } }).envoyer(m, 'ip')).envoye);
+  // Gardés sur le disque d'un démarrage à l'autre.
+  const dossier = mkdtempSync(path.join(tmpdir(), 'fdb-')), fichier = path.join(dossier, 'a', 'commentaires.json'), d1 = creerCommentaires({ jeton: '', fichier });
+  await d1.envoyer(m, 'ip'); await new Promise((r) => setTimeout(r, 50)); assert.equal(creerCommentaires({ jeton: '', fichier }).liste().recus[0].nom, 'Léa'); rmSync(dossier, { recursive: true });
   const s = await demarrer(0, { commentaires: creerCommentaires({ jeton: '', depot: 'A/b' }) }), u = `http://localhost:${s.port}`;
   try {
-    const r = await fetch(`${u}/api/commentaire`, { method: 'POST', body: JSON.stringify(m) }); assert.equal(r.status, 200); assert.ok((await r.json()).lien); assert.equal((await fetch(`${u}/api/commentaire`, { method: 'POST', body: 'pas du json' })).status, 400); assert.match(await (await fetch(`${u}/commentaires`)).text(), /<div id="app">/);
+    const r = await fetch(`${u}/api/commentaire`, { method: 'POST', body: JSON.stringify(m) }); assert.equal(r.status, 200); assert.ok((await r.json()).envoye); assert.equal((await fetch(`${u}/api/commentaire`, { method: 'POST', body: 'pas du json' })).status, 400); assert.match(await (await fetch(`${u}/commentaires`)).text(), /<div id="app">/);
+    assert.equal((await (await fetch(`${u}/api/admin/etat`)).json()).commentaires.recus[0].nom, 'Léa');
   } finally { s.fermer(); }
 });
 

@@ -20,7 +20,7 @@ const OUBLI = 2 * 3600_000; // un salon vide est supprimé après 2 h
 const MAX_SALONS = 2000;
 const MAX_POIDS = 150_000_000; // toutes les photos en cours, en mémoire
 
-export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires(), stats = creerStats() } = {}) {
+export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = creerCommentaires({ fichier: process.env.COMMENTAIRES_FICHIER || path.join(RACINE, '..', 'donnees', 'commentaires.json') }), stats = creerStats() } = {}) {
   const salons = new Map();
   const liens = new Map(); // ws → { salon, joueur }
 
@@ -53,7 +53,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
     const params = new URL(req.url, 'http://x').searchParams;
     try {
       if (chemin === '/api/stat' && req.method === 'POST') { try { stats.local(JSON.parse(await corps(req)), qui); } catch { /* signal abîmé : on l'oublie */ } res.writeHead(204); return res.end(); }
-      if (chemin === '/api/admin/etat') return json(200, stats.etat(salons));
+      if (chemin === '/api/admin/etat') return json(200, { ...stats.etat(salons), commentaires: commentaires.liste() });
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));

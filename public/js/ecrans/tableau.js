@@ -61,26 +61,33 @@ const Panneaux = ({ d, jouer }) => html`<p class="consigne-ia">Touche les quatre
 
 const Soute = ({ d, jouer }) => html`<p class="consigne-ia">Charge les valises dans le bon ordre.</p><div class="soute-ia">${d.valises.map((v, i) => html`<button key=${i} type="button" class=${v.c} disabled=${d.faits.includes(i)} aria-label=${`Valise ${v.c}, étiquette ${v.e}, ${v.kg} kilos`} onClick=${() => jouer({ i })}><i style=${{ background: TEINTES[v.c] }}><strong>${v.e}</strong></i><b>${v.kg} kg</b><small>${d.faits.includes(i) ? `n° ${d.faits.indexOf(i) + 1}` : v.c}</small></button>`)}</div>`;
 
-/** Appui bref ou long. Sur un seul téléphone (verrou), le bouton reste enfoncé tout seul : il faut le temps de passer le manuel. */
+/** Appui bref ou long. Sur un seul téléphone (verrou), le bouton reste enfoncé tout seul : il faut le temps de passer le manuel.
+ * Le doigt levé est aussi guetté sur toute la page : sur certains téléphones, le bouton le rate (appui long qui sélectionne le texte, écran redessiné). */
 function Bouton({ d, jouer, affiche, verrou }) {
-  const appui = useRef(null), [bas, enfoncer] = useState(false), tenu = d.tenu;
-  useEffect(() => () => clearTimeout(appui.current?.t), []);
+  const appui = useRef(null), guet = useRef(null), [bas, enfoncer] = useState(false), tenu = d.tenu;
+  const arreterGuet = () => { if (guet.current) { removeEventListener('pointerup', guet.current); removeEventListener('pointercancel', guet.current); removeEventListener('touchend', guet.current); guet.current = null; } };
+  useEffect(() => () => { clearTimeout(appui.current?.t); arreterGuet(); }, []);
   const presser = (e) => {
     e.preventDefault();
     if (appui.current) return;
     enfoncer(true);
     appui.current = { tenu: !!tenu, deja: !!tenu };
     if (!tenu) appui.current.t = setTimeout(() => { if (appui.current) { appui.current.tenu = true; jouer({ geste: 'tenir' }); } }, 500);
+    arreterGuet();
+    guet.current = (ev) => (ev.type === 'pointercancel' ? perdu() : lacher());
+    addEventListener('pointerup', guet.current); addEventListener('pointercancel', guet.current); addEventListener('touchend', guet.current);
   };
   const lacher = () => {
     const a = appui.current;
+    arreterGuet();
     if (!a) return;
     clearTimeout(a.t); appui.current = null; enfoncer(false);
     if (!a.tenu) jouer({ geste: 'bref' }); else if (!verrou || a.deja) jouer({ geste: 'relacher', affiche: affiche() });
   };
-  const perdu = () => { clearTimeout(appui.current?.t); appui.current = null; enfoncer(false); }; // appel entrant, doigt glissé : on ne compte pas d'erreur
-  return html`<p class="consigne-ia">${tenu ? (bas || !verrou ? 'Regarde la lumière, et relâche au bon moment.' : 'Il reste enfoncé tout seul. Touche-le quand il faut le relâcher.') : 'Un appui bref, ou garder le doigt dessus ? Demande.'}</p>
-    <div class="zone-bouton"><button type="button" class=${`bouton-ia${bas || tenu ? ' bas' : ''}`} style=${{ background: TEINTES[d.couleur], color: ['jaune', 'blanc'].includes(d.couleur) ? E : '#fff' }} aria-label=${`Bouton ${d.couleur}, ${d.mot}`}
+  // Appel entrant, doigt glissé : on ne compte pas d'erreur. S'il était déjà tenu, il reste enfoncé : on le touche pour le relâcher.
+  const perdu = () => { arreterGuet(); clearTimeout(appui.current?.t); appui.current = null; enfoncer(false); };
+  return html`<p class=${'consigne-ia' + (tenu && !bas ? ' enfonce' : '')}>${tenu ? (bas ? 'Regarde la lumière, et lâche au bon moment.' : 'Il reste enfoncé. Touche-le une fois pour le relâcher, au bon moment.') : 'Un appui bref, ou garder le doigt dessus ? Demande.'}</p>
+    <div class="zone-bouton"><button type="button" class=${`bouton-ia${bas || tenu ? ' bas' : ''}`} style=${{ background: TEINTES[d.couleur], color: ['jaune', 'blanc'].includes(d.couleur) ? E : '#fff' }} aria-label=${`Bouton ${d.couleur}, ${d.mot}${tenu && !bas ? ', enfoncé' : ''}`}
       onPointerDown=${(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pas grave */ } presser(e); }} onPointerUp=${lacher} onPointerCancel=${perdu} onContextMenu=${(e) => e.preventDefault()}
       onKeyDown=${(e) => { if ([' ', 'Enter'].includes(e.key) && !e.repeat) presser(e); }} onKeyUp=${(e) => { if ([' ', 'Enter'].includes(e.key)) lacher(); }}>${d.mot}</button>
       <div class="bande-ia" style=${{ background: tenu ? TEINTES[tenu] : '#52645A' }}></div></div>

@@ -33,6 +33,15 @@
     .salons li.absent { color: var(--doux); text-decoration: line-through; text-decoration-thickness: 1px; }
     .salons li small { color: var(--vert-fonce); font-weight: 600; }
     .vide { color: var(--doux); }
+    .recus { display: grid; gap: .7rem; }
+    .recus article { padding: 1rem 1.1rem; border-radius: 1.25rem; background: var(--surface); }
+    .recus header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; font-size: .92rem; color: var(--doux); }
+    .recus header strong { color: var(--encre); font-size: 1rem; }
+    .recus .type-proposition strong, .recus .type-idee strong { color: var(--vert-fonce); }
+    .recus .type-probleme strong { color: #C2362B; }
+    .recus p { margin: .5rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .recus a, .admin .doux a { color: var(--vert-fonce); font-weight: 600; }
+    .filtres { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .9rem; }
     .jeux + .doux { margin-top: 1.2rem; }
     @media (max-width: 420px) { .chiffres strong { font-size: 1.6rem; } }
   </style>
@@ -71,7 +80,23 @@
         ${e.salons.length ? html`<div class="salons">${e.salons.map((s) => html`<article key=${s.code}>
           <header><strong>${s.code}</strong><span class=${s.etat === 'En partie' ? 'en-partie' : ''}>${s.etat === 'Dans le salon' ? 'Dans le salon' : `${s.jeu} : ${s.etat.toLowerCase()}`}</span><span class="doux">${pluriel(s.joueurs.length, 'joueur')}, ouvert depuis ${duree(e.maintenant - s.cree)}</span></header>
           <ul>${s.joueurs.map((j) => html`<li class=${j.connecte ? '' : 'absent'} title=${j.connecte ? '' : 'Déconnecté'}>${j.nom}${j.hote ? html` <small>hôte</small>` : ''}</li>`)}</ul>
-        </article>`)}</div>` : html`<p class="vide">Aucun salon ouvert pour l’instant.</p>`}`;
+        </article>`)}</div>` : html`<p class="vide">Aucun salon ouvert pour l’instant.</p>`}
+
+        <${Recus} c=${e.commentaires} maintenant=${e.maintenant} />`;
+    }
+
+    const quand = (ms, t) => { const m = Math.round(ms / 60_000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
+    const TYPES = { idee: 'Idée', proposition: 'Proposition', probleme: 'Problème', jeu: 'Nouveau jeu', autre: 'Commentaire' };
+    const GROUPES = { idee: 'Idées', proposition: 'Propositions', probleme: 'Problèmes', jeu: 'Nouveaux jeux', autre: 'Autres' };
+    function Recus({ c, maintenant }) {
+      const [filtre, filtrer] = useState(''), liste = c.recus.filter((r) => !filtre || r.type === filtre), presents = Object.keys(TYPES).filter((t) => c.recus.some((r) => r.type === t));
+      return html`<h2>Commentaires reçus</h2>
+        <p class="doux">${c.github ? html`Ils arrivent aussi sur <a href=${`https://github.com/${c.depot}/issues`} target="_blank" rel="noopener noreferrer">GitHub</a>, où ils restent pour toujours.` : 'Ils ne partent pas sur GitHub : il n’y a pas de GITHUB_TOKEN sur le serveur. Pense à les noter, ils peuvent disparaître quand le serveur redémarre.'}</p>
+        ${presents.length > 1 && html`<div class="filtres puces"><button type="button" aria-pressed=${!filtre} onClick=${() => filtrer('')}>Tous</button>${presents.map((t) => html`<button key=${t} type="button" aria-pressed=${filtre === t} onClick=${() => filtrer(t)}>${GROUPES[t]}</button>`)}</div>`}
+        ${liste.length ? html`<div class="recus">${liste.map((r, i) => html`<article key=${r.quand + '-' + i} class=${'type-' + r.type}>
+          <header><strong>${TYPES[r.type]}${r.jeu ? `, ${r.jeu}` : ''}</strong><span>${r.nom || 'anonyme'}</span><span>${quand(maintenant - r.quand, r.quand)}</span>${typeof r.github === 'number' && html`<a href=${`https://github.com/${c.depot}/issues/${r.github}`} target="_blank" rel="noopener noreferrer">sur GitHub</a>`}</header>
+          <p>${r.texte}</p>
+        </article>`)}</div>` : html`<p class="vide">Aucun commentaire pour l’instant.</p>`}`;
     }
 
     function Admin() {
