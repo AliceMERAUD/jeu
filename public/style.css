@@ -144,6 +144,10 @@ main { padding-bottom: var(--chat, 0px); }
 .suite-regles { display: grid; gap: 1rem; counter-reset: r; }
 .suite-regles li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); line-height: 1.45; counter-increment: r; }
 .suite-regles li::before { content: counter(r); color: var(--vert-fonce); font-weight: 600; }
+.suite-regles.seule li { grid-template-columns: minmax(0, 1fr); }
+.suite-regles.seule li::before { content: none; }
+.titre-regles { margin: 1.4rem 0 .6rem; font-size: 1.1rem; font-weight: 650; }
+.titre-regles:first-child { margin-top: 0; }
 .passage { display: grid; gap: .45rem; }
 .passage .note { text-align: center; }
 .passage button:disabled { background: var(--vert-pale); color: var(--encre); opacity: 1; }

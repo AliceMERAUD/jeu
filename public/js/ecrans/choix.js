@@ -44,6 +44,9 @@ export const FicheJeu = ({ jeu }) => html`<${Demo} id=${jeu.id} /><div class="ti
 
 /** Les règles, dans une feuille qui monte du bas. L'animation d'abord, le texte complet juste derrière.
  *  jeu : null pour la liste de tous les jeux. ecrit : ouvrir directement le texte. action : { texte, faire } pour le gros bouton. */
+/** Les règles écrites, coupées en parties : une ligne « ## Titre » en ouvre une. */
+const parties = (regles) => regles.reduce((t, r) => { if (r.startsWith('## ')) t.push({ titre: r.slice(3), l: [] }); else (t.at(-1) ?? t[t.push({ titre: null, l: [] }) - 1]).l.push(r); return t; }, []);
+
 export function PanneauRegles({ jeu: depart, fermer, ecrit = false, action, note, nb }) {
   const [id, ouvrir] = useState(depart?.id ?? null), [texte, lire] = useState(ecrit), jeu = INFOS[id], a = action?.(jeu) ?? null;
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
@@ -51,7 +54,7 @@ export function PanneauRegles({ jeu: depart, fermer, ecrit = false, action, note
   if (!jeu) return html`<div class="par-dessus feuille" role="dialog" aria-label="Tous les jeux">${tete('Tous les jeux')}<${GrilleJeux} nb=${nb} fond onJeu=${ouvrir} /></div>`;
   return html`<div key=${`${id}${texte}`} class="par-dessus feuille" role="dialog" aria-label=${`Règles : ${jeu.nom}`}>
     ${tete(jeu.nom)}
-    ${texte ? html`<ol class="suite-regles">${jeu.regles.map((r) => html`<li>${r}</li>`)}</ol>` : html`<${Demo} id=${jeu.id} /><p class="note">${combien(jeu)}. ${jeu.resume}</p>`}${note?.(jeu)}
+    ${texte ? parties(jeu.regles).map(({ titre, l }, i) => html`${titre && html`<h3 key=${`t${i}`} class="titre-regles">${titre}</h3>`}<ol key=${i} class=${'suite-regles' + (titre && l.length < 2 ? ' seule' : '')}>${l.map((r) => html`<li>${r}</li>`)}</ol>`) : html`<${Demo} id=${jeu.id} /><p class="note">${combien(jeu)}. ${jeu.resume}</p>`}${note?.(jeu)}
     <footer class="barre-bas">${a ? html`<button class="principal large" onClick=${a.faire}>${a.texte}</button>` : html`<button class="principal large" onClick=${fermer}>J’ai compris</button>`}
       ${!ecrit && html`<button class="lien" onClick=${() => lire(!texte)}>${texte ? 'Revoir l’animation' : 'Règles détaillées'}</button>`}
       ${!depart && html`<button class="lien" onClick=${() => { lire(false); ouvrir(null); }}>Voir un autre jeu</button>`}</footer></div>`;
