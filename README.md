@@ -82,15 +82,15 @@ Pour chaque jeu à idées (bingo, petit bac, qui du bus, valise, dix sièges, pa
 
 ## Recevoir les commentaires
 
-Le lien « Mettre tes idées ou commentaires », en bas de chaque page, ouvre le formulaire. Personne n'a besoin de compte : les commentaires et les propositions (questions, catégories, thèmes…) s'affichent sur la page `/admin`, section *Commentaires reçus*.
+Le lien « Mettre tes idées ou commentaires », en bas de chaque page, ouvre le formulaire. Personne n'a besoin de compte : les commentaires et les propositions (questions, catégories, thèmes…) arrivent dans l'onglet **Issues** de ce dépôt, grâce au jeton ci-dessous.
 
-Sur Render gratuit, le disque est effacé à chaque redémarrage : ils peuvent disparaître. Pour les garder pour toujours, ils arrivent aussi dans l'onglet **Issues** de ce dépôt avec un jeton :
+Pour ça, il faut un jeton GitHub sur le serveur :
 
 1. Sur GitHub : *Settings → Developer settings → Fine-grained tokens → Generate new token*.
 2. *Repository access* : seulement ce dépôt. *Permissions* : **Issues : Read and write**, rien d'autre.
 3. Sur Render : le service → *Environment* → ajouter `GITHUB_TOKEN` avec ce jeton. Ne jamais le mettre dans le code : le dépôt est public.
 
-Sans jeton, ou quand il a expiré, les commentaires restent seulement sur `/admin`. Sur un serveur avec un vrai disque, ils sont gardés dans `donnees/commentaires.json` (ou le fichier donné par `COMMENTAIRES_FICHIER`).
+Sans jeton, ou quand il a expiré, les commentaires attendent sur la page `/admin` (sur Render gratuit, ils disparaissent au redémarrage). Sur un serveur avec un vrai disque, ils sont gardés dans `donnees/commentaires.json` (ou le fichier donné par `COMMENTAIRES_FICHIER`).
 Limite : 5 commentaires par personne et 100 en tout par jour.
 
 ## Mettre en ligne (gratuit)

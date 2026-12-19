@@ -89,9 +89,12 @@
     const TYPES = { idee: 'Idée', proposition: 'Proposition', probleme: 'Problème', jeu: 'Nouveau jeu', autre: 'Commentaire' };
     const GROUPES = { idee: 'Idées', proposition: 'Propositions', probleme: 'Problèmes', jeu: 'Nouveaux jeux', autre: 'Autres' };
     function Recus({ c, maintenant }) {
-      const [filtre, filtrer] = useState(''), liste = c.recus.filter((r) => !filtre || r.type === filtre), presents = Object.keys(TYPES).filter((t) => c.recus.some((r) => r.type === t));
-      return html`<h2>Commentaires reçus</h2>
-        <p class="doux">${c.github ? html`Ils arrivent aussi sur <a href=${`https://github.com/${c.depot}/issues`} target="_blank" rel="noopener noreferrer">GitHub</a>, où ils restent pour toujours.` : 'Ils ne partent pas sur GitHub : il n’y a pas de GITHUB_TOKEN sur le serveur. Pense à les noter, ils peuvent disparaître quand le serveur redémarre.'}</p>
+      // Avec le jeton, les commentaires sont dans les issues GitHub : ici, seulement ceux que GitHub n'a pas pris.
+      const [filtre, filtrer] = useState(''), tous = c.github ? c.recus.filter((r) => r.github === null) : c.recus;
+      const liste = tous.filter((r) => !filtre || r.type === filtre), presents = Object.keys(TYPES).filter((t) => tous.some((r) => r.type === t)), issues = html`<a href=${`https://github.com/${c.depot}/issues`} target="_blank" rel="noopener noreferrer">les issues GitHub</a>`;
+      if (c.github && !tous.length) return html`<h2>Commentaires reçus</h2><p class="doux">Ils sont tous dans ${issues}.</p>`;
+      return html`<h2>${c.github ? 'Commentaires pas arrivés sur GitHub' : 'Commentaires reçus'}</h2>
+        <p class="doux">${c.github ? html`Les autres sont dans ${issues}. Ceux-là, GitHub les a refusés (jeton expiré ?) : pense à les noter.` : html`Ils ne partent pas dans ${issues} : il manque le GITHUB_TOKEN sur Render. En attendant, ils sont ici, et ils peuvent disparaître quand le serveur redémarre.`}</p>
         ${presents.length > 1 && html`<div class="filtres puces"><button type="button" aria-pressed=${!filtre} onClick=${() => filtrer('')}>Tous</button>${presents.map((t) => html`<button key=${t} type="button" aria-pressed=${filtre === t} onClick=${() => filtrer(t)}>${GROUPES[t]}</button>`)}</div>`}
         ${liste.length ? html`<div class="recus">${liste.map((r, i) => html`<article key=${r.quand + '-' + i} class=${'type-' + r.type}>
           <header><strong>${TYPES[r.type]}${r.jeu ? `, ${r.jeu}` : ''}</strong><span>${r.nom || 'anonyme'}</span><span>${quand(maintenant - r.quand, r.quand)}</span>${typeof r.github === 'number' && html`<a href=${`https://github.com/${c.depot}/issues/${r.github}`} target="_blank" rel="noopener noreferrer">sur GitHub</a>`}</header>
