@@ -16,8 +16,11 @@ import { ia } from './ia.js';
 import { cinq } from './cinq.js';
 import { arrets } from './arrets.js';
 import { reseau } from './reseau.js';
+import { phares } from './phares.js';
+import { encheres } from './encheres.js';
+import { dernier } from './dernier.js';
 
-export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, ia, code, qui, dix, valise, bingo, blind };
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres, dernier, ia, code, qui, dix, valise, bingo, blind };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
 
