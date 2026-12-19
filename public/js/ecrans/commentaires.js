@@ -11,7 +11,7 @@ const OUVERTS = Object.values(JEUX).filter((j) => j.ajouts), pluriels = (quoi) =
 export function Commentaires({ quitter, dessus, sujet = '' }) {
   useEffect(() => { if (!dessus) return undefined; const f = (e) => { if (e.key === 'Escape') quitter(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const [type, choisir] = useState('idee'), [jeu, viser] = useState(sujet && JEUX[sujet] ? sujet : ''), [texte, ecrire] = useState(() => memoire.lire('fdb.commentaire', '')), [nom, nommer] = useState(() => memoire.lire('fdb.nom', ''));
-  const [etat, mettre] = useState('libre'), [erreur, dire] = useState(null); // libre | envoi | merci
+  const [etat, mettre] = useState('libre'), [erreur, dire] = useState(null), [lien, garder] = useState(null); // libre | envoi | merci
   const propose = type === 'proposition', cible = propose ? (JEUX[jeu]?.ajouts ? JEUX[jeu] : OUVERTS[0]) : null;
   const choisirType = (t) => { choisir(t); if (t === 'proposition' && !JEUX[jeu]?.ajouts) viser(OUVERTS[0].id); };
   const noter = (t) => { ecrire(t); memoire.ecrire('fdb.commentaire', t || null); };
@@ -22,11 +22,11 @@ export function Commentaires({ quitter, dessus, sujet = '' }) {
     try {
       const r = await fetch('/api/commentaire', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, jeu: propose ? cible.id : jeu, texte, nom }) }), v = await r.json();
       if (!r.ok) { dire(v.erreur); mettre('libre'); return; }
-      noter(''); mettre('merci');
+      garder(v.lien ?? null); noter(''); mettre('merci');
     } catch { dire('Pas de réseau. Ton texte est gardé, réessaie plus tard.'); mettre('libre'); }
   };
   const contenu = html`
-    ${etat === 'merci' ? html`<section class="resultat bon"><h2>Merci, c’est envoyé !</h2><p>${propose ? 'Tes propositions sont bien arrivées. Les meilleures seront ajoutées au jeu, pour tout le monde.' : 'Ton message est bien arrivé chez la personne qui fait le site.'}</p></section><button class="simple large" onClick=${() => mettre('libre')}>En écrire un autre</button>`
+    ${etat === 'merci' ? html`<section class="resultat bon"><h2>Merci, c’est envoyé !</h2><p>${propose ? 'Tes propositions sont bien arrivées. Les meilleures seront ajoutées au jeu, pour tout le monde.' : 'Ton message est bien arrivé chez la personne qui fait le site.'}</p></section>${lien && html`<p class="note">Tu as un compte GitHub ? Tu peux aussi le mettre dans les issues du site.</p><a class="principal large" href=${lien} target="_blank" rel="noopener noreferrer">Le mettre sur GitHub</a>`}<button class="simple large" onClick=${() => mettre('libre')}>En écrire un autre</button>`
     : html`<p>Une idée pour améliorer un jeu ? Une question à ajouter ? Un truc qui ne marche pas ? Dis-le ici, ça arrive directement chez la personne qui fait le site. Pas besoin de compte.</p>
       <form class="commentaire" onSubmit=${envoyer}>
         <p class="titre-champ">C’est…</p><div class="puces">${TYPES.map(([id, t]) => html`<button key=${id} type="button" aria-pressed=${type === id} onClick=${() => choisirType(id)}>${t}</button>`)}</div>

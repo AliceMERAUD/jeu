@@ -33,7 +33,9 @@ export function creerCommentaires({ jeton = process.env.GITHUB_TOKEN, depot = pr
       total++; parPersonne.set(qui, (parPersonne.get(qui) ?? 0) + 1);
       const recu = { quand: maintenant(), type, jeu, texte, nom, github: null };
       recus = [recu, ...recus].slice(0, GARDES); garder();
-      if (!jeton) return { envoye: true };
+      // Sans jeton (ou GitHub qui refuse), on propose aussi l'ancien chemin : GitHub s'ouvre avec le texte rempli, pour qui a un compte.
+      const lien = `https://github.com/${depot}/issues/new?title=${encodeURIComponent(titre)}&body=${encodeURIComponent(corps)}`;
+      if (!jeton) return { envoye: true, lien };
 
       let r;
       try {
@@ -41,8 +43,8 @@ export function creerCommentaires({ jeton = process.env.GITHUB_TOKEN, depot = pr
           method: 'POST', signal: AbortSignal.timeout(8000), body: JSON.stringify({ title: titre, body: corps }),
           headers: { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'fou-du-bus', 'Content-Type': 'application/json' },
         });
-      } catch { return { envoye: true }; } // GitHub ne répond pas : le commentaire reste sur /admin
-      if (r.status !== 201) { console.error(`Commentaire refusé par GitHub : ${r.status}. Vérifier GITHUB_TOKEN.`); return { envoye: true }; }
+      } catch { return { envoye: true, lien }; } // GitHub ne répond pas : le commentaire reste sur /admin
+      if (r.status !== 201) { console.error(`Commentaire refusé par GitHub : ${r.status}. Vérifier GITHUB_TOKEN.`); return { envoye: true, lien }; }
       try { recu.github = (await r.json()).number ?? true; } catch { recu.github = true; }
       garder();
       return { envoye: true };

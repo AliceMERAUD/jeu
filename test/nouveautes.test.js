@@ -70,7 +70,7 @@ test('commentaires : gardés pour /admin sans compte, envoyés aussi sur GitHub 
   for (const y of [{}, { texte: '  ' }, null, { texte: 12 }]) await assert.rejects(c.envoyer(y, 'ip'), /commentaire/);
   for (let k = 0; k < 4; k++) await c.envoyer(m, 'ip'); await assert.rejects(c.envoyer(m, 'ip'), /demain/); assert.ok((await c.envoyer(m, 'autre')).envoye); t = 25 * 3600_000; assert.ok((await c.envoyer(m, 'ip')).envoye);
   // Sans jeton, ou GitHub en panne : rien à faire de plus pour la personne, le commentaire attend sur /admin.
-  const sans = creerCommentaires({ jeton: '', depot: 'A/b' }); assert.deepEqual(await sans.envoyer({ type: 'proposition', jeu: 'bac', texte: 'Pays' }, 'ip'), { envoye: true });
+  const sans = creerCommentaires({ jeton: '', depot: 'A/b' }); const v = await sans.envoyer({ type: 'proposition', jeu: 'bac', texte: 'Pays' }, 'ip'); assert.ok(v.envoye); assert.match(v.lien, /^https:\/\/github\.com\/A\/b\/issues\/new\?title=Proposition/);
   assert.equal(sans.liste().github, false); assert.equal(sans.liste().recus[0].type, 'proposition'); assert.equal(sans.liste().recus[0].github, null);
   await assert.rejects(sans.envoyer({ type: 'idee', texte: 'Pays' }, 'ip'), /commentaire/);
   const erreur = console.error; console.error = () => {}; const perime = creerCommentaires({ jeton: 'périmé', depot: 'A/b', fetch: faux(401) }); assert.ok((await perime.envoyer(m, 'ip')).envoye); assert.equal(perime.liste().recus.length, 1); console.error = erreur;
