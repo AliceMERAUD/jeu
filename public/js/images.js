@@ -188,14 +188,15 @@ function dessinReseau(k) {
   const nPoses = k >= 4 ? 6 : k >= 3 ? 5 : k >= 2 ? 1 : 0;
   return html`<g class="fond" style=${si(k !== 1)}>${grille}${arret(0, 0, B, 'G')}${arret(2, 2, B, 'G')}${arret(1, 3, J, 'É')}${arret(3, 0, J, 'É')}</g>
     ${ligne.map(([l, c, m], i) => morceau(...cel(l, c), m, { vu: k !== 1 && i < nPoses }))}${morceau(...cel(3, 3), 7, { vu: k >= 4 && k !== 1, bout: [13, 2] })}
-    <g class="fond" style=${si(k === 1)}>${T(120, 26, 'Les 3 morceaux de la manche', { s: 12 })}</g>
-    ${[[10, 60], [12, 105], [7, 150]].map(([m, x], i) => html`<g class="fond" style=${si(k === 1)}>${morceau(x, 50, m, { cadre: true })}${T(x + 13, 96, ['droite', 'virage', 'en T'][i], { s: 10, g: 550 })}</g>`)}
-    <g class="fond" style=${si(k === 2)}>${T(178, 40, 'Pose-le,', { s: 12 })}${T(178, 56, 'touche-le', { s: 12 })}${T(178, 72, 'pour tourner', { s: 12 })}</g>${k === 2 ? Doigt(...[X0 + 12, Y0 + 14], true) : ''}
+    <g class="fond" style=${si(k === 1)}>${T(120, 26, '3 lots : choisis-en un', { s: 12 })}</g>
+    ${[[10, 3], [3, 7], [15, 10]].map((l, i) => html`<g class="fond" style=${si(k === 1)}>${Bloc(14 + i * 74, 38, 66, 42, i === 1 ? '#E7F7D8' : P, 9, { stroke: i === 1 ? V : G, 'stroke-width': i === 1 ? 2.5 : 1 })}</g>${l.map((m, j) => morceau(19 + i * 74 + j * 30, 46, m, { vu: k === 1, cadre: true }))}`)}
+    <g class="fond" style=${si(k === 1)}>${T(120, 100, 'Chacun prend le sien', { s: 11, g: 550 })}</g>
+    <g class="fond" style=${si(k === 2)}>${T(178, 36, 'Touche-le :', { s: 11.5 })}${T(178, 51, 'il tourne.', { s: 11.5, g: 500 })}${T(178, 72, 'Une autre case :', { s: 11.5 })}${T(178, 87, 'il bouge.', { s: 11.5, g: 500 })}</g>${k === 2 ? Doigt(...[X0 + 12, Y0 + 14], true) : ''}
     <g class="fond" style=${si(k === 3)}>${T(178, 48, 'Gare reliée', { s: 13, c: '#3C7F0A' })}${T(178, 66, '+6 points', { s: 15 })}</g>
     <g class="fond" style=${si(k === 4)}>${T(178, 48, 'Ce bout de route', { s: 11.5 })}${T(178, 63, 'ne mène nulle part', { s: 11.5 })}${T(178, 82, '−1 point', { s: 15, c: R })}</g>
     <g class="fond" style=${si(k === 5)}>${Bloc(132, 10, 96, 104, W, 10, { stroke: E, 'stroke-width': 1.5 })}${T(180, 30, 'Les 4 coins', { s: 12.5 })}${T(180, 45, 'une route dans', { s: 9.5, g: 500 })}${T(180, 56, 'chaque coin', { s: 9.5, g: 500 })}
       ${Bloc(140, 66, 80, 18, V, 9)}${T(180, 79, 'le 1er : +6', { s: 11 })}${Bloc(140, 89, 80, 18, P, 9, { stroke: G })}${T(180, 102, 'ensuite : +3', { s: 11 })}</g>
-    <g class="fond" style=${si(k === 6)}>${T(178, 58, 'Après 8 manches', { s: 12 })}${T(178, 76, 'le meilleur gagne', { s: 12 })}</g>${Couronne(178, 30, k === 6)}`;
+    <g class="fond" style=${si(k === 6)}>${T(178, 58, 'Après 12 manches', { s: 12 })}${T(178, 76, 'le meilleur gagne', { s: 12 })}</g>${Couronne(178, 30, k === 6)}`;
 }
 
 const DEMOS = {
@@ -263,7 +264,7 @@ const DEMOS = {
   // ————— Les mini-jeux —————
   piegesDuo: [['À deux, vous jouez ensemble. Chacun voit ses couleurs : ses mots verts, que l’autre doit trouver.', 'Donne un indice : un seul mot et un chiffre.', 'L’autre touche les mots. Vert : bravo, il continue.', 'Neutre : le tour s’arrête. Rouge, le sens interdit : perdu !', 'Trouvez les 15 mots verts en 9 tours.'], dessinDuo, 130],
   arrets: [['Chacun reçoit des numéros d’arrêt secrets, de 1 à 100.', 'Sans parler, posez-les tous dans l’ordre, du plus petit au plus grand.', 'Pas de tour : pose ton plus petit numéro quand tu le sens.', 'Trop tôt ? Quelqu’un avait plus petit : une vie en moins.', 'Bloqués ? Le frein : chacun retire son plus petit numéro.', 'À chaque niveau, un numéro de plus chacun. Passez-les tous !'], dessinArrets, 130],
-  reseau: [['Chacun a sa carte de la ville, avec les mêmes arrêts : 4 paires de couleurs.', 'À chaque manche, tout le monde reçoit les mêmes 3 morceaux de route.', 'Pose-les où tu veux sur ta carte. Touche un morceau pour le tourner.', 'Relie les deux arrêts de même couleur : 6 points.', 'Chaque bout de route qui ne mène nulle part coûte 1 point.', '3 objectifs communs : le premier qui en remplit un gagne 6 points, les suivants 3.', 'Après 8 manches, le meilleur réseau gagne.'], dessinReseau, 130],
+  reseau: [['Chacun a sa carte de la ville, avec les mêmes arrêts : 4 paires de couleurs.', 'À chaque manche, 3 lots de 2 morceaux de route. Chacun choisit le sien.', 'Pose tes 2 morceaux. Touche un morceau posé pour le tourner ou le déplacer.', 'Relie les deux arrêts de même couleur : 6 points.', 'Chaque bout de route qui ne mène nulle part coûte 1 point.', '3 objectifs communs : le premier qui en remplit un gagne 6 points, les suivants 3.', 'Après 12 manches, le meilleur réseau gagne.'], dessinReseau, 130],
   pile: [['Une valise va et vient au-dessus de la pile.', 'Touche pour la lâcher : ce qui dépasse tombe.', 'Empile-en le plus possible.'], (k) => { const c = ['#3D6FDB', '#E26E1B', '#A94A86', '#2C9440', '#CC4536']; return html`${Bloc(40, 118, 160, 4, G, 2)}${[0, 1, 2, ...(k === 2 ? [3, 4] : [])].map((i) => Bloc(80 + (i % 2) * 3, 102 - i * 16, 80 - i * 3, 14, c[i % 5], 3))}
   <g class="bouge" style=${en(k === 0 ? 40 : 92, k === 2 ? 0 : 30)}>${Bloc(0, 0, 77, 14, c[3], 3)}</g>${k === 0 ? html`${Fleche(70, 20, 30, 20)}${Fleche(150, 20, 190, 20)}` : ''}
   <g class="fond" style=${si(k === 1)}>${Bloc(160, 58, 8, 14, R, 2)}${T(195, 52, 'tombe', { s: 11, c: R })}</g>${k === 1 ? Doigt(120, 92, true) : ''}${T(200, 112, k === 2 ? '5 valises' : '', { s: 12 })}`; }],

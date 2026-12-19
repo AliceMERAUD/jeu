@@ -1,8 +1,9 @@
 // Le plan du réseau : chacun trace ses lignes de bus sur sa carte, avec les mêmes morceaux de route (d'après Railroad Ink).
+// À chaque manche, 3 lots de 2 morceaux : chacun choisit le sien (comme Welcome To), donc les cartes ne se ressemblent pas.
 // Tout le monde joue en même temps. Sur un seul téléphone, chacun joue la manche à son tour.
 import { refuser, melanger, entier, faire, presents } from './commun.js';
 
-export const COTE = 6, CASES = COTE * COTE, MANCHES = 8, PAR_MANCHE = 3;
+export const COTE = 6, CASES = COTE * COTE, MANCHES = 12, LOTS = 3, PAR_MANCHE = 2;
 /** Sorties d'un morceau : 1 haut, 2 droite, 4 bas, 8 gauche. */
 export const MORCEAUX = { droit: 5, virage: 3, t: 7, croix: 15 };
 const TIRAGE = [['droit', 0.3], ['virage', 0.35], ['t', 0.25], ['croix', 0.1]];
@@ -73,7 +74,7 @@ export const reseau = {
   id: 'reseau',
   famille: 'Réflexion',
   nom: 'Le plan du réseau',
-  resume: 'Tout le monde reçoit les mêmes morceaux de route et trace ses lignes de bus sur sa carte. Reliez les arrêts, sans laisser de route qui ne mène nulle part.',
+  resume: 'À chaque manche, choisis un lot de morceaux de route parmi 3 et trace tes lignes de bus sur ta carte. Reliez les arrêts, sans laisser de route qui ne mène nulle part.',
   min: 2,
   max: 16,
   equipes: false,
@@ -82,9 +83,10 @@ export const reseau = {
     'Construire le meilleur réseau de bus sur ta carte de la ville. Tout le monde joue en même temps, avec les mêmes morceaux de route.',
     '## Comment on joue',
     'Ta carte a 36 cases. Les 8 arrêts sont les mêmes pour tout le monde : 4 paires de couleurs, l’école, la gare, la plage et le stade.',
-    'À chaque manche, le jeu tire 3 morceaux de route : ligne droite, virage, carrefour en T ou en croix. Tout le monde reçoit les mêmes.',
-    'Pose les 3 morceaux sur des cases vides, où tu veux. Touche un morceau posé pour le tourner ou le reprendre, tant que tu n’as pas validé.',
-    'Quand tout le monde a validé, on passe à la manche suivante. La partie dure 8 manches.',
+    'À chaque manche, le jeu propose 3 lots de 2 morceaux de route : ligne droite, virage, carrefour en T ou en croix. Les lots sont les mêmes pour tout le monde.',
+    'Chacun choisit le lot qui l’arrange, en secret. Plusieurs joueurs peuvent prendre le même.',
+    'Pose tes 2 morceaux sur des cases vides, où tu veux. Tant que tu n’as pas validé, touche un morceau posé pour le choisir : touche-le encore pour le tourner, ou touche une case vide pour le déplacer.',
+    'Quand tout le monde a validé, on passe à la manche suivante. La partie dure 12 manches.',
     'Sur un seul téléphone, chacun joue la manche à son tour, avec les mêmes morceaux, puis passe le téléphone.',
     '## Les objectifs',
     'Chaque partie a 3 objectifs communs, tirés au hasard : par exemple une route dans les 4 coins, ou un réseau qui traverse la ville de gauche à droite.',
@@ -97,13 +99,13 @@ export const reseau = {
     '+1 par morceau de ton plus grand réseau : le plus grand groupe de routes reliées entre elles.',
     '−1 par bout de route qui ne mène nulle part : vers le bord, vers une case vide, ou vers un morceau qui ne continue pas.',
     '+6 ou +3 par objectif rempli.',
-    'Ton score s’affiche pendant la partie. Le meilleur réseau gagne.',
+    'Ton score s’affiche pendant la partie. Le meilleur réseau gagne. À égalité de points, celui qui a le moins de bouts de route gagne.',
   ],
 
   reglages() { return {}; },
-  vainqueurs(etat) { // le meilleur réseau gagne, même avec un score négatif
-    const t = Object.fromEntries(etat.ordre.map((p) => [p, scoreDe(etat, p).total])), max = Math.max(...Object.values(t));
-    return etat.ordre.filter((p) => t[p] === max);
+  vainqueurs(etat) { // le meilleur réseau gagne, même avec un score négatif ; à égalité, le moins de bouts de route
+    const [premier] = classer(etat);
+    return premier ? etat.ordre.filter((p) => egaux(scoreDe(etat, p), scoreDe(etat, premier))) : [];
   },
 
   creer(joueurs, reglages, ctx) {
@@ -133,17 +135,32 @@ export const reseau = {
     faire({
       poser() {
         ouvert();
-        const k = entier(a.k, 0, PAR_MANCHE - 1, -1);
+        const k = entier(a.k, 0, PAR_MANCHE - 1, -1), lot = etat.lots[pid];
+        if (lot === undefined) refuser('Choisis d’abord un lot.');
         if (k < 0 || c < 0) refuser('Choisis un morceau et une case.');
         if (ici) refuser('Cette case est déjà prise.');
         if (g.some((x) => x?.m === etat.manche && x.k === k)) refuser('Ce morceau est déjà posé.');
-        g[c] = { t: etat.tirage[k], r: entier(a.r, 0, 3, 0), m: etat.manche, k };
+        g[c] = { t: etat.tirage[lot][k], r: entier(a.r, 0, 3, 0), m: etat.manche, k };
+      },
+      choisir() { // on peut changer de lot tant qu'aucun morceau n'est posé
+        ouvert();
+        const l = entier(a.l, 0, LOTS - 1, -1);
+        if (l < 0) refuser('Ce lot n’existe pas.');
+        if (posesDe(etat, pid)) refuser('Reprends tes morceaux pour changer de lot.');
+        etat.lots[pid] = l;
+      },
+      deplacer() {
+        ouvert();
+        const vers = entier(a.vers, 0, CASES - 1, -1);
+        if (!mien) refuser('Tu ne peux déplacer que les morceaux de cette manche.');
+        if (vers < 0 || g[vers]) refuser('Cette case est déjà prise.');
+        g[vers] = ici; g[c] = null;
       },
       tourner() { ouvert(); if (!mien) refuser('Tu ne peux tourner que les morceaux de cette manche.'); ici.r = (ici.r + 1) % 4; },
       reprendre() { ouvert(); if (!mien) refuser('Ce morceau est posé pour de bon.'); g[c] = null; },
       valider() {
         ouvert();
-        if (posesDe(etat, pid) < PAR_MANCHE && g.some((x) => !x)) refuser('Pose tes 3 morceaux d’abord.');
+        if (posesDe(etat, pid) < PAR_MANCHE && g.some((x) => !x)) refuser(etat.lots[pid] === undefined ? 'Choisis un lot d’abord.' : 'Pose tes 2 morceaux d’abord.');
         etat.valides.push(pid);
         verifier(etat, ctx);
       },
@@ -169,7 +186,7 @@ export const reseau = {
     const fini = etat.phase === 'fin', score = (p) => scoreDe(etat, p), carte = etat.grilles[pid] && analyser(etat.grilles[pid], etat.arrets);
     return {
       jeu: 'reseau', phase: etat.phase, local: etat.local, joueurs: etat.joueurs, moi: pid, ordre: etat.ordre, manche: etat.manche, manches: etat.manches,
-      tirage: etat.tirage, arrets: etat.arrets, grille: etat.grilles[pid] ?? null, score: etat.grilles[pid] ? score(pid) : null,
+      tirage: etat.tirage, lot: etat.lots[pid] ?? null, arrets: etat.arrets, grille: etat.grilles[pid] ?? null, score: etat.grilles[pid] ? score(pid) : null,
       valide: etat.valides.includes(pid), fin: null,
       // Pour chaque objectif : qui l'a rempli et à quelle manche, et si ma carte le remplit déjà (compté à la fin de la manche).
       objectifs: (etat.objectifs ?? []).map((id) => ({ id, nom: OBJECTIFS[id].nom, detail: OBJECTIFS[id].detail, par: Object.fromEntries(Object.entries(etat.reussis).filter(([, r]) => r[id]).map(([p, r]) => [p, r[id]])), rempli: !!carte && OBJECTIFS[id].ok(carte) })),
@@ -179,10 +196,19 @@ export const reseau = {
 };
 
 const posesDe = (etat, pid) => etat.grilles[pid].filter((x) => x?.m === etat.manche).length;
+const egaux = (a, b) => a.total === b.total && a.bouts === b.bouts;
+/** Du meilleur au moins bon : les points, puis le moins de bouts de route. */
+export const classer = (etat) => [...etat.ordre].sort((a, b) => { const x = scoreDe(etat, a), y = scoreDe(etat, b); return y.total - x.total || x.bouts - y.bouts; });
 
 function mancheSuivante(etat, rand = Math.random) {
   etat.manche++;
-  etat.tirage = Array.from({ length: PAR_MANCHE }, () => { let x = rand(); for (const [t, p] of TIRAGE) { if ((x -= p) < 0) return t; } return 'droit'; });
+  const morceau = () => { let x = rand(); for (const [t, p] of TIRAGE) { if ((x -= p) < 0) return t; } return 'droit'; };
+  etat.tirage = [];
+  for (let essai = 0; etat.tirage.length < LOTS; essai++) { // 3 lots différents
+    const lot = [morceau(), morceau()], cle = [...lot].sort().join();
+    if (essai > 50 || !etat.tirage.some((l) => [...l].sort().join() === cle)) etat.tirage.push(lot);
+  }
+  etat.lots = {};
   etat.valides = [];
   etat.phase = 'jeu';
 }

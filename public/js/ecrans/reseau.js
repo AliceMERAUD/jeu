@@ -1,4 +1,4 @@
-// Le plan du réseau : sa carte de 36 cases, les 3 morceaux de la manche, et son score.
+// Le plan du réseau : sa carte de 36 cases, le lot choisi parmi 3, et son score.
 import { html, Bandeau, Relais, nomDe, liste, pluriel, useHaut, useState } from '../ui.js';
 import { ARRETS, COTE, POINTS, sorties } from '../jeux/reseau.js';
 
@@ -62,24 +62,32 @@ const Score = ({ s }) => html`<div class="score-reseau"><p><strong>${s.total}</s
   <li>${accorde(s.paires, 'paire reliée', 'paires reliées')} <b>+${s.paires * POINTS.paire}</b></li><li>${accorde(s.desservis, 'arrêt desservi', 'arrêts desservis')} <b>+${s.desservis}</b></li>
   <li>Plus grand réseau : ${accorde(s.grand, 'morceau', 'morceaux')} <b>+${s.grand}</b></li>${s.objectifs > 0 && html`<li>Objectifs <b>+${s.objectifs}</b></li>`}<li class="moins">${accorde(s.bouts, 'bout de route', 'bouts de route')} <b>${s.bouts ? `−${s.bouts}` : '0'}</b></li></ul></div>`;
 
-/** Ma carte et mes 3 morceaux de la manche. agir(type, données). */
+/** Ma carte : je choisis un lot parmi 3, puis je pose ses 2 morceaux. agir(type, données).
+ * Un morceau posé cette manche se touche pour le choisir ; touché encore, il tourne ; une case vide touchée ensuite, il y va. */
 function Plateau({ v, agir }) {
-  const [choix, choisir] = useState(null), poses = v.grille.filter((x) => x?.m === v.manche), restants = [0, 1, 2].filter((k) => !poses.some((x) => x.k === k));
-  const k = restants.includes(choix?.k) ? choix.k : restants[0], selection = choix?.c !== undefined && v.grille[choix.c]?.m === v.manche ? choix.c : null;
+  const [sel, choisir] = useState(null), [revoir, montrer] = useState(false), poses = v.grille.filter((x) => x?.m === v.manche), lot = v.lot === null ? null : v.tirage[v.lot];
+  const restants = lot ? [0, 1].filter((k) => !poses.some((x) => x.k === k)) : [];
+  const place = sel?.c !== undefined && v.grille[sel.c]?.m === v.manche ? sel.c : null;
+  const k = place !== null ? undefined : restants.includes(sel?.k) ? sel.k : sel === null || sel.c !== undefined ? restants[0] : undefined;
   const toucher = (c) => {
-    if (v.valide) return;
+    if (v.valide || !lot) return;
     const x = v.grille[c];
-    if (x?.m === v.manche) { agir('tourner', { c }); return choisir({ c }); } // toucher un morceau de la manche le tourne
-    if (!x && k !== undefined) { agir('poser', { k, c, r: 0 }); choisir({ c }); }
+    if (x?.m === v.manche) { if (place === c) agir('tourner', { c }); return choisir({ c }); }
+    if (x) return;
+    if (place !== null) { agir('deplacer', { c: place, vers: c }); return choisir({ c }); }
+    if (k !== undefined) { agir('poser', { k, c, r: 0 }); choisir({ c }); }
   };
-  const aide = v.valide ? 'Tu as validé cette manche.' : k !== undefined ? (poses.length ? 'Touche un morceau posé pour le tourner, ou une case vide pour poser le morceau entouré.' : 'Touche une case vide pour poser le morceau entouré.') : 'Tes 3 morceaux sont posés : touche-les pour les tourner, puis valide.';
-  return html`<div class="morceaux-reseau" role="group" aria-label="Tes morceaux de la manche">${v.tirage.map((t, i) => {
-    const pose = !restants.includes(i);
-    return html`<button key=${i} type="button" disabled=${pose || v.valide} aria-label=${`${NOMS[t]}${pose ? ', posé' : ''}`} class=${(pose ? 'pose' : '') + (k === i && !v.valide ? ' choisi' : '')} onClick=${() => choisir({ k: i })}><${Case} morceau=${{ t, r: 0 }} /></button>`;
-  })}</div>
+  const aide = v.valide ? 'Tu as validé cette manche.' : !lot || revoir ? 'Choisis un lot : tu poseras ses 2 morceaux.'
+    : place !== null ? `Touche-le encore pour le tourner, ou une case vide pour le déplacer.${restants.length ? ' Pour poser l’autre, touche-le en haut.' : ''}`
+    : k !== undefined ? 'Touche une case vide pour poser le morceau entouré.' : 'Touche un morceau posé pour le tourner ou le déplacer, puis valide.';
+  return html`${!lot || (revoir && !poses.length && !v.valide) ? html`<div class="lots-reseau" role="group" aria-label="Les 3 lots de la manche">${v.tirage.map((l, i) => html`<button key=${i} type="button" disabled=${v.valide} aria-pressed=${v.lot === i} aria-label=${`Lot ${i + 1} : ${NOMS[l[0]]} et ${NOMS[l[1]]}`} onClick=${() => { agir('choisir', { l: i }); montrer(false); choisir(null); }}>${l.map((t, j) => html`<${Case} key=${j} morceau=${{ t, r: 0 }} />`)}</button>`)}</div>`
+    : html`<div class="morceaux-reseau" role="group" aria-label="Tes morceaux de la manche">${lot.map((t, i) => {
+      const pose = !restants.includes(i);
+      return html`<button key=${i} type="button" disabled=${pose || v.valide} aria-label=${`${NOMS[t]}${pose ? ', posé' : ''}`} class=${(pose ? 'pose' : '') + (k === i && !v.valide ? ' choisi' : '')} onClick=${() => choisir({ k: i })}><${Case} morceau=${{ t, r: 0 }} /></button>`;
+    })}${!poses.length && !v.valide && html`<button type="button" class="lien changer-lot" onClick=${() => montrer(true)}>Changer de lot</button>`}</div>`}
     <p class="note aide-reseau">${aide}</p>
-    <${Carte} grille=${v.grille} arrets=${v.arrets} manche=${v.manche} choisi=${selection} toucher=${toucher} />
-    ${selection !== null && !v.valide && html`<div class="deux-boutons outils-reseau"><button class="simple" onClick=${() => agir('tourner', { c: selection })}>Tourner ↻</button><button class="simple" onClick=${() => { agir('reprendre', { c: selection }); choisir(null); }}>Reprendre</button></div>`}
+    <${Carte} grille=${v.grille} arrets=${v.arrets} manche=${v.manche} choisi=${place} toucher=${toucher} />
+    ${place !== null && !v.valide && html`<div class="deux-boutons outils-reseau"><button class="simple" onClick=${() => agir('tourner', { c: place })}>Tourner ↻</button><button class="simple" onClick=${() => { agir('reprendre', { c: place }); choisir(null); }}>Reprendre</button></div>`}
     <${Objectifs} v=${v} />
     <${Score} s=${v.score} />`;
 }
@@ -87,8 +95,9 @@ function Plateau({ v, agir }) {
 const Autres = ({ v }) => html`<ul class="autres-reseau">${v.autres.map((a) => html`<li key=${a.id} class=${a.id === v.moi ? 'moi' : ''}><span>${a.id === v.moi ? 'Toi' : nomDe(v, a.id)}</span><small>${a.valide ? 'a validé' : 'joue…'}</small><b>${pluriel(a.total, 'point')}</b></li>`)}</ul>`;
 
 function Fin({ v, children }) {
-  const rang = [...v.autres].sort((a, b) => b.total - a.total), max = rang[0]?.total;
-  return html`<section class="resultat eq0"><h2>${liste(rang.filter((a) => a.total === max).map((a) => nomDe(v, a.id)))} ${rang.filter((a) => a.total === max).length > 1 ? 'gagnent' : 'gagne'} avec ${pluriel(max, 'point')}</h2>${children}</section>
+  const rang = [...v.autres].sort((a, b) => b.total - a.total || a.detail.bouts - b.detail.bouts), [t] = rang;
+  const gagnants = rang.filter((a) => a.total === t?.total && a.detail.bouts === t.detail.bouts), departage = rang.filter((a) => a.total === t?.total).length > gagnants.length;
+  return html`<section class="resultat eq0"><h2>${liste(gagnants.map((a) => nomDe(v, a.id)))} ${gagnants.length > 1 ? 'gagnent' : 'gagne'} avec ${pluriel(t?.total ?? 0, 'point')}</h2>${departage && html`<p>À égalité de points : le moins de bouts de route gagne.</p>`}${children}</section>
     <div class="cartes-fin">${rang.map((a) => html`<figure key=${a.id}><${Carte} grille=${a.grille} arrets=${v.arrets} petite /><figcaption><strong>${nomDe(v, a.id)}</strong> ${pluriel(a.total, 'point')}<small>${pluriel(a.detail.paires, 'paire')}, ${pluriel(a.detail.bouts, 'bout')} de route${a.detail.objectifs ? `, objectifs +${a.detail.objectifs}` : ''}</small></figcaption></figure>`)}</div>`;
 }
 
@@ -99,14 +108,14 @@ export function ReseauSalon({ v, jeu, decalage, boutonsFin }) {
   if (!v.grille) return html`<${Entete} v=${v} decalage=${decalage} /><div class="corps"><p class="attente">Tu regardes : tu joueras à la prochaine partie.</p><${Autres} v=${v} /></div>`;
   const attendus = v.autres.filter((a) => !a.valide && a.id !== v.moi).map((a) => nomDe(v, a.id)), poses = v.grille.filter((x) => x?.m === v.manche).length;
   return html`<${Entete} v=${v} decalage=${decalage} /><div class="corps"><${Plateau} key=${v.manche} v=${v} agir=${jeu} /><${Autres} v=${v} />
-    <footer class="barre-bas">${v.valide ? html`<p class="attente">On attend ${liste(attendus) || 'la suite'}.</p>` : html`<button class="principal large" disabled=${poses < 3 && v.grille.some((x) => !x)} onClick=${() => jeu('valider')}>${poses < 3 ? `Pose encore ${accorde(3 - poses, 'morceau', 'morceaux')}` : 'Valider la manche'}</button>`}</footer></div>`;
+    <footer class="barre-bas">${v.valide ? html`<p class="attente">On attend ${liste(attendus) || 'la suite'}.</p>` : html`<button class="principal large" disabled=${poses < 2 && v.grille.some((x) => !x)} onClick=${() => jeu('valider')}>${v.lot === null ? 'Choisis un lot' : poses < 2 ? `Pose encore ${accorde(2 - poses, 'morceau', 'morceaux')}` : 'Valider la manche'}</button>`}</footer></div>`;
 }
 
 export function ReseauLocal({ vueDe, agir, boutonsFin }) {
   const p = vueDe(null);
   if (p.phase === 'fin') return html`<${Entete} v=${p} /><div class="corps"><${Fin} v=${vueDe(p.ordre[0])}>${boutonsFin}<//></div>`;
   const qui = p.ordre.find((id) => !p.autres.find((a) => a.id === id).valide), v = vueDe(qui), poses = v.grille.filter((x) => x?.m === v.manche).length;
-  return html`<${Entete} v=${v} /><div class="corps"><${Relais} key=${`${p.manche}-${qui}`} cle=${`${p.manche}-${qui}`} a=${nomDe(p, qui)} detail=${`Manche ${p.manche} : pose les 3 morceaux sur ta carte.`}>
+  return html`<${Entete} v=${v} /><div class="corps"><${Relais} key=${`${p.manche}-${qui}`} cle=${`${p.manche}-${qui}`} a=${nomDe(p, qui)} detail=${`Manche ${p.manche} : choisis un lot et pose ses 2 morceaux.`}>
     <${Plateau} key=${`${p.manche}-${qui}`} v=${v} agir=${(t, a) => agir(qui, t, a)} />
-    <footer class="barre-bas"><button class="principal large" disabled=${poses < 3 && v.grille.some((x) => !x)} onClick=${() => agir(qui, 'valider')}>${poses < 3 ? `Pose encore ${accorde(3 - poses, 'morceau', 'morceaux')}` : 'Valider, au suivant'}</button></footer><//></div>`;
+    <footer class="barre-bas"><button class="principal large" disabled=${poses < 2 && v.grille.some((x) => !x)} onClick=${() => agir(qui, 'valider')}>${v.lot === null ? 'Choisis un lot' : poses < 2 ? `Pose encore ${accorde(2 - poses, 'morceau', 'morceaux')}` : 'Valider, au suivant'}</button></footer><//></div>`;
 }
