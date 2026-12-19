@@ -90,6 +90,11 @@ export function Salon({ l }) {
   const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} nb=${nb} ecrit=${regles === true} fermer=${() => montrerRegles(false)} action=${regles === true ? undefined : voter}
     note=${(j) => electeurs(j.id).length > 0 && html`<p class="note">${electeurs(j.id).length > 1 ? 'Ont voté' : 'A voté'} pour ce jeu : ${liste(electeurs(j.id))}.</p>`} />`;
   const commun = html`${panneau}<${Chat} />${feuille}${panneauPalmares}`;
+  // Questions, catégories, thèmes… : tout le monde peut en ajouter au jeu choisi, pas seulement l'hôte.
+  const nbAjouts = hote ? s.reglages.perso?.length ?? 0 : s.reglages.nbPerso ?? 0;
+  const ajout = possible && jeu.ajouts && html`<section class="ajout-jeu"><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}${hote ? '' : html` à ${jeu.nom}`}</h2>
+    <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${nbAjouts ? `${nbAjouts} pour l’instant.` : jeu.ajouts.quoi === 'thème' ? 'Aucun pour l’instant.' : 'Aucune pour l’instant.'}</p>
+    <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`;
 
   if (page === 'fiche' && possible) return html`<main class="preparation">
     ${coupure}${appel}
@@ -106,9 +111,7 @@ export function Salon({ l }) {
         </div>
         ${hote && s.joueurs.length > 2 && html`<button class="simple large" onClick=${() => l.agir('melanger')}>Mélanger les équipes</button>`}
       </section>`}
-      ${jeu.ajouts && html`<section><h2>Ajouter ${jeu.ajouts.quoi === 'thème' ? 'un thème' : `une ${jeu.ajouts.quoi}`}</h2>
-        <p class="note">Tout le monde peut en proposer, ça reste une surprise pour les autres. ${hote ? s.reglages.perso.length : s.reglages.nbPerso ?? 0} pour l’instant.</p>
-        <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`}
+      ${ajout}
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} nb=${nb} />`}
       ${commun}
       <footer class="barre-bas">
@@ -129,6 +132,7 @@ export function Salon({ l }) {
       </div>
       <details class="groupe"><summary><strong>${nb > 1 ? `Vous êtes ${nb}` : 'Tu es seul pour l’instant'}</strong><span>${liste(connectes.map((j) => j.nom))}</span></summary><${Joueurs} l=${l} s=${s} hote=${hote} /><div class="actions"><${ReglagesChat} s=${s} hote=${hote} agir=${l.agir} /><${Confirmer} question="Vraiment quitter ?" onOui=${() => l.quitter()}>Quitter le salon<//></div></details>
       ${podium}
+      ${!hote && ajout}
       <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voir ses règles et voter. ${nomHote} décide à la fin.`}</p>
       ${tete && html`<p class="en-tete">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
       <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} />
