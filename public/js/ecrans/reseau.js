@@ -44,9 +44,23 @@ function Carte({ grille, arrets, manche, choisi, toucher, petite }) {
   })}</div>`;
 }
 
+/** Les 3 objectifs communs : la course. Le premier gagne 6 points, les suivants 3. */
+function Objectifs({ v }) {
+  if (!v.objectifs?.length) return null;
+  const premier = (o) => Math.min(...Object.values(o.par));
+  return html`<section class="objectifs-reseau" aria-label="Objectifs communs"><h3>Objectifs : ${POINTS.premier} points au premier, ${POINTS.ensuite} ensuite</h3><ul>${v.objectifs.map((o) => {
+    const a = o.par[v.moi], qui = Object.keys(o.par).filter((p) => o.par[p] === premier(o)), autres = qui.filter((p) => p !== v.moi);
+    const etat = a ? html`<b class="gagne">✓ +${a === premier(o) ? POINTS.premier : POINTS.ensuite}</b>`
+      : o.rempli && !v.valide ? html`<b class="presque">Rempli ! Compté en fin de manche</b>`
+      : o.rempli ? html`<b class="presque">Rempli, compté en fin de manche</b>`
+      : html`<b>+${qui.length ? POINTS.ensuite : POINTS.premier}</b>`;
+    return html`<li key=${o.id} class=${a ? 'fait' : ''}><div><strong>${o.nom}</strong><span>${o.detail}</span>${autres.length > 0 && html`<small>${liste(autres.map((p) => nomDe(v, p)))} ${autres.length > 1 ? 'l’ont eu' : 'l’a eu'} en premier, à la manche ${premier(o)}</small>`}</div>${etat}</li>`;
+  })}</ul></section>`;
+}
+
 const Score = ({ s }) => html`<div class="score-reseau"><p><strong>${s.total}</strong> ${Math.abs(s.total) > 1 ? 'points' : 'point'}</p><ul>
   <li>${accorde(s.paires, 'paire reliée', 'paires reliées')} <b>+${s.paires * POINTS.paire}</b></li><li>${accorde(s.desservis, 'arrêt desservi', 'arrêts desservis')} <b>+${s.desservis}</b></li>
-  <li>Plus grand réseau : ${accorde(s.grand, 'morceau', 'morceaux')} <b>+${s.grand}</b></li><li class="moins">${accorde(s.bouts, 'bout de route', 'bouts de route')} <b>${s.bouts ? `−${s.bouts}` : '0'}</b></li></ul></div>`;
+  <li>Plus grand réseau : ${accorde(s.grand, 'morceau', 'morceaux')} <b>+${s.grand}</b></li>${s.objectifs > 0 && html`<li>Objectifs <b>+${s.objectifs}</b></li>`}<li class="moins">${accorde(s.bouts, 'bout de route', 'bouts de route')} <b>${s.bouts ? `−${s.bouts}` : '0'}</b></li></ul></div>`;
 
 /** Ma carte et mes 3 morceaux de la manche. agir(type, données). */
 function Plateau({ v, agir }) {
@@ -55,10 +69,10 @@ function Plateau({ v, agir }) {
   const toucher = (c) => {
     if (v.valide) return;
     const x = v.grille[c];
-    if (x?.m === v.manche) return choisir({ c });
+    if (x?.m === v.manche) { agir('tourner', { c }); return choisir({ c }); } // toucher un morceau de la manche le tourne
     if (!x && k !== undefined) { agir('poser', { k, c, r: 0 }); choisir({ c }); }
   };
-  const aide = v.valide ? 'Tu as validé cette manche.' : k !== undefined ? 'Touche une case vide pour poser le morceau entouré.' : 'Tes 3 morceaux sont posés : tourne-les si besoin, puis valide.';
+  const aide = v.valide ? 'Tu as validé cette manche.' : k !== undefined ? (poses.length ? 'Touche un morceau posé pour le tourner, ou une case vide pour poser le morceau entouré.' : 'Touche une case vide pour poser le morceau entouré.') : 'Tes 3 morceaux sont posés : touche-les pour les tourner, puis valide.';
   return html`<div class="morceaux-reseau" role="group" aria-label="Tes morceaux de la manche">${v.tirage.map((t, i) => {
     const pose = !restants.includes(i);
     return html`<button key=${i} type="button" disabled=${pose || v.valide} aria-label=${`${NOMS[t]}${pose ? ', posé' : ''}`} class=${(pose ? 'pose' : '') + (k === i && !v.valide ? ' choisi' : '')} onClick=${() => choisir({ k: i })}><${Case} morceau=${{ t, r: 0 }} /></button>`;
@@ -66,6 +80,7 @@ function Plateau({ v, agir }) {
     <p class="note aide-reseau">${aide}</p>
     <${Carte} grille=${v.grille} arrets=${v.arrets} manche=${v.manche} choisi=${selection} toucher=${toucher} />
     ${selection !== null && !v.valide && html`<div class="deux-boutons outils-reseau"><button class="simple" onClick=${() => agir('tourner', { c: selection })}>Tourner ↻</button><button class="simple" onClick=${() => { agir('reprendre', { c: selection }); choisir(null); }}>Reprendre</button></div>`}
+    <${Objectifs} v=${v} />
     <${Score} s=${v.score} />`;
 }
 
@@ -74,7 +89,7 @@ const Autres = ({ v }) => html`<ul class="autres-reseau">${v.autres.map((a) => h
 function Fin({ v, children }) {
   const rang = [...v.autres].sort((a, b) => b.total - a.total), max = rang[0]?.total;
   return html`<section class="resultat eq0"><h2>${liste(rang.filter((a) => a.total === max).map((a) => nomDe(v, a.id)))} ${rang.filter((a) => a.total === max).length > 1 ? 'gagnent' : 'gagne'} avec ${pluriel(max, 'point')}</h2>${children}</section>
-    <div class="cartes-fin">${rang.map((a) => html`<figure key=${a.id}><${Carte} grille=${a.grille} arrets=${v.arrets} petite /><figcaption><strong>${nomDe(v, a.id)}</strong> ${pluriel(a.total, 'point')}<small>${pluriel(a.detail.paires, 'paire')}, ${pluriel(a.detail.bouts, 'bout')} de route</small></figcaption></figure>`)}</div>`;
+    <div class="cartes-fin">${rang.map((a) => html`<figure key=${a.id}><${Carte} grille=${a.grille} arrets=${v.arrets} petite /><figcaption><strong>${nomDe(v, a.id)}</strong> ${pluriel(a.total, 'point')}<small>${pluriel(a.detail.paires, 'paire')}, ${pluriel(a.detail.bouts, 'bout')} de route${a.detail.objectifs ? `, objectifs +${a.detail.objectifs}` : ''}</small></figcaption></figure>`)}</div>`;
 }
 
 const Entete = ({ v, decalage }) => { useHaut(`${v.manche}${v.phase}`); return html`<${Bandeau} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.manches}`} texte=${v.phase === 'fin' ? 'Terminus' : 'Ton réseau'} decalage=${decalage} />`; };

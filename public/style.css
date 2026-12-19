@@ -1247,3 +1247,13 @@ main:has(+ .pied) { min-height: calc(100dvh - 3.4rem); }
 .pied .lien { text-decoration: underline; text-decoration-color: var(--trait); text-underline-offset: .25em; }
 .commentaires.feuille { gap: .9rem; }
 .consigne-ia.enfonce { color: var(--vert-fonce); font-weight: 650; }
+.objectifs-reseau { margin-top: 1rem; }
+.objectifs-reseau h3 { margin: 0 0 .45rem; font-size: .95rem; font-weight: 650; }
+.objectifs-reseau ul { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.objectifs-reseau li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .55rem .8rem; border-radius: 1rem; background: var(--surface); }
+.objectifs-reseau li div { display: grid; gap: .05rem; min-width: 0; }
+.objectifs-reseau li span, .objectifs-reseau li small { color: var(--doux); font-size: .88rem; }
+.objectifs-reseau li small { color: var(--stop); }
+.objectifs-reseau li > b { flex: none; max-width: 8.5rem; color: var(--vert-fonce); font-size: .95rem; text-align: right; }
+.objectifs-reseau li > b.presque { color: var(--encre); font-size: .82rem; }
+.objectifs-reseau li.fait { box-shadow: inset 0 0 0 2px var(--vert); background: var(--vert-pale); }

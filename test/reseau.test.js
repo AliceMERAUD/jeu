@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reseau, compter, sorties, COTE, MANCHES } from '../public/js/jeux/reseau.js';
+import { reseau, compter, sorties, scoreDe, OBJECTIFS, COTE, MANCHES } from '../public/js/jeux/reseau.js';
 import { JEUX } from '../public/js/jeux/index.js';
 
 const ctx = (o = {}) => ({ maintenant: 0, hote: true, ...o });
@@ -47,4 +47,34 @@ test('réseau : 8 manches, puis le meilleur gagne ; sur un téléphone, chacun s
   const t = Object.fromEntries(['j0', 'j1'].map((p) => [p, compter(e.grilles[p], e.arrets).total])), max = Math.max(...Object.values(t));
   assert.deepEqual(reseau.vainqueurs(e), ['j0', 'j1'].filter((p) => t[p] === max));
   const f = partie(3); jouerManche(f, 'j0'); jouerManche(f, 'j1'); reseau.partir(f, 'j2', ctx()); assert.equal(f.manche, 2);
+});
+
+test('réseau : 3 objectifs communs, le premier gagne 6 points et les suivants 3', () => {
+  const e = partie(3); assert.equal(e.objectifs.length, 3); assert.equal(new Set(e.objectifs).size, 3);
+  e.objectifs = ['coins', 'centre', 'traversee'];
+  const coins = [0, 5, 30], fin = 35, poser = (p, cases) => cases.forEach((c, k) => reseau.agir(e, p, { type: 'poser', k, c }, ctx()));
+  poser('j0', coins); poser('j1', [1, 2, 3]); poser('j2', [6, 7, 8]);
+  assert.ok(!reseau.vue(e, 'j0').objectifs[0].rempli, 'il manque un coin');
+  ['j0', 'j1', 'j2'].forEach((p) => reseau.agir(e, p, { type: 'valider' }, ctx()));
+  assert.equal(e.manche, 2); assert.deepEqual(e.reussis.j0, {});
+  poser('j0', [fin, 14, 15]); poser('j1', [0, 5, 30]); poser('j2', [0, 5, 30]);
+  assert.ok(reseau.vue(e, 'j0').objectifs[0].rempli, 'rempli, mais compté seulement en fin de manche'); assert.equal(scoreDe(e, 'j0').objectifs, 0);
+  ['j0', 'j1', 'j2'].forEach((p) => reseau.agir(e, p, { type: 'valider' }, ctx()));
+  assert.deepEqual(e.reussis.j0, { coins: 2 }); assert.equal(scoreDe(e, 'j0').objectifs, 6);
+  poser('j1', [35, 20, 21]); poser('j2', [35, 14, 15]); poser('j0', [20, 21, 10]);
+  ['j0', 'j1', 'j2'].forEach((p) => reseau.agir(e, p, { type: 'valider' }, ctx()));
+  assert.equal(scoreDe(e, 'j1').objectifs, 3, 'les coins en deuxième : 3 points');
+  assert.equal(scoreDe(e, 'j0').objectifs, 6 + 6, 'le centre, seul et premier'); assert.equal(scoreDe(e, 'j2').objectifs, 3);
+  const d = partie(2); d.objectifs = ['coins']; ['j0', 'j1'].forEach((p) => { [0, 5, 30].forEach((c, k) => reseau.agir(d, p, { type: 'poser', k, c }, ctx())); reseau.agir(d, p, { type: 'valider' }, ctx()); });
+  ['j0', 'j1'].forEach((p) => { [35, 1, 2].forEach((c, k) => reseau.agir(d, p, { type: 'poser', k, c }, ctx())); reseau.agir(d, p, { type: 'valider' }, ctx()); });
+  assert.deepEqual([scoreDe(d, 'j0').objectifs, scoreDe(d, 'j1').objectifs], [6, 6], 'remplis à la même manche : 6 chacun');
+  const v = reseau.vue(e, 'j1'); assert.deepEqual(v.objectifs[0].par, { j0: 2, j1: 3, j2: 3 }); assert.equal(v.score.total, compter(e.grilles.j1, e.arrets).total + 3);
+  // un objectif rempli est gagné pour de bon
+  e.grilles.j0[0] = null; reseau.agir(e, 'j0', { type: 'forcer' }, ctx()); assert.equal(e.manche, 5); assert.equal(e.reussis.j0.coins, 2);
+  // la traversée : un même réseau du bord gauche au bord droit
+  const g = Array(36).fill(null); for (let c = 0; c < 6; c++) g[12 + c] = { t: 'droit', r: 1 };
+  const lire = (x) => { const m = x.map((y) => (y ? sorties(y.t, y.r) : 0)); return { m, s: compter(x, []), rac: null }; };
+  assert.ok(OBJECTIFS.avenue.ok(lire(g))); g[14] = { t: 'droit', r: 0 }; assert.ok(OBJECTIFS.avenue.ok(lire(g)), 'avenue : rempli, même coupé');
+  const t = reseau.creer([{ id: 'a', nom: 'A' }], {}, ctx()); t.objectifs = ['traversee']; t.grilles.a = g.map((x) => x && { ...x, m: 0 });
+  assert.ok(!reseau.vue(t, 'a').objectifs[0].rempli, 'coupée au milieu'); t.grilles.a[14] = { t: 'croix', r: 0, m: 0 }; assert.ok(reseau.vue(t, 'a').objectifs[0].rempli);
 });
