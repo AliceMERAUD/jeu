@@ -99,6 +99,7 @@ export const phares = {
     'À ton tour, tu as deux choix : allumer tes phares à une porte, ou proposer ton plan.',
     'Allumer tes phares : touche une porte. Tout le monde voit par quelle porte la lumière ressort, et de quelle couleur. Exemple : « 3 → 17, orange » veut dire : entrée par la porte 3, sortie par la 17, en orange.',
     'Ton plan secret : sous le dépôt, place les 4 bus là où tu crois qu’ils sont. Personne ne le voit, et tu peux le changer quand tu veux, même quand ce n’est pas ton tour.',
+    'Placer les bus : touche un bus sous le dépôt, il se pose tout de suite. Fais-le glisser avec le doigt pour le déplacer, touche-le pour le tourner. Les flèches le poussent d’une case.',
     'Pour t’aider, le jeu essaie chaque lumière déjà vue sur ton plan. Coche verte ✓ : sur ton plan, elle ressort par la même porte, de la même couleur. Croix rouge ✗ : ce n’est pas pareil, un de tes bus n’est pas au bon endroit ou pas dans le bon sens.',
     '## Gagner',
     'Proposer son plan se fait à son tour. S’il donne la même lumière que le vrai dépôt, à toutes les portes, tu gagnes.',

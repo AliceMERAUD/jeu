@@ -20,15 +20,18 @@ export const Bus = ({ p, r = 0 }) => {
     ${f.map(([x, y, t]) => (t === 'C' ? html`<rect key=${`b${x}-${y}`} x=${x * C} y=${y * C} width=${C} height=${C} fill="none" stroke="#17211B" stroke-width="2" />` : html`<polygon key=${`b${x}-${y}`} points=${COIN[t]} transform=${`translate(${x * C} ${y * C})`} fill="none" stroke="#17211B" stroke-width="2" />`))}</svg>`;
 };
 
-/** Le dépôt : les portes (touchables à mon tour), les cases (touchables pour mon plan), et la lumière déjà vue. */
-function Depot({ plan, rayons, choisi, porteChoisie, toucherPorte, toucherCase }) {
-  const g = garer(plan) ?? [], vues = {};
+/** Le dépôt : les portes (touchables à mon tour), les cases (mon plan se manipule au doigt), et la lumière déjà vue.
+ *  fantome : le bus que je fais glisser, dessiné là où il atterrirait (vert s'il a la place, rouge sinon). */
+function Depot({ plan, rayons, choisi, porteChoisie, toucherPorte, toucherCase, saisir, glisser, lacher, fantome }) {
+  const g = garer(fantome ? plan.filter((b) => b.p !== fantome.p) : plan) ?? [], vues = {};
   for (const r of rayons) { vues[r.e] = r; vues[r.sortie] = r; }
-  return html`<svg class="depot" viewBox=${`0 0 ${LARGE} ${HAUT}`} role="group" aria-label="Le dépôt">
+  return html`<svg class=${'depot' + (saisir ? ' plan' : '')} viewBox=${`0 0 ${LARGE} ${HAUT}`} role="group" aria-label="Le dépôt" onPointerMove=${glisser} onPointerUp=${lacher} onPointerCancel=${lacher}>
     <rect x=${M - 3} y=${M - 3} width=${L * C + 6} height=${H * C + 6} rx="6" fill="#1F2B24" />
-    ${Array.from({ length: L * H }, (_, i) => { const x = M + (i % L) * C, y = M + Math.floor(i / L) * C, k = g[i];
-      return html`<g key=${i} class="case-depot" onClick=${() => toucherCase?.(i % L, Math.floor(i / L))}><rect x=${x + 1} y=${y + 1} width=${C - 2} height=${C - 2} rx="3" fill="#2E3D34" />
+    ${Array.from({ length: L * H }, (_, i) => { const x = M + (i % L) * C, y = M + Math.floor(i / L) * C, k = g[i], cx = i % L, cy = Math.floor(i / L);
+      return html`<g key=${i} class=${'case-depot' + (k ? ' occupee' : '')} onPointerDown=${k && saisir ? (e) => saisir(e, k.p, cx, cy) : undefined} onClick=${k && saisir ? undefined : () => toucherCase?.(cx, cy)}><rect x=${x + 1} y=${y + 1} width=${C - 2} height=${C - 2} rx="3" fill="#2E3D34" />
         ${k && html`<${Morceau} t=${k.t} p=${k.p} x=${x} y=${y} choisi=${choisi === k.p} />`}</g>`; })}
+    ${fantome && html`<g class="fantome" opacity=".85">${forme(fantome.p, fantome.r).map(([dx, dy, t]) => html`<${Morceau} key=${`${dx}-${dy}`} t=${t} p=${fantome.p} x=${M + (fantome.x + dx) * C} y=${M + (fantome.y + dy) * C} />`)}
+      ${forme(fantome.p, fantome.r).map(([dx, dy]) => html`<rect key=${`c${dx}-${dy}`} x=${M + (fantome.x + dx) * C + 2} y=${M + (fantome.y + dy) * C + 2} width=${C - 4} height=${C - 4} fill="none" stroke=${fantome.ok ? '#74D124' : '#E0453A'} stroke-width="4" />`)}</g>`}
     ${Array.from({ length: 2 * (L + H) }, (_, i) => { const e = i + 1, [x, y] = porte(e), r = vues[e], [nom, teinte] = r ? couleur(r.c) : [];
       const sombre = r && r.c && ['rouge', 'bleue', 'violette', 'verte', 'noire', 'orange'].includes(nom);
       return html`<g key=${e} class=${'porte' + (toucherPorte ? ' active' : '')} role=${toucherPorte ? 'button' : undefined} aria-label=${`Porte ${e}${r ? `, lumière ${nom}` : ''}`} onClick=${() => toucherPorte?.(e)}>
@@ -37,34 +40,66 @@ function Depot({ plan, rayons, choisi, porteChoisie, toucherPorte, toucherCase }
   </svg>`;
 }
 
+/** La case du dépôt sous le doigt (peut sortir du dépôt). */
+function caseSous(svg, e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return [Math.floor((q.x - M) / C), Math.floor((q.y - M) / C)];
+}
+const taille = (p, r) => { const f = forme(p, r); return [Math.max(...f.map((c) => c[0])) + 1, Math.max(...f.map((c) => c[1])) + 1]; };
+const borner = (p, r, x, y) => { const [w, h] = taille(p, r); return [Math.max(0, Math.min(x, L - w)), Math.max(0, Math.min(y, H - h))]; };
+/** La place libre la plus proche de (x, y) pour ce bus, ou null. */
+function placeProche(plan, p, r, x, y, loin = 99) {
+  const autres = plan.filter((b) => b.p !== p), essais = [];
+  for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < L; xx++) { const d = Math.abs(xx - x) + Math.abs(yy - y); if (d <= loin) essais.push([d, xx, yy]); }
+  essais.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
+  for (const [, xx, yy] of essais) { const b = { p, x: xx, y: yy, r }; if (garer([...autres, b])) return b; }
+  return null;
+}
+
 /** La lumière déjà vue, du plus récent au plus ancien, avec l'accord de mon plan. */
 const Journal = ({ v }) => (v.rayons.length ? html`<ul class="journal-phares">${[...v.rayons].reverse().map((r) => { const [nom, teinte] = couleur(r.c);
   return html`<li key=${r.e}><i style=${{ background: teinte ?? 'transparent' }} class=${teinte ? '' : 'sans'}></i><span><b>${r.e} → ${r.sortie}</b>, ${nom}</span><small>${r.par === v.moi ? 'toi' : nomDe(v, r.par)}</small>
     ${r.accord !== undefined && html`<em class=${r.accord ? 'oui' : 'non'} title=${r.accord ? 'Ton plan donne la même lumière' : 'Ton plan ne donne pas cette lumière'}>${r.accord ? '✓' : '✗'}</em>`}</li>`; })}</ul>`
   : html`<p class="note">Personne n’a encore allumé ses phares.</p>`);
 
-/** Mon plan : je pose les 4 bus. Un bus posé se touche pour le choisir, encore pour le tourner, ou une case vide pour le déplacer. */
+/** Mon plan : je pose les 4 bus. Un bus de la réserve se pose d'un geste ; sur le dépôt, on le fait glisser au doigt,
+ *  on le touche pour le tourner, et les flèches le poussent d'une case. */
 function Plateau({ v, agir, monTour }) {
-  const [sel, choisir] = useState(null), [porteChoisie, viser] = useState(null), [souci, dire] = useState(null), plan = v.plan;
+  const [place, choisir] = useState(null), [porteChoisie, viser] = useState(null), [souci, dire] = useState(null), [prise, prendre] = useState(null), plan = v.plan;
   const changer = (nouveau) => { if (!garer(nouveau)) { dire('Pas la place : un bus dépasse ou en chevauche un autre.'); return false; } dire(null); agir('plan', { plan: nouveau }); return true; };
-  const poser = (p, x, y, r) => {
-    const f = forme(p, r), w = Math.max(...f.map((c) => c[0])) + 1, h = Math.max(...f.map((c) => c[1])) + 1;
-    return changer([...plan.filter((b) => b.p !== p), { p, x: Math.min(x, L - w), y: Math.min(y, H - h), r }]);
+  const bus = (p) => plan.find((b) => b.p === p), choisiOk = place !== null && bus(place) ? place : null;
+  const tourner = (p) => { const b = bus(p), r = (b.r + 1) % 4, [x, y] = borner(p, r, b.x, b.y), n = placeProche(plan, p, r, x, y, 3);
+    if (!n) return dire('Pas la place pour le tourner ici. Fais-le glisser ailleurs.'); changer([...plan.filter((z) => z.p !== p), n]); };
+  const pousser = (dx, dy) => { const b = bus(choisiOk); changer([...plan.filter((z) => z.p !== b.p), { ...b, x: b.x + dx, y: b.y + dy }]); };
+  const sortir = (p) => { // de la réserve : posé tout de suite à la première place libre
+    if (bus(p)) return choisir(p);
+    const n = placeProche(plan, p, 0, 0, 0) ?? [1, 2, 3].map((r) => placeProche(plan, p, r, 0, 0)).find(Boolean);
+    if (!n) return dire('Plus de place : déplace un autre bus d’abord.');
+    if (changer([...plan, n])) choisir(p);
   };
-  const g = garer(plan) ?? [], place = sel?.place !== undefined && plan.some((b) => b.p === sel.place) ? sel.place : null;
-  const toucherCase = (x, y) => {
-    const k = g[y * L + x];
-    if (k) { if (place === k.p) { const b = plan.find((z) => z.p === k.p); poser(b.p, b.x, b.y, (b.r + 1) % 4); } return choisir({ place: k.p }); }
-    if (place !== null) { const b = plan.find((z) => z.p === place); return poser(place, x, y, b.r); }
-    if (sel?.reserve !== undefined && poser(sel.reserve, x, y, 0)) choisir({ place: sel.reserve });
-  };
-  const aide = place !== null ? 'Touche-le encore pour le tourner, ou une case vide pour le déplacer.' : sel?.reserve !== undefined ? 'Touche une case du dépôt pour y garer ce bus.' : plan.length < PIECES.length ? 'Ton plan secret : choisis un bus en dessous, puis une case.' : 'Ton plan est complet. Touche un bus pour le tourner ou le déplacer.';
+  // glisser au doigt : la case tenue reste sous le doigt
+  const saisir = (e, p, cx, cy) => { const b = bus(p), svg = e.currentTarget.ownerSVGElement; svg.setPointerCapture?.(e.pointerId); e.preventDefault();
+    prendre({ p, r: b.r, dx: cx - b.x, dy: cy - b.y, depart: [cx, cy], x: b.x, y: b.y, bouge: false, ok: true }); };
+  const glisser = (e) => { if (!prise) return; const [cx, cy] = caseSous(e.currentTarget, e);
+    const bouge = prise.bouge || cx !== prise.depart[0] || cy !== prise.depart[1], [x, y] = borner(prise.p, prise.r, cx - prise.dx, cy - prise.dy);
+    if (bouge !== prise.bouge || x !== prise.x || y !== prise.y) prendre({ ...prise, bouge, x, y, ok: !!garer([...plan.filter((b) => b.p !== prise.p), { p: prise.p, x, y, r: prise.r }]) }); };
+  const lacher = () => { if (!prise) return; const { p, x, y, r, bouge, ok } = prise; prendre(null);
+    if (!bouge) { if (choisiOk === p) tourner(p); else { choisir(p); dire(null); } return; }
+    choisir(p); if (ok) changer([...plan.filter((b) => b.p !== p), { p, x, y, r }]); else dire('Pas la place ici : le bus est revenu.'); };
+  const toucherCase = (x, y) => { if (choisiOk !== null) { const b = bus(choisiOk), [nx, ny] = borner(b.p, b.r, x, y); changer([...plan.filter((z) => z.p !== b.p), { ...b, x: nx, y: ny }]); } };
+  const aide = prise ? (prise.ok ? 'Lâche pour garer le bus ici.' : 'Pas la place ici.') : plan.length < PIECES.length ? 'Touche un bus en dessous pour le poser, puis fais-le glisser avec le doigt.'
+    : choisiOk !== null ? 'Fais-le glisser, touche-le pour le tourner, ou pousse-le avec les flèches.' : 'Ton plan est complet. Fais glisser un bus pour le déplacer, touche-le pour le tourner.';
   const peutProposer = monTour && plan.length === PIECES.length && !v.rates.includes(v.moi);
-  return html`<${Depot} plan=${plan} rayons=${v.rayons} choisi=${place} porteChoisie=${monTour ? porteChoisie : null} toucherPorte=${monTour ? (e) => viser(e === porteChoisie ? null : e) : null} toucherCase=${toucherCase} />
-    <p class=${souci ? 'erreur aide-phares' : 'note aide-phares'}>${souci ?? aide}</p>
-    <div class="reserve-phares" role="group" aria-label="Les 4 bus">${PIECES.map((b, p) => { const pose = plan.some((z) => z.p === p);
-      return html`<button key=${p} type="button" class=${(pose ? 'pose' : '') + ((sel?.reserve === p && !pose) || place === p ? ' choisi' : '')} aria-label=${`Bus ${b.nom}${pose ? ', garé' : ''}`} onClick=${() => choisir(pose ? { place: p } : { reserve: p })}><${Bus} p=${p} /></button>`; })}</div>
-    ${place !== null && html`<div class="deux-boutons outils-reseau"><button class="simple" onClick=${() => { const b = plan.find((z) => z.p === place); poser(place, b.x, b.y, (b.r + 1) % 4); }}>Tourner ↻</button><button class="simple" onClick=${() => { changer(plan.filter((z) => z.p !== place)); choisir(null); }}>Reprendre</button></div>`}
+  const fleche = (dx, dy, signe, nom) => { const b = choisiOk !== null && bus(choisiOk), ok = b && garer([...plan.filter((z) => z.p !== b.p), { ...b, x: b.x + dx, y: b.y + dy }]);
+    return html`<button type="button" class="simple" aria-label=${nom} disabled=${!ok} onClick=${() => pousser(dx, dy)}>${signe}</button>`; };
+  return html`<${Depot} plan=${plan} rayons=${v.rayons} choisi=${choisiOk} fantome=${prise?.bouge ? prise : null} saisir=${saisir} glisser=${glisser} lacher=${lacher}
+      porteChoisie=${monTour ? porteChoisie : null} toucherPorte=${monTour ? (e) => viser(e === porteChoisie ? null : e) : null} toucherCase=${toucherCase} />
+    <p class=${souci && !prise ? 'erreur aide-phares' : 'note aide-phares'}>${(!prise && souci) || aide}</p>
+    <div class="reserve-phares" role="group" aria-label="Les 4 bus">${PIECES.map((b, p) => { const pose = !!bus(p);
+      return html`<button key=${p} type="button" class=${(pose ? 'pose' : '') + (choisiOk === p ? ' choisi' : '')} aria-label=${`Bus ${b.nom}${pose ? ', garé' : ''}`} onClick=${() => sortir(p)}><${Bus} p=${p} /></button>`; })}</div>
+    ${choisiOk !== null && html`<div class="outils-phares">${fleche(-1, 0, '←', 'Une case à gauche')}${fleche(0, -1, '↑', 'Une case en haut')}${fleche(0, 1, '↓', 'Une case en bas')}${fleche(1, 0, '→', 'Une case à droite')}
+      <button type="button" class="simple" aria-label="Tourner" onClick=${() => tourner(choisiOk)}>↻</button><button type="button" class="simple" onClick=${() => { changer(plan.filter((z) => z.p !== choisiOk)); choisir(null); }}>Reprendre</button></div>`}
     <h3 class="titre-journal">La lumière déjà vue</h3><${Journal} v=${v} />
     <footer class="barre-bas">${monTour ? html`
       <button class="principal large" disabled=${!porteChoisie} onClick=${() => { agir('phare', { e: porteChoisie }); viser(null); }}>${porteChoisie ? `Allumer les phares à la porte ${porteChoisie}` : 'Touche une porte pour allumer tes phares'}</button>

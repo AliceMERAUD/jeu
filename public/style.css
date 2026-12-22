@@ -1333,6 +1333,11 @@ button.carte-bus { cursor: pointer; }
 /* ————— Les phares du dépôt ————— */
 .depot { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .depot .case-depot, .depot .porte.active { cursor: pointer; }
+.depot.plan { touch-action: none; } .depot.plan .case-depot.occupee { cursor: grab; } .depot .fantome { pointer-events: none; }
+.outils-phares { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: .4rem; margin-top: .6rem; }
+.outils-phares button { min-height: 2.9rem; padding: 0; font-size: 1.25rem; font-weight: 700; }
+.outils-phares button:last-child { font-size: 1rem; }
+.outils-phares button:disabled { opacity: .35; }
 .aide-phares { margin: .4rem 0 .6rem; text-align: center; }
 .reserve-phares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .reserve-phares button { display: grid; place-items: center; height: 4.4rem; padding: .45rem; border: 0; border-radius: 1rem; background: #2E3D34; }
