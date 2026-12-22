@@ -24,11 +24,11 @@ function Joueurs({ v }) {
 function Miser({ v, agir }) {
   const haut = Math.max(0, ...Object.values(v.mises)), moi = v.autres.find((a) => a.id === v.moi), ma = v.mises[v.moi] ?? 0;
   const [m, choisir] = useState(haut + 1), mise = Math.min(Math.max(m, haut + 1), moi.argent), peut = moi.argent > haut;
-  return html`<section class="miser"><h3>À toi : tu montes, ou tu passes ?</h3>
+  return html`<section class="miser"><h3>À toi : tu mises plus, ou tu passes ?</h3>
     ${peut && html`<div class="pas-a-pas"><button type="button" class="simple" aria-label="1 000 € de moins" disabled=${mise <= haut + 1} onClick=${() => choisir(mise - 1)}>−</button><output>${euros(mise)}</output><button type="button" class="simple" aria-label="1 000 € de plus" disabled=${mise >= moi.argent} onClick=${() => choisir(mise + 1)}>+</button></div>`}
     <div class="deux-boutons">${peut && html`<button class="principal" onClick=${() => agir('encherir', { montant: mise })}>Miser ${euros(mise)}</button>`}
-      <button class="simple" onClick=${() => agir('passer')}>Passer${ma ? `, récupérer ${euros(Math.floor(ma / 2))}` : ''}</button></div>
-    <p class="note">Si tu passes, tu prends le ${v.etal[0]}, le plus petit bus.${!peut ? ' Tu n’as pas assez pour monter.' : ''}</p></section>`;
+      <button class="simple" onClick=${() => agir('passer')}>Passer</button></div>
+    <p class="note">Si tu passes, tu prends le ${v.etal[0]} (le plus petit bus) et tu paies ${ma ? `${euros(ma - Math.floor(ma / 2))}, la moitié de ta mise` : 'rien'}.${!peut ? ' Tu n’as pas assez d’argent pour miser plus.' : ''}</p></section>`;
 }
 
 /** La revente : je choisis en secret le bus que je vends. */

@@ -224,16 +224,16 @@ function dessinDernier(k) {
 function dessinEncheres(k) {
   const H = [50, 120, 190], bus = (n, x, y, { s = 1, vu = true, dos } = {}) => html`<g class="bouge" style=${{ ...en(x, y, s), ...si(vu) }}>${Bloc(-15, -20, 30, 40, dos ? V : n > 20 ? '#FFE7A3' : n > 10 ? '#DDF3CB' : '#EEF0EC', 5, { stroke: E, 'stroke-width': 1.5 })}${dos ? html`<path d="M-8-6h16M-8 0h16M-8 6h16" stroke=${W} stroke-width="2.500" stroke-linecap="round" />` : T(0, 6, n, { s: 16, g: 800 })}</g>`;
   const cheque = (t, x, vu) => html`<g class="bouge" style=${{ ...en(x, 0), ...si(vu) }}>${Bloc(-26, 6, 52, 30, '#F1FAE8', 6, { stroke: '#3C7F0A', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 })}${T(0, 18, 'chèque', { s: 8, c: '#3C7F0A' })}${T(0, 31, t, { s: 10.5, g: 800 })}</g>`;
-  const vente = k >= 4, ou = { 3: k >= 2 && !vente ? [H[2], 86, 0.55] : vente ? [H[2], 72, 0.7] : [H[0], 28, 1], 14: k >= 3 && !vente ? [H[0], 86, 0.55] : vente ? [H[0], 72, 0.7] : [H[1], 28, 1], 27: k >= 3 && !vente ? [H[1], 86, 0.55] : vente ? [H[1], 72, 0.7] : [H[2], 28, 1] };
-  return html`${H.map((x, i) => Tete(x, 126, [B, V, O][i], 0.62))}
+  const vente = k >= 4, ou = { 3: k >= 2 && !vente ? [H[2], 80, 0.55] : vente ? [H[2], 72, 0.7] : [H[0], 28, 1], 14: k >= 3 && !vente ? [H[0], 80, 0.55] : vente ? [H[0], 72, 0.7] : [H[1], 28, 1], 27: k >= 3 && !vente ? [H[1], 80, 0.55] : vente ? [H[1], 72, 0.7] : [H[2], 28, 1] };
+  return html`${H.map((x, i) => Tete(x, 112, [B, V, O][i], 0.62))}${H.map((x, i) => T(x, 129, ['Léa', 'Toi', 'Max'][i], { s: 9, g: 600 }))}
     ${[3, 14, 27].map((n) => bus(n, ou[n][0], ou[n][1], { s: ou[n][2], dos: k === 4 }))}
     ${cheque('0 €', k === 5 ? H[2] : H[0], vente)}${cheque('6 000 €', k === 5 ? H[0] : H[1], vente)}${cheque('12 000 €', k === 5 ? H[1] : H[2], vente)}
     <g class="fond" style=${si(k === 0)}>${H.map((x) => T(x, 70, '18 000 €', { s: 10, g: 600 }))}</g>
-    ${Bulle(H[0], 66, '2 000 €', { vu: k === 1 })}${Bulle(H[1], 66, '4 000 €', { vu: k === 1, f: J })}${Bulle(H[2], 66, 'Je passe', { vu: k === 2 })}
-    <g class="fond" style=${si(k === 2)}>${T(H[2], 108, '+ le plus petit', { s: 8.5, g: 600 })}</g>
-    <g class="fond" style=${si(k === 3)}>${T(H[0], 108, '+1 000 € rendus', { s: 8.5, g: 600, c: '#3C7F0A' })}${T(H[1], 108, '−4 000 €', { s: 9, g: 700, c: R })}</g>
-    <g class="fond" style=${si(k === 4)}>${T(120, 106, 'En secret…', { s: 10, g: 600 })}</g>
-    <g class="fond" style=${si(k === 5)}>${[H[0], H[1], H[2]].map((x) => Fleche(x, 54, x, 44, true, '#3C7F0A'))}</g>${Couronne(H[1] + 20, 100, k === 5)}`;
+    ${Bulle(H[0], 66, '2 000 €', { vu: k === 1 })}${Bulle(H[1], 66, '4 000 €', { vu: k === 1, f: J })}
+    <g class="fond" style=${si(k === 2)}>${T(H[2], 62, 'passe : gratuit', { s: 10, g: 700, c: '#3C7F0A' })}</g><g class="fond" style=${si(k === 3)}>${T(H[2], 62, 'gratuit', { s: 10, g: 700, c: '#3C7F0A' })}</g>
+    <g class="fond" style=${si(k === 3)}>${T(H[0], 62, 'paie 1 000 €', { s: 10, g: 700 })}${T(H[1], 62, 'paie 4 000 €', { s: 10, g: 700, c: R })}${T(H[0], 46, 'mise 2 000 €', { s: 8.5, c: '#5D6B62' })}${T(H[1], 46, 'mise 4 000 €', { s: 8.5, c: '#5D6B62' })}</g>
+    <g class="fond" style=${si(k === 4)}>${T(120, 96, 'En secret…', { s: 10, g: 600 })}</g>
+    <g class="fond" style=${si(k === 5)}>${[H[0], H[1], H[2]].map((x) => Fleche(x, 54, x, 44, true, '#3C7F0A'))}</g>${Couronne(H[1] + 22, 96, k === 5)}`;
 }
 
 /** Les phares du dépôt, image par image : un petit dépôt de 6 × 4 cases, un bus bleu en biais et un bus rouge carré. */
@@ -244,9 +244,11 @@ function dessinPhares(k) {
   return html`${Bloc(X0 - 2, Y0 - 2, 6 * S + 4, 4 * S + 4, '#1F2B24', 4)}
     ${Array.from({ length: 24 }, (_, i) => Bloc(X0 + (i % 6) * S + 1, Y0 + Math.floor(i / 6) * S + 1, S - 2, S - 2, '#2E3D34', 2))}
     <g class="fond" style=${si(k < 2 || k === 4)}>${[[1, 1], [4, 2], [2, 3]].map(([c, l]) => T(cx(c), cy(l) + 5, '?', { s: 14, c: '#8A968E' }))}</g>
-    <g class="fond" style=${si(vus)}><polygon points=${`${X0 + 2 * S},${Y0} ${X0 + 3 * S},${Y0} ${X0 + 3 * S},${Y0 + S}`} fill=${B} /><rect x=${X0 + 4 * S} y=${Y0 + 2 * S} width=${S} height=${S} fill=${R} /></g>
+    <g class="fond" style=${si(vus)}><polygon class="bouge" style=${en(k === 6 ? 2 * S : 0, 0)} points=${`${X0 + 2 * S},${Y0} ${X0 + 3 * S},${Y0} ${X0 + 3 * S},${Y0 + S}`} fill=${B} /><rect x=${X0 + 4 * S} y=${Y0 + 2 * S} width=${S} height=${S} fill=${R} /></g>
     ${rayon([[6, cy(1)], [142, cy(1)]], J, k === 1)}${porte(6, cy(1), P, k === 1)}${porte(142, cy(1), W, k === 1)}
-    ${rayon([[6, cy(0)], [cx(2), cy(0)], [cx(2), 110]], J, k === 2)}${porte(6, cy(0), B, k === 2)}${porte(cx(2), 110, B, k === 2)}
+    ${rayon([[6, cy(0)], [cx(2), cy(0)], [cx(2), 110]], J, k === 2 || k === 5)}${porte(6, cy(0), B, k === 2 || k === 5)}${porte(cx(2), 110, B, k === 2 || k === 5)}
+    ${rayon([[6, cy(0)], [cx(4), cy(0)], [cx(4), Y0 + 2 * S - 2]], J, k === 6)}${porte(6, cy(0), '#8B4FC8', k === 6)}
+    <g class="fond" style=${si(k === 5 || k === 6)}>${T(X0 + 3 * S, 12, 'Ton plan secret', { s: 10.5 })}</g>
     ${rayon([[142, cy(2)], [X0 + 5 * S, cy(2)]], J, k === 3)}${porte(142, cy(2), R, k === 3)}
     <g class="fond" style=${si(k === 0)}>${T(194, 30, '4 bus cachés', { s: 11.5 })}${[[0, 164, 44], [1, 206, 44], [2, 164, 76], [3, 206, 76]].map(([p, x, y]) => html`<g transform=${`translate(${x} ${y}) scale(.42)`}>${[[[0, 0, 'C'], [1, 0, 'SO']], [[0, 0, 'SE'], [1, 0, 'SO']], [[0, 0, 'C'], [0, 1, 'C'], [1, 1, 'C']], [[0, 0, 'SO'], [0, 1, 'C'], [1, 1, 'SO']]][p].map(([a, b, t]) => (t === 'C' ? html`<rect x=${a * 40} y=${b * 40} width="40" height="40" fill=${[R, J, B, W][p]} stroke=${E} stroke-width="3" />` : html`<polygon transform=${`translate(${a * 40} ${b * 40})`} points=${{ SO: '0,0 0,40 40,40', SE: '40,0 40,40 0,40' }[t]} fill=${[R, J, B, W][p]} stroke=${E} stroke-width="3" />`))}</g>`)}</g>
     <g class="fond" style=${si(k === 1)}>${T(194, 46, 'Rien touché :', { s: 11 })}${T(194, 62, 'elle ressort en face,', { s: 10, g: 500 })}${T(194, 76, 'sans couleur', { s: 10, g: 500 })}</g>
@@ -254,8 +256,10 @@ function dessinPhares(k) {
     <g class="fond" style=${si(k === 3)}>${T(194, 46, 'Côté droit :', { s: 11.5 })}${T(194, 62, 'demi-tour', { s: 11.5, g: 500 })}${T(194, 84, 'Lumière rouge', { s: 10.5, c: R })}</g>
     <g class="fond" style=${si(k === 4)}>${[[R, 0], [J, 1]].map(([f, i]) => html`<circle cx=${158 + i * 32} cy="36" r="8" fill=${f} stroke=${E} stroke-width="1.300" />`)}${T(174, 40.500, '+', { s: 12 })}${T(209, 40.500, '=', { s: 12 })}<circle cx="226" cy="36" r="8" fill=${O} stroke=${E} stroke-width="1.300" />
       ${[[R, W, '#F7A6B4'], [J, B, '#3CA03C']].map(([a, b, c], i) => html`<circle cx="158" cy=${64 + i * 26} r="8" fill=${a} stroke=${E} stroke-width="1.300" />${T(174, 68.500 + i * 26, '+', { s: 12 })}<circle cx="190" cy=${64 + i * 26} r="8" fill=${b} stroke=${E} stroke-width="1.300" />${T(209, 68.500 + i * 26, '=', { s: 12 })}<circle cx="226" cy=${64 + i * 26} r="8" fill=${c} stroke=${E} stroke-width="1.300" />`)}</g>
-    <g class="fond" style=${si(k === 5)}>${Bloc(152, 26, 84, 60, W, 8, { stroke: E, 'stroke-width': 1.3 })}${T(194, 42, 'Ton plan', { s: 10.5 })}${T(166, 60, '3 → 17', { s: 9.5, a: 'start', g: 550 })}${T(166, 77, '9 → 9', { s: 9.5, a: 'start', g: 550 })}${Coche(222, 57, '#3C7F0A', 0.7)}${Croix(222, 73, 0.6)}</g>
-    <g class="fond" style=${si(k === 6)}>${T(194, 56, 'Bon plan :', { s: 12 })}${T(194, 72, 'tu gagnes !', { s: 12, c: '#3C7F0A' })}</g>${Couronne(194, 34, k === 6)}`;
+    <g class="fond" style=${si(k === 5 || k === 6)}>${T(194, 28, 'Vraie lumière :', { s: 10 })}<circle cx="160" cy="44" r="6" fill=${B} stroke=${E} stroke-width="1.200" />${T(170, 48, 'bleue, en bas', { s: 10, g: 550, a: 'start' })}${T(194, 74, 'Sur ton plan :', { s: 10 })}</g>
+    <g class="fond" style=${si(k === 5)}>${T(156, 94, 'pareil', { s: 11, g: 650, a: 'start', c: '#3C7F0A' })}${Coche(214, 90, '#3C7F0A', 0.8)}</g>
+    <g class="fond" style=${si(k === 6)}><circle cx="160" cy="90" r="6" fill="#8B4FC8" stroke=${E} stroke-width="1.200" />${T(170, 94, 'violette', { s: 11, g: 650, a: 'start', c: R })}${Croix(222, 90, 0.6)}</g>
+    <g class="fond" style=${si(k === 7)}>${T(194, 56, 'Tout est coché ?', { s: 11 })}${T(194, 74, 'Propose ton plan', { s: 11, c: '#3C7F0A' })}</g>${Couronne(194, 34, k === 7)}`;
 }
 
 const DEMOS = {
@@ -322,8 +326,8 @@ const DEMOS = {
 
   // ————— Les mini-jeux —————
   piegesDuo: [['À deux, vous jouez ensemble. Chacun voit ses couleurs : ses mots verts, que l’autre doit trouver.', 'Donne un indice : un seul mot et un chiffre.', 'L’autre touche les mots. Vert : bravo, il continue.', 'Neutre : le tour s’arrête. Rouge, le sens interdit : perdu !', 'Trouvez les 15 mots verts en 9 tours.'], dessinDuo, 130],
-  phares: [['Quatre bus de couleur sont cachés dans le dépôt, dans le noir. Leurs formes sont connues.', 'Allume tes phares à une porte : la lumière avance tout droit.', 'Sur un côté en biais, elle tourne d’un quart de tour, et prend la couleur du bus.', 'Sur un côté droit, elle repart d’où elle vient.', 'Les couleurs se mélangent. Avec du blanc, c’est plus clair.', 'Sur ton plan secret, une coche te dit s’il donne la même lumière.', 'À ton tour, propose ton plan. Le premier qui a juste gagne.'], dessinPhares, 130],
-  encheres: [['Chacun commence avec 18 000 €. On met en vente autant de bus que de joueurs.', 'À ton tour : monte l’enchère, ou passe.', 'Tu passes ? Tu prends le plus petit bus.', 'Tu récupères la moitié de ta mise. Le dernier prend le plus gros bus et paie tout.', 'Ensuite, la revente : chacun choisit un de ses bus en secret.', 'Le plus gros bus prend le plus gros chèque. Le plus riche gagne.'], dessinEncheres, 130],
+  phares: [['Quatre bus de couleur sont cachés dans le dépôt, dans le noir. Leurs formes sont connues.', 'Allume tes phares à une porte : la lumière avance tout droit.', 'Sur un côté en biais, elle tourne d’un quart de tour, et prend la couleur du bus.', 'Sur un côté droit, elle repart d’où elle vient.', 'Si elle touche plusieurs bus, leurs couleurs se mélangent. Avec du blanc, c’est plus clair.', 'Sur ton plan secret, tu places les bus où tu crois qu’ils sont. Le jeu y essaie chaque lumière vue : si elle ressort pareil, coche verte.', 'Si elle ressort ailleurs ou d’une autre couleur : croix rouge. Un de tes bus n’est pas au bon endroit.', 'Tout est coché ? Propose ton plan à ton tour. S’il est juste partout, tu gagnes !'], dessinPhares, 130],
+  encheres: [['1re partie, on achète. Chacun a 18 000 €. Il y a autant de bus à vendre que de joueurs : chacun en aura un.', 'Chacun son tour : tu mises plus que la plus haute mise… ou tu passes.', 'Max passe : il prend tout de suite le plus petit bus, le 3. Il n’avait rien misé : c’est gratuit.', 'Léa passe : elle prend le 14 et paie la moitié de sa mise. Toi, le dernier, tu prends le 27 et paies toute ta mise.', '2e partie, on revend. Chacun choisit en secret un de ses bus.', 'Le plus gros numéro prend le plus gros chèque. À la fin, le plus riche gagne.'], dessinEncheres, 130],
   dernier: [['Tout le monde choisit une carte en secret.', 'On les montre. Elles se rangent de la plus petite à la plus grande.', 'Chaque carte va derrière le nombre le plus proche en dessous d’elle.', 'La 6e carte d’une ligne ramasse les 5 autres, avec leurs amendes.', 'Les points rouges sont les amendes. Le moins d’amendes gagne.'], dessinDernier, 130],
   arrets: [['Chacun reçoit des numéros d’arrêt secrets, de 1 à 100.', 'Sans parler, posez-les tous dans l’ordre, du plus petit au plus grand.', 'Pas de tour : pose ton plus petit numéro quand tu le sens.', 'Trop tôt ? Quelqu’un avait plus petit : une vie en moins.', 'Bloqués ? Le frein : chacun retire son plus petit numéro.', 'À chaque niveau, un numéro de plus chacun. Passez-les tous !'], dessinArrets, 130],
   reseau: [['Chacun a sa carte de la ville, avec les mêmes arrêts : 4 paires de couleurs.', 'À chaque manche, 3 lots de 2 morceaux de route. Chacun choisit le sien.', 'Pose tes 2 morceaux. Touche un morceau posé pour le tourner ou le déplacer.', 'Relie les deux arrêts de même couleur : 6 points.', 'Chaque bout de route qui ne mène nulle part coûte 1 point.', '3 objectifs communs : le premier qui en remplit un gagne 6 points, les suivants 3.', 'Après 12 manches, le meilleur réseau gagne.'], dessinReseau, 130],
