@@ -174,7 +174,7 @@ test('salon : tout le monde ajoute des questions, seul l’hôte les lit, la pla
 
 test('tous les jeux : quelqu’un arrive et repart à n’importe quel moment sans casser la partie', () => {
   for (const jeu of Object.values(JEUX)) for (let k = 0; k < 25; k++) {
-    const s = new Salon('TEST'), js = Array.from({ length: Math.max(jeu.min, 4) + (k % 2) }, (_, i) => s.entrer('J' + i));
+    const s = new Salon('TEST'), js = Array.from({ length: Math.max(jeu.min, 4) + (k % 2) * (jeu.pair ? 2 : 1) }, (_, i) => s.entrer('J' + i));
     s.choix = jeu.id; s.pistes = PISTES; s.reglages[jeu.id] = jeu.reglages({});
     s.agir(js[0], { type: 'lancer' });
     for (let t = 0; t < 12; t++) {

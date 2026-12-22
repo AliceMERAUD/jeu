@@ -75,6 +75,7 @@ const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
 /** Les réglages propres à chaque jeu. m('cle') renvoie la fonction qui change ce réglage. */
 const CHAMPS = {
   phares: () => html`<p class="note">Rien à régler : 4 bus dans un dépôt de 8 cases sur 6.</p>`,
+  encheresduo: (r, m, l, c, { nb } = {}) => html`<p class="note">Rien à régler. Les partenaires sont tirés au hasard. ${nb >= 6 && nb <= 12 && nb % 2 === 0 ? `À ${nb} : 2 tables de ${nb / 2}, une cagnotte de ${nb <= 8 ? 36 : 28} 000 € par équipe, ${{ 3: 8, 4: 7, 5: 6, 6: 5 }[nb / 2]} manches d’enchères puis autant de reventes.` : 'Il faut un nombre pair de joueurs, de 6 à 12.'}</p>`,
   encheres: (r, m, l, c, { nb } = {}) => html`<p class="note">Rien à régler. ${nb >= 3 && nb <= 6 ? `À ${nb} : ${{ 3: 18, 4: 18, 5: 14, 6: 14 }[nb]} 000 € chacun, ${{ 3: 8, 4: 7, 5: 6, 6: 5 }[nb]} manches d’enchères puis autant de reventes.` : 'Il faut de 3 à 6 joueurs.'}</p>`,
   dernier: (r, m) => html`<${Case} nom="Partie longue" aide="On rejoue des manches jusqu’à ce que quelqu’un atteigne 66 amendes. Sinon : une manche de 10 tours." v=${r.longue} onChange=${m('longue')} />`,
   reseau: () => html`<p class="note">Rien à régler : 12 manches, avec 2 morceaux de route à choisir parmi 3 lots.</p>`,
@@ -184,6 +185,7 @@ export function Reglages({ jeu, r, onChange, local, ...plus }) {
 const RESUMES = {
   phares: () => '4 bus à retrouver.',
   encheres: () => 'Des enchères, puis la revente.',
+  encheresduo: () => 'Par équipes de deux, partenaires au hasard.',
   dernier: (r) => (r.longue ? 'Partie longue : jusqu’à 66 amendes.' : 'Une manche de 10 tours.'),
   arrets: () => 'Rien à régler.',
   reseau: () => '12 manches, 2 morceaux de route par manche.',

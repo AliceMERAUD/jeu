@@ -9,7 +9,7 @@ export const BUS = ['Trottinette rouillée', 'Vélo sans selle', 'Caddie à roul
 /** Les 30 chèques de la revente, en milliers d'euros : deux de 0, puis deux de chaque de 2 à 15. */
 export const CHEQUES = [0, 0, ...Array.from({ length: 14 }, (_, i) => [i + 2, i + 2]).flat()];
 /** Argent de départ (en milliers d'euros) et nombre de bus enlevés du jeu, selon le nombre de joueurs. */
-const DEPART = { 3: [18, 6], 4: [18, 2], 5: [14, 0], 6: [14, 0] };
+export const DEPART = { 3: [18, 6], 4: [18, 2], 5: [14, 0], 6: [14, 0] };
 
 export const encheres = {
   id: 'encheres',

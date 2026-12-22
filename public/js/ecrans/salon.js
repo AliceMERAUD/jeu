@@ -22,6 +22,7 @@ import { PanneauPalmares, Podium } from './palmares.js';
 import { couronnes } from '../jeux/palmares.js';
 import { ArretsSalon } from './arrets.js';
 import { ReseauSalon } from './reseau.js';
+import { EncheresDuoSalon } from './encheresduo.js';
 import { PharesSalon } from './phares.js';
 import { EncheresSalon } from './encheres.js';
 import { DernierSalon } from './dernier.js';
@@ -29,7 +30,7 @@ import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
-const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
+const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, encheresduo: EncheresDuoSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -91,7 +92,7 @@ export function Salon({ l }) {
 
   const connectes = s.joueurs.filter((j) => j.connecte);
   const nb = connectes.length, possible = jouable(jeu, nb), tete = plusVote(s.votes);
-  const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2);
+  const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = (equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2)) || (jeu.pair && nb % 2 === 1);
   const nomHote = s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte', electeurs = (id) => s.joueurs.filter((j) => s.votes[j.id] === id).map((j) => j.nom);
   // L'hôte touche un jeu : il le choisit. Les autres voient ses règles et peuvent voter pour lui.
   const toucher = (id, ok) => { if (hote && ok) { l.agir('choisir', { jeu: id }); aller('fiche'); } else montrerRegles(id); };
@@ -125,7 +126,7 @@ export function Salon({ l }) {
       ${commun}
       <footer class="barre-bas">
         ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
-          ${desequilibre ? 'Il faut 2 joueurs par équipe' : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
+          ${desequilibre ? (jeu.pair ? 'Il faut un nombre pair de joueurs' : 'Il faut 2 joueurs par équipe') : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
         </button>` : html`<p class="attente">${nomHote} va lancer la partie.</p>`}
         <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>

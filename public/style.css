@@ -1349,3 +1349,27 @@ button.carte-bus { cursor: pointer; }
 .journal-phares em.oui { color: var(--vert-fonce); } .journal-phares em.non { color: var(--stop); }
 .nouvelle-phares { margin: 0 0 .7rem; padding: .6rem .8rem; border-radius: 1rem; background: #FBE3DF; color: var(--stop); font-weight: 600; }
 .etal h3 small { color: var(--doux); font-size: .85rem; font-weight: 500; }
+
+/* Les enchères en duo : la couleur de la table d'achat, la cagnotte, l'échange. */
+.carte-bus.t0 { box-shadow: inset 0 5px 0 #3D6FDB; } .carte-bus.t1 { box-shadow: inset 0 5px 0 #E8B820; }
+.carte-bus.t0.choisie, .carte-bus.t1.choisie { box-shadow: 0 0 0 3px var(--vert); }
+.bus-de i.t0 { box-shadow: inset 0 -3px 0 #3D6FDB, inset 0 0 0 1px var(--trait); } .bus-de i.t1 { box-shadow: inset 0 -3px 0 #E8B820, inset 0 0 0 1px var(--trait); }
+.table-duo { display: inline-block; padding: 0 .45rem; border-radius: .5rem; font-weight: 700; white-space: nowrap; }
+.table-duo.t0 { background: #DCE6FA; color: #24489B; } .table-duo.t1 { background: #FFF1C2; color: #7A5A00; }
+.cagnotte-duo { margin-bottom: .9rem; padding: .75rem .9rem; border-radius: 1.1rem; background: var(--surface); }
+.cagnotte-duo p { margin: 0; line-height: 1.45; }
+.cagnotte-duo .somme { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; margin-top: .45rem; }
+.cagnotte-duo .somme span { color: var(--doux); } .cagnotte-duo .somme b { font-size: 1.35rem; font-weight: 800; }
+.cagnotte-duo .somme small { flex-basis: 100%; color: var(--doux); }
+.joueurs-encheres li span small { margin-left: .3rem; color: var(--doux); font-weight: 500; }
+.joueurs-encheres li.partenaire { box-shadow: inset 0 0 0 2px #E8B820; }
+.echange-duo { padding: .9rem; border-radius: 1.2rem; background: var(--vert-pale); }
+.echange-duo h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.echange-duo .cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin: .7rem 0; }
+.echange-duo .donne { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .7rem; }
+.echange-duo .bus-de { display: flex; gap: .2rem; } .echange-duo .bus-de i { padding: 0 .35rem; border-radius: .35rem; background: #fff; font-style: normal; font-weight: 700; }
+.echange-duo .attente { margin: 0 0 .5rem; }
+.titre-table { margin: 1.1rem 0 0; font-size: .95rem; font-weight: 650; }
+.bilan-arret .titre-table { margin: .5rem 0 .3rem; }
+.etal .cartes:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.etal .cartes:has(> :nth-child(5)) .carte-bus { aspect-ratio: 4 / 3; }
