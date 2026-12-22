@@ -1348,3 +1348,4 @@ button.carte-bus { cursor: pointer; }
 .journal-phares em { font-style: normal; font-weight: 800; }
 .journal-phares em.oui { color: var(--vert-fonce); } .journal-phares em.non { color: var(--stop); }
 .nouvelle-phares { margin: 0 0 .7rem; padding: .6rem .8rem; border-radius: 1rem; background: #FBE3DF; color: var(--stop); font-weight: 600; }
+.etal h3 small { color: var(--doux); font-size: .85rem; font-weight: 500; }

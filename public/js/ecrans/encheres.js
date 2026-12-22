@@ -55,9 +55,9 @@ function Fin({ v, children }) {
 }
 
 /** Le haut de l'écran : ce qui est en vente (bus ou chèques), et la plus haute mise. */
-const Etal = ({ v }) => (v.phase === 'achat' ? html`<section class="etal"><h3>À vendre</h3><div class="cartes">${v.etal.map((n) => html`<${CarteBus} key=${n} n=${n} />`)}</div>
+const Etal = ({ v }) => (v.phase === 'achat' ? html`<section class="etal"><h3>À vendre <small>(les bus vont de 1 à 30)</small></h3><div class="cartes">${v.etal.map((n) => html`<${CarteBus} key=${n} n=${n} />`)}</div>
   <p class="haut">${v.haut && v.mises[v.haut] ? html`Plus haute mise : <b>${euros(v.mises[v.haut])}</b>, ${qui(v, v.haut)}` : 'Pas encore de mise.'}</p></section>`
-  : html`<section class="etal"><h3>Les chèques de la manche</h3><div class="cartes">${v.cheques.map((k, i) => html`<${Cheque} key=${i} k=${k} />`)}</div>
+  : html`<section class="etal"><h3>Les chèques de la manche <small>(de 0 à 15 000 €)</small></h3><div class="cartes">${v.cheques.map((k, i) => html`<${Cheque} key=${i} k=${k} />`)}</div>
   <p class="note">Le plus gros bus prend le plus gros chèque.</p></section>`);
 
 export function EncheresSalon({ v, jeu, decalage, boutonsFin }) {
