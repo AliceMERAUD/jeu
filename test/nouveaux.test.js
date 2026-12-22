@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JEUX } from '../public/js/jeux/index.js';
-import { lignes } from '../public/js/jeux/bingo.js';
+import { lignes, creerBingo, agirBingo, ticBingo, vueBingo, partirBingo, pointsBingo, gagnantsBingo } from '../public/js/jeux/bingo.js';
 import { titreSimple } from '../public/js/jeux/blind.js';
 import { creerDeezer } from '../serveur/deezer.js';
 import { Salon } from '../serveur/salon.js';
@@ -84,21 +84,32 @@ test('dix : classement, erreurs, jetons, capitaine', () => {
   assert.equal(perdu.etat.phase, 'resultat'); perdu.agir('a', 'suivant', { manche: 1 }); assert.equal(perdu.etat.phase, 'fin');
 });
 
-test('bingo : lignes, contestation, victoire', () => {
+test('bingo en fond : bingos validés ou contestés, on continue, points et fin à l’arrivée', () => {
   assert.equal(lignes(4).length, 10); assert.deepEqual(lignes(3).at(-1), [2, 4, 6]); assert.deepEqual(lignes(3).at(-2), [0, 4, 8]);
-  const p = partie('bingo', 3, { taille: 3, lieux: ['ville'], perso: ['Ma tante'] });
-  assert.equal(new Set(p.etat.grilles.a).size, 9); assert.ok(p.etat.grilles.a.includes('Ma tante')); assert.notDeepEqual(p.etat.grilles.a, p.etat.grilles.b);
-  for (const i of [0, 4, 8]) p.agir('a', 'cocher', { i });
-  assert.equal(p.etat.phase, 'bingo'); assert.throws(() => p.agir('a', 'valider'));
-  p.agir('b', 'contester'); assert.deepEqual(p.etat.coches.a, [0, 4]); assert.equal(p.etat.phase, 'jeu');
-  p.agir('a', 'cocher', { i: 8 }); p.agir('c', 'valider'); assert.equal(p.etat.gagnant, 'a');
-  for (const t of [3, 4, 5]) for (const l of ['route', 'ville', 'campagne']) assert.equal(new Set(partie('bingo', 2, { taille: t, lieux: [l] }).etat.grilles.a).size, t * t);
+  const joueurs = ['a', 'b', 'c'].map((id) => ({ id, nom: id.toUpperCase() })), ctx = (o = {}) => ({ maintenant: 0, joueurs, ...o });
+  const b = creerBingo({ taille: 3, lieux: ['ville'], perso: ['Ma tante'] }, ctx()), f = (p, type, a = {}, o) => agirBingo(b, p, { ...a, type }, ctx(o));
+  assert.equal(new Set(b.grilles.a).size, 9); assert.ok(b.grilles.a.includes('Ma tante')); assert.notDeepEqual(b.grilles.a, b.grilles.b);
+  for (const i of [0, 4, 8]) f('a', 'cocher', { i });
+  assert.equal(b.annonces.length, 1); assert.throws(() => f('a', 'valider', { par: 'a' }), /autres/);
+  f('b', 'cocher', { i: 1 }); assert.deepEqual(b.coches.b, [1], 'on joue pendant qu’un bingo attend');
+  assert.equal(vueBingo(b, 'b').aVerifier[0].par, 'a'); assert.deepEqual(vueBingo(b, 'b').aVerifier[0].ligne, [0, 4, 8]); assert.equal(vueBingo(b, 'a').aVerifier.length, 0); assert.ok(vueBingo(b, 'a').attend);
+  f('b', 'contester', { par: 'a' }); assert.deepEqual(b.coches.a, [0, 4]); assert.equal(b.annonces.length, 0);
+  f('a', 'cocher', { i: 8 }); f('c', 'valider', { par: 'a' }); assert.deepEqual(b.faites.a, [6]); assert.equal(pointsBingo(b).a, 3 + 5);
+  assert.throws(() => f('a', 'cocher', { i: 4 }), /bingo validé/);
+  f('a', 'cocher', { i: 2 }); f('a', 'cocher', { i: 6 }); assert.equal(b.annonces[0].ligne, 7, 'une autre ligne : un autre bingo');
+  assert.equal(ticBingo(b, ctx({ maintenant: 4 * 60_000 })), false); assert.equal(ticBingo(b, ctx({ maintenant: 5 * 60_000 })), true, 'sans réponse : validé'); assert.deepEqual(b.faites.a, [6, 7]);
+  assert.ok(!vueBingo(b, 'b').grille.includes(undefined)); assert.equal(vueBingo(b, 'b').coches, b.coches.b); assert.ok(!('grilles' in vueBingo(b, 'b')), 'les grilles des autres restent cachées');
+  assert.throws(() => f('b', 'terminer'), /hôte/); f('b', 'terminer', {}, { hote: true }); assert.ok(b.fini); assert.deepEqual(gagnantsBingo(b), ['a']); assert.throws(() => f('a', 'cocher', { i: 3 }), /terminé/);
+  // arriver en route, partir
+  const d = creerBingo({ taille: 3 }, ctx()); agirBingo(d, 'n', { type: 'entrer' }, ctx({ joueurs: [...joueurs, { id: 'n', nom: 'N' }] })); assert.equal(d.grilles.n.length, 9); assert.ok(d.ordre.includes('n'));
+  partirBingo(d, 'n', ctx()); assert.ok(!d.ordre.includes('n'));
+  for (const t of [3, 4, 5]) for (const l of ['route', 'ville', 'campagne']) assert.equal(new Set(creerBingo({ taille: t, lieux: [l] }, ctx()).grilles.a).size, t * t);
 });
 
-test('bingo : grille commune sur un téléphone', () => {
-  const p = partie('bingo', 2, { taille: 3 }, { local: true });
-  for (let i = 0; i < 9; i++) p.agir('a', 'donner', { i, qui: i < 3 ? 'a' : 'ab'[i % 2] });
-  assert.equal(p.etat.phase, 'fin'); const v = p.vue(null); assert.equal(v.points.a + v.points.b >= 11, true);
+test('bingo en fond : grille commune sur un téléphone', () => {
+  const b = creerBingo({ taille: 3 }, { maintenant: 0, local: true, joueurs: [{ id: 'a', nom: 'A' }, { id: 'b', nom: 'B' }] });
+  for (let i = 0; i < 9; i++) agirBingo(b, null, { type: 'donner', i, qui: i < 3 ? 'a' : 'ab'[i % 2] }, { maintenant: 0, local: true });
+  assert.ok(b.fini); const v = vueBingo(b, null); assert.equal(v.points.a, 6 + 3 * 5, '6 cases, une rangée et deux diagonales'); assert.deepEqual(v.gagnants, ['a']);
 });
 
 const PISTES = [['Papaoutai', 'Stromae'], ['Balance ton quoi', 'Angèle'], ['Get Lucky (feat. Pharrell Williams)', 'Daft Punk'], ['Je veux - Remastered 2010', 'Zaz'], ['La Grenade', 'Clara Luciani']].map(([titre, artiste], i) => ({ id: 100 + i, titre, artiste }));
@@ -164,7 +175,7 @@ test('salon : tout le monde ajoute des questions, seul l’hôte les lit, la pla
 test('tous les jeux : quelqu’un arrive et repart à n’importe quel moment sans casser la partie', () => {
   for (const jeu of Object.values(JEUX)) for (let k = 0; k < 25; k++) {
     const s = new Salon('TEST'), js = Array.from({ length: Math.max(jeu.min, 4) + (k % 2) }, (_, i) => s.entrer('J' + i));
-    s.choix = jeu.id; s.pistes = PISTES; s.reglages[jeu.id] = jeu.reglages({ ...(jeu.id === 'bingo' ? { taille: 3 } : {}) });
+    s.choix = jeu.id; s.pistes = PISTES; s.reglages[jeu.id] = jeu.reglages({});
     s.agir(js[0], { type: 'lancer' });
     for (let t = 0; t < 12; t++) {
       const hote = s.joueurs.find((j) => j.id === s.hote);
@@ -174,4 +185,13 @@ test('tous les jeux : quelqu’un arrive et repart à n’importe quel moment sa
       for (const j of s.joueurs) JSON.stringify(s.vue(j));
     }
   }
+});
+
+test('bingo en fond : il survit à un arrêt du serveur grâce à la copie des téléphones, sans les photos', () => {
+  const s = new Salon('ABCD'), [a, b] = [s.entrer('Ana'), s.entrer('Bob')];
+  s.cocher(a, { type: 'demarrer', reglages: { taille: 3 } }); s.cocher(b, { type: 'cocher', i: 2 });
+  const copie = s.copieKiller(); assert.ok(copie && !copie.includes(s.bingo.grilles[a.id][0]), 'illisible');
+  const r = Salon.restaurer('ABCD', { hote: a.id, joueurs: s.vue(a).salon.joueurs, sceau: copie });
+  assert.deepEqual(r.bingo.grilles, s.bingo.grilles); assert.deepEqual(r.bingo.coches[b.id], [2]); assert.deepEqual(r.bingo.photos, {});
+  assert.equal(Salon.restaurer('AUTR', { hote: a.id, joueurs: s.vue(a).salon.joueurs, sceau: copie }), null, 'la copie d’un autre salon ne sert à rien');
 });

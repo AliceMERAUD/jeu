@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Refus } from '../public/js/jeux/commun.js';
-import { JEUX } from '../public/js/jeux/index.js';
+import { SUJETS } from '../public/js/jeux/index.js';
 import { propre } from '../public/js/jeux/texte.js';
 
 export const TYPES = { idee: 'Idée', proposition: 'Proposition', probleme: 'Problème', jeu: 'Nouveau jeu', autre: 'Commentaire' };
@@ -23,7 +23,7 @@ export function creerCommentaires({ jeton = process.env.GITHUB_TOKEN, depot = pr
   return {
     async envoyer(m, qui) {
       const texte = texteLong(m?.texte), nom = propre(m?.nom, 30), type = Object.hasOwn(TYPES, m?.type) ? m.type : 'autre';
-      const jeu = Object.hasOwn(JEUX, m?.jeu) ? JEUX[m.jeu].nom : null;
+      const jeu = Object.hasOwn(SUJETS, m?.jeu) ? SUJETS[m.jeu].nom : null;
       if (texte.length < (type === 'proposition' ? 3 : 5)) throw new Refus('Écris ton commentaire d’abord.');
       if (maintenant() - debut > JOUR) { debut = maintenant(); total = 0; parPersonne = new Map(); }
       if ((parPersonne.get(qui) ?? 0) >= MAX_PAR_PERSONNE || total >= MAX_PAR_JOUR) throw new Refus('Ça fait beaucoup de commentaires pour aujourd’hui. Réessaie demain.');

@@ -1,125 +1,160 @@
-// Bingo de la fenêtre : on coche ce qu'on voit dehors.
+// Bingo de la fenêtre : on coche ce qu'on voit dehors. Comme les paris et le killer, il tourne à côté des autres jeux pendant tout le trajet.
+// Chaque ligne complète est un bingo : les autres le valident (ou le contestent), et on continue sur la même grille jusqu'à l'arrivée.
 import { SANS_PHOTO, ideesChoisies, ideesValides } from './contenus.js';
 import { refuser, entier, melanger, lignesValides, faire, meilleurs } from './commun.js';
 
-export const bingo = {
-  id: 'bingo',
-  famille: 'Ambiance',
-  vainqueurs: (etat) => (etat.local ? meilleurs(etat.ordre, points(etat)) : etat.gagnant ? [etat.gagnant] : []),
-  nom: 'Bingo de la fenêtre',
-  resume: 'Coche ce que tu vois dehors ou dans le bus, remplis des missions secrètes, et prouve-le en photo si vous voulez.',
-  min: 2,
-  max: 16,
-  equipes: false,
-  ajouts: { bouton: 'Ajouter', label: 'Une chose à voir', exemple: 'La voiture de ma tante', quoi: 'chose à voir' },
-  regles: [
-    'Chacun son téléphone : tout le monde a une grille différente. Touche une case quand tu vois la chose dehors.',
-    'Le premier à remplir une ligne, une colonne ou une diagonale crie bingo. Les autres valident, ou contestent et la dernière case est décochée.',
-    'Un seul téléphone : la grille est commune. Le premier qui voit une chose crie, et on lui donne la case.',
-    'À la fin, on compte 1 point par case et 2 points de plus par ligne entière à soi.',
-    'On ne compte que ce qu’on voit en vrai, pas sur un écran ni sur une affiche.',
-    'Missions secrètes : ta grille te donne une cible du groupe, par exemple « Fais bâiller Léa ». Elle ne doit pas deviner que c’est une mission. Il faut que chacun ait son téléphone.',
-    'Photos : on ne prend que son groupe, avec son accord, jamais les autres passagers. Tout le monde peut supprimer une photo, et elles sont toutes effacées après la partie.',
-  ],
+export const MIN = 2, MAX = 16, DELAI_REPONSE = 5 * 60_000;
+/** 1 point par case vue, 5 par bingo validé, 10 de plus pour la grille entière. */
+export const POINTS = { case: 1, ligne: 5, plein: 10 };
+export const REGLES = [
+  'Lancez-le au départ : chacun reçoit sa grille, et il tourne en fond pendant que vous jouez aux autres jeux.',
+  'Dès que tu vois une chose de ta grille, dehors ou dans le bus, ouvre le bingo et touche la case. On ne compte que ce qu’on voit en vrai, pas sur un écran ni sur une affiche.',
+  'Une ligne, une colonne ou une diagonale complète, c’est un bingo ! Les autres le valident, ou le contestent et ta dernière case est décochée. Sans réponse au bout de 5 minutes, c’est validé.',
+  'Après un bingo, on continue sur la même grille : chaque nouvelle ligne est un nouveau bingo.',
+  'Points : 1 par case cochée, 5 par bingo validé, et 10 de plus pour la grille entière. Le plus de points à l’arrivée gagne.',
+  'Missions secrètes : ta grille peut te donner une cible du groupe, par exemple « Fais bâiller Léa ». Elle ne doit pas deviner que c’est une mission.',
+  'Un seul téléphone : la grille est commune. Le premier qui voit une chose la crie, et on lui donne la case.',
+  'Photos : on ne prend que son groupe, avec son accord, jamais les autres passagers. Tout le monde peut supprimer une photo, et elles sont toutes effacées à la fin.',
+];
 
-  reglages(r = {}) {
-    const idees = ideesValides('bingo', { ...r, paquets: r.paquets ?? r.lieux });
-    if (!idees.paquets.length) idees.paquets = ['route', 'campagne'];
-    return { taille: entier(r.taille, 3, 5, 4), ...idees, plein: r.plein === true, photos: ['non', 'libre', 'obligatoire'].includes(r.photos) ? r.photos : 'libre', perso: lignesValides(r.perso, 40) };
-  },
+/** Réglages choisis au lancement. */
+export function reglagesBingo(r = {}) {
+  const idees = ideesValides('bingo', { ...r, paquets: r.paquets ?? r.lieux });
+  if (!idees.paquets.length) idees.paquets = ['route', 'campagne'];
+  return { taille: entier(r.taille, 3, 5, 4), ...idees, photos: ['non', 'libre', 'obligatoire'].includes(r.photos) ? r.photos : 'libre', perso: lignesValides(r.perso, 40) };
+}
 
-  creer(joueurs, reglages, ctx) {
-    const s = this.reglages(reglages);
-    // Sur une grille commune, une mission ne serait plus secrète.
-    const permis = s.paquets.filter((l) => !ctx.local || l !== 'missions'), paquets = permis.length ? permis : ['bus'];
-    const choses = [...new Set([...s.perso, ...ideesChoisies('bingo', { paquets, sans: s.sans })])];
-    if (choses.length < s.taille ** 2) refuser(`Il faut au moins ${s.taille ** 2} choses cochées pour cette grille. Il y en a ${choses.length}.`);
-    const etat = {
-      jeu: 'bingo', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
-      choses, vus: [], phase: 'jeu', fin: null, journal: [], gagnant: null, grilles: {}, coches: {},
-      cle: String(Math.floor(Math.random() * 1e9)), missions: {}, photos: {}, // photos : joueur → { case: identifiant }
-    };
-    if (ctx.local) { etat.grille = tirer(etat, ctx); etat.trouves = Array(s.taille ** 2).fill(null); } else for (const p of etat.ordre) servir(etat, p, ctx);
-    return etat;
-  },
+/** ctx : { joueurs, maintenant, local, rand }. */
+export function creerBingo(reglages, ctx) {
+  const s = reglagesBingo(reglages), joueurs = ctx.joueurs.map(({ id, nom }) => ({ id, nom }));
+  if (joueurs.length < MIN) refuser(`Il faut au moins ${MIN} joueurs pour le bingo.`);
+  if (joueurs.length > MAX) refuser(`${MAX} joueurs au maximum pour le bingo.`);
+  // Sur une grille commune, une mission ne serait plus secrète.
+  const permis = s.paquets.filter((l) => !ctx.local || l !== 'missions'), paquets = permis.length ? permis : ['bus'];
+  const choses = [...new Set([...s.perso, ...ideesChoisies('bingo', { paquets, sans: s.sans })])];
+  if (choses.length < s.taille ** 2) refuser(`Il faut au moins ${s.taille ** 2} choses cochées pour cette grille. Il y en a ${choses.length}.`);
+  const b = {
+    v: 1, reglages: s, local: !!ctx.local, depart: ctx.maintenant, fini: null, joueurs, ordre: joueurs.map((j) => j.id), choses, journal: [],
+    grilles: {}, coches: {}, faites: {}, annonces: [], missions: {}, photos: {}, cle: String(Math.floor(Math.random() * 1e9)), // photos : joueur → { case: identifiant }
+  };
+  if (b.local) { b.grille = tirer(b, ctx); b.trouves = Array(s.taille ** 2).fill(null); } else for (const p of b.ordre) servir(b, p, ctx);
+  return b;
+}
 
-  agir(etat, pid, a, ctx) {
-    const n = etat.reglages.taille ** 2, i = Number.isInteger(a.i) && a.i >= 0 && a.i < n ? a.i : -1;
-    faire({
-      cocher() {
-        if (etat.phase !== 'jeu' || !etat.grilles[pid]) refuser('La partie est en pause.');
-        if (i < 0) return;
-        const c = etat.coches[pid];
-        if (c.includes(i)) { decocher(etat, pid, i); return; }
-        const inconnus = SANS_PHOTO.has(etat.grilles[pid][i]);
-        if (inconnus && a.photo) refuser('Pas de photo pour cette case : on ne photographie pas des inconnus.');
-        if (etat.reglages.photos === 'obligatoire' && !inconnus && !a.photo) refuser('Il faut une photo pour cocher cette case.');
-        c.push(i);
-        if (a.photo) (etat.photos[pid] ??= {})[i] = a.photo;
-        etat.journal = [...etat.journal, { par: pid, chose: etat.grilles[pid][i], i }].slice(-8);
-        const ligne = etat.reglages.plein ? (c.length === n ? [...Array(n).keys()] : null) : lignes(etat.reglages.taille).find((l) => l.every((x) => c.includes(x)));
-        if (ligne) Object.assign(etat, { phase: 'bingo', annonce: { par: pid, ligne, derniere: i } });
-      },
-      valider() {
-        if (etat.phase !== 'bingo') return;
-        if (pid === etat.annonce.par) refuser('C’est aux autres de valider.');
-        etat.gagnant = etat.annonce.par;
-        etat.phase = 'fin';
-      },
-      contester() {
-        if (etat.phase !== 'bingo') return;
-        const { par, derniere } = etat.annonce;
-        decocher(etat, par, derniere);
-        Object.assign(etat, { phase: 'jeu', annonce: null });
-      },
-      effacer() { // n'importe qui du groupe peut faire disparaître une photo, la case reste cochée
-        if (etat.ordre.includes(pid) && Object.hasOwn(etat.photos, a.par)) delete etat.photos[a.par][i];
-      },
-      donner() { // grille commune : a.qui a vu la case i (null = annuler)
-        if (etat.phase !== 'jeu' || !etat.local || i < 0) return;
-        etat.trouves[i] = etat.ordre.includes(a.qui) ? a.qui : null;
-        if (etat.trouves.every(Boolean)) etat.phase = 'fin';
-      },
-      finir() {
-        if (etat.phase !== 'jeu' || (!etat.local && !ctx.hote)) refuser('Seul l’hôte peut arrêter.');
-        etat.phase = 'fin';
-      },
-      forcer() {
-        if (!ctx.hote) refuser('Seul l’hôte peut faire ça.');
-        if (etat.phase === 'bingo') etat.gagnant = etat.annonce.par;
-        etat.phase = 'fin';
-      },
-    }, a);
-  },
+export function agirBingo(b, pid, a, ctx) {
+  if (b.fini) refuser('Ce bingo est terminé.');
+  const n = b.reglages.taille ** 2, i = Number.isInteger(a.i) && a.i >= 0 && a.i < n ? a.i : -1;
+  faire({
+    cocher() {
+      if (b.local || !b.grilles[pid]) refuser('Entre d’abord dans le bingo.');
+      if (i < 0) return;
+      const c = b.coches[pid];
+      if (c.includes(i)) {
+        if (dansUnBingo(b, pid, i)) refuser('Cette case compte déjà dans un bingo validé.');
+        decocher(b, pid, i);
+        return;
+      }
+      const inconnus = SANS_PHOTO.has(b.grilles[pid][i]);
+      if (inconnus && a.photo) refuser('Pas de photo pour cette case : on ne photographie pas des inconnus.');
+      if (b.reglages.photos === 'obligatoire' && !inconnus && !a.photo) refuser('Il faut une photo pour cocher cette case.');
+      c.push(i);
+      if (a.photo) (b.photos[pid] ??= {})[i] = a.photo;
+      noter(b, { par: pid, chose: b.grilles[pid][i], i, quand: ctx.maintenant });
+      annoncer(b, pid, i, ctx);
+    },
+    valider() {
+      const x = b.annonces.find((y) => y.par === a.par);
+      if (!x) return;
+      if (pid === x.par) refuser('C’est aux autres de valider.');
+      accepter(b, x, ctx);
+    },
+    contester() {
+      const x = b.annonces.find((y) => y.par === a.par);
+      if (!x) return;
+      if (pid === x.par) refuser('C’est aux autres de vérifier.');
+      b.annonces = b.annonces.filter((y) => y !== x);
+      decocher(b, x.par, x.derniere);
+    },
+    effacer() { // n'importe qui du groupe peut faire disparaître une photo, la case reste cochée
+      if (b.ordre.includes(pid) && Object.hasOwn(b.photos, a.par)) delete b.photos[a.par][i];
+    },
+    donner() { // grille commune : a.qui a vu la case i (null = personne)
+      if (!b.local || i < 0) return;
+      b.trouves[i] = b.ordre.includes(a.qui) ? a.qui : null;
+      if (b.trouves.every(Boolean)) b.fini = { quand: ctx.maintenant };
+    },
+    entrer() { // arrivé en cours de route : sa grille à lui
+      const j = ctx.joueurs?.find((x) => x.id === pid);
+      if (b.local || !j || b.grilles[pid]) return;
+      if (b.ordre.length >= MAX) refuser('Il y a déjà beaucoup de monde dans ce bingo.');
+      b.joueurs.push({ id: j.id, nom: j.nom }); b.ordre.push(pid);
+      servir(b, pid, ctx);
+    },
+    terminer() {
+      if (!ctx.hote && !b.local) refuser('Seul l’hôte peut terminer.');
+      for (const x of [...b.annonces]) accepter(b, x, ctx); // un bingo en attente compte
+      b.fini = { quand: ctx.maintenant };
+    },
+  }, a);
+}
 
-  tic: () => false,
-  arriver(etat, j, ctx = {}) { etat.joueurs.push({ id: j.id, nom: j.nom }); etat.ordre.push(j.id); servir(etat, j.id, ctx); },
-  partir(etat, pid) {
-    delete etat.photos[pid]; // il part avec ses photos
-    etat.ordre = etat.ordre.filter((p) => p !== pid);
-    if (etat.phase === 'bingo' && etat.annonce.par === pid) Object.assign(etat, { phase: 'jeu', annonce: null });
-    if (etat.ordre.length < 1) { etat.phase = 'fin'; return; }
-    if (etat.local) return;
-    for (const p of etat.ordre) { // ses chasseurs changent de cible
-      for (const [i, m] of Object.entries(etat.missions[p] ?? {})) if (m.cible === pid && !etat.coches[p].includes(Number(i))) viser(etat, p, i, m.modele);
-    }
-  },
+/** Les bingos restés sans réponse sont validés. Renvoie vrai s'il y a du neuf. */
+export function ticBingo(b, ctx) {
+  if (b.fini) return false;
+  const vieille = b.annonces.find((x) => ctx.maintenant - x.quand >= DELAI_REPONSE);
+  if (vieille) accepter(b, vieille, ctx);
+  return !!vieille;
+}
 
-  vue(etat, pid) {
-    const { phase, local, joueurs, ordre, journal, gagnant } = etat, { taille, plein } = etat.reglages;
-    const v = { jeu: 'bingo', cle: etat.cle, modePhotos: etat.reglages.photos, phase, fin: null, local, moi: pid, joueurs, ordre, taille, plein, journal: journal.map((e) => ({ ...e, photo: etat.photos[e.par]?.[e.i] })), gagnant };
-    if (local) return { ...v, grille: etat.grille, trouves: etat.trouves, points: points(etat) };
-    v.avancees = ordre.map((p) => ({ joueur: p, cases: etat.coches[p].length }));
-    if (etat.grilles[pid]) Object.assign(v, { grille: etat.grilles[pid], coches: etat.coches[pid], photos: etat.photos[pid] ?? {} });
-    const vedette = phase === 'bingo' ? etat.annonce.par : gagnant;
-    if (vedette) v.vedette = { joueur: vedette, grille: etat.grilles[vedette], coches: etat.coches[vedette], ligne: etat.annonce?.ligne ?? [], photos: etat.photos[vedette] ?? {} };
-    if (phase === 'fin') v.album = ordre.flatMap((p) => Object.entries(etat.photos[p] ?? {}).map(([i, photo]) => ({ par: p, i: Number(i), photo, chose: etat.grilles[p][i] })));
-    return v;
-  },
-};
+/** Quelqu'un s'en va : il part avec ses photos, et ceux qui l'avaient pour cible en ont une autre. */
+export function partirBingo(b, pid, ctx = {}) {
+  if (b.fini || !b.ordre.includes(pid)) return;
+  delete b.photos[pid];
+  b.ordre = b.ordre.filter((p) => p !== pid);
+  b.annonces = b.annonces.filter((x) => x.par !== pid);
+  if (b.local) { b.trouves = b.trouves.map((q) => (q === pid ? null : q)); return; }
+  if (b.ordre.length < 1) { b.fini = { quand: ctx.maintenant ?? Date.now() }; return; }
+  for (const p of b.ordre) for (const [i, m] of Object.entries(b.missions[p] ?? {})) if (m.cible === pid && !b.coches[p].includes(Number(i))) viser(b, p, i, m.modele, ctx);
+}
 
-/** Photos encore utilisées par la partie : le serveur efface toutes les autres. */
-export const photosUtiles = (etat) => new Set(Object.values(etat.photos).flatMap((x) => Object.values(x)));
+/** Les points de chacun. */
+export function pointsBingo(b) {
+  const pts = {};
+  if (b.local) {
+    for (const q of b.trouves) if (q) pts[q] = (pts[q] ?? 0) + POINTS.case;
+    for (const l of lignes(b.reglages.taille)) { const q = b.trouves[l[0]]; if (q && l.every((x) => b.trouves[x] === q)) pts[q] += POINTS.ligne; }
+    return pts;
+  }
+  const n = b.reglages.taille ** 2;
+  for (const p of b.ordre) pts[p] = b.coches[p].length * POINTS.case + (b.faites[p]?.length ?? 0) * POINTS.ligne + (b.coches[p].length === n && b.faites[p]?.length ? POINTS.plein : 0);
+  return pts;
+}
+export const gagnantsBingo = (b) => meilleurs(b.ordre, pointsBingo(b));
+
+/** Ce que pid a le droit de voir. Les grilles des autres restent cachées, sauf celle d'un bingo à vérifier. */
+export function vueBingo(b, pid) {
+  const { fini, local, joueurs, ordre, depart, cle } = b, { taille, photos: modePhotos } = b.reglages, points = pointsBingo(b);
+  const v = { fini, local, joueurs, ordre, depart, cle, taille, modePhotos, points, journal: b.journal.map((e) => ({ ...e, photo: b.photos[e.par]?.[e.i] })) };
+  if (local) return { ...v, grille: b.grille, trouves: b.trouves, gagnants: fini ? gagnantsBingo(b) : null };
+  v.avancees = ordre.map((p) => ({ joueur: p, cases: b.coches[p].length, bingos: b.faites[p]?.length ?? 0 }));
+  v.dedans = !!b.grilles[pid] && ordre.includes(pid);
+  if (v.dedans) Object.assign(v, { grille: b.grilles[pid], coches: b.coches[pid], photos: b.photos[pid] ?? {}, faites: (b.faites[pid] ?? []).flatMap((k) => lignes(taille)[k]), attend: b.annonces.some((x) => x.par === pid) });
+  // Les bingos des autres à vérifier, avec leur grille.
+  v.aVerifier = b.annonces.filter((x) => x.par !== pid).map((x) => ({ par: x.par, quand: x.quand, grille: b.grilles[x.par], coches: b.coches[x.par], ligne: lignes(taille)[x.ligne], photos: b.photos[x.par] ?? {} }));
+  if (fini) Object.assign(v, { gagnants: gagnantsBingo(b), album: ordre.flatMap((p) => Object.entries(b.photos[p] ?? {}).map(([i, photo]) => ({ par: p, i: Number(i), photo, chose: b.grilles[p][i] }))) });
+  return v;
+}
+
+/** Remet en route une copie gardée par les téléphones : sans les photos, et sans ceux qui ne sont plus là. */
+export function reprendreBingo(s, presents, ctx) {
+  if (s?.v !== 1 || s.fini || !Array.isArray(s.ordre)) return null;
+  s.photos = {};
+  for (const p of [...s.ordre]) if (!presents.includes(p)) partirBingo(s, p, ctx);
+  return s.ordre.length ? s : null;
+}
+
+/** Photos encore utilisées : le serveur efface toutes les autres. */
+export const photosUtiles = (b) => new Set(b ? Object.values(b.photos).flatMap((x) => Object.values(x)) : []);
 
 /** Toutes les lignes, colonnes et diagonales d'une grille. */
 export function lignes(t) {
@@ -127,35 +162,43 @@ export function lignes(t) {
   return [...r.map((l) => r.map((c) => l * t + c)), ...r.map((c) => r.map((l) => l * t + c)), r.map((k) => k * (t + 1)), r.map((k) => (k + 1) * (t - 1))];
 }
 
-function tirer(etat, ctx) {
-  const n = etat.reglages.taille ** 2, perso = melanger(etat.reglages.perso, ctx.rand).slice(0, Math.ceil(n / 3));
-  return melanger([...perso, ...melanger(etat.choses.filter((c) => !perso.includes(c)), ctx.rand)].slice(0, n), ctx.rand);
+const noter = (b, e) => { b.journal = [...b.journal, e].slice(-12); };
+const dansUnBingo = (b, p, i) => (b.faites[p] ?? []).some((k) => lignes(b.reglages.taille)[k].includes(i));
+
+/** Une ligne de plus est complète : c'est un bingo à faire valider. Un seul à la fois par joueur. */
+function annoncer(b, p, derniere, ctx) {
+  if (b.annonces.some((x) => x.par === p)) return;
+  const c = b.coches[p], k = lignes(b.reglages.taille).findIndex((l, j) => !(b.faites[p] ?? []).includes(j) && l.every((x) => c.includes(x)));
+  if (k >= 0) b.annonces.push({ par: p, ligne: k, derniere, quand: ctx.maintenant });
 }
-function servir(etat, p, ctx) {
-  etat.grilles[p] = tirer(etat, ctx);
-  etat.coches[p] = [];
-  etat.missions[p] = {};
-  etat.grilles[p].forEach((c, i) => { if (c.includes('{X}')) viser(etat, p, i, c, ctx); });
+
+function accepter(b, x, ctx) {
+  b.annonces = b.annonces.filter((y) => y !== x);
+  (b.faites[x.par] ??= []).push(x.ligne);
+  noter(b, { par: x.par, bingo: true, quand: ctx.maintenant });
+  annoncer(b, x.par, x.derniere, ctx); // une même case peut finir deux lignes
+}
+
+function tirer(b, ctx) {
+  const n = b.reglages.taille ** 2, perso = melanger(b.reglages.perso, ctx.rand).slice(0, Math.ceil(n / 3));
+  return melanger([...perso, ...melanger(b.choses.filter((c) => !perso.includes(c)), ctx.rand)].slice(0, n), ctx.rand);
+}
+function servir(b, p, ctx) {
+  b.grilles[p] = tirer(b, ctx);
+  b.coches[p] = [];
+  b.faites[p] = [];
+  b.missions[p] = {};
+  b.grilles[p].forEach((c, i) => { if (c.includes('{X}')) viser(b, p, i, c, ctx); });
 }
 
 /** Donne une cible du groupe à une mission : jamais soi-même. */
-function viser(etat, p, i, modele, ctx = {}) {
-  const cible = melanger(etat.ordre.filter((x) => x !== p), ctx.rand)[0];
-  etat.missions[p][i] = { modele, cible };
-  etat.grilles[p][i] = modele.replace('{X}', etat.joueurs.find((j) => j.id === cible)?.nom ?? 'quelqu’un');
+function viser(b, p, i, modele, ctx = {}) {
+  const cible = melanger(b.ordre.filter((x) => x !== p), ctx.rand)[0];
+  b.missions[p][i] = { modele, cible };
+  b.grilles[p][i] = modele.replace('{X}', b.joueurs.find((j) => j.id === cible)?.nom ?? 'quelqu’un');
 }
 
-function decocher(etat, p, i) {
-  etat.coches[p] = etat.coches[p].filter((x) => x !== i);
-  if (etat.photos[p]) delete etat.photos[p][i];
-}
-
-function points(etat) {
-  const p = {};
-  for (const q of etat.trouves) if (q) p[q] = (p[q] ?? 0) + 1;
-  for (const l of lignes(etat.reglages.taille)) {
-    const q = etat.trouves[l[0]];
-    if (q && l.every((x) => etat.trouves[x] === q)) p[q] += 2;
-  }
-  return p;
+function decocher(b, p, i) {
+  b.coches[p] = b.coches[p].filter((x) => x !== i);
+  if (b.photos[p]) delete b.photos[p][i];
 }

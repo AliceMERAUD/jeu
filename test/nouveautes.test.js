@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { creerBingo } from '../public/js/jeux/bingo.js';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,10 +16,10 @@ const creer = (jeu, n, r, ctx = {}) => JEUX[jeu].creer(Array.from({ length: n },
 
 test('votes : chacun propose, l’hôte décide', () => {
   const [s, a, b, c] = salon('Ana', 'Bob', 'Cléo');
-  s.agir(b, { type: 'voter', jeu: 'bingo' }); s.agir(c, { type: 'voter', jeu: 'bingo' }); s.agir(c, { type: 'voter', jeu: 'qui' }); s.agir(a, { type: 'voter', jeu: 'nimporte' });
-  assert.deepEqual(s.vue(a).salon.votes, { [b.id]: 'bingo', [c.id]: 'qui' }); assert.deepEqual(s.vue(c).salon.votes, s.vue(a).salon.votes, 'tout le monde voit les votes');
-  s.agir(c, { type: 'voter', jeu: 'qui' }); assert.deepEqual(s.votes, { [b.id]: 'bingo' }, 'revoter pour le même jeu annule');
-  assert.notEqual(s.choix, 'bingo'); assert.throws(() => s.agir(b, { type: 'choisir', jeu: 'bingo' }), /hôte/);
+  s.agir(b, { type: 'voter', jeu: 'bac' }); s.agir(c, { type: 'voter', jeu: 'bac' }); s.agir(c, { type: 'voter', jeu: 'qui' }); s.agir(a, { type: 'voter', jeu: 'nimporte' });
+  assert.deepEqual(s.vue(a).salon.votes, { [b.id]: 'bac', [c.id]: 'qui' }); assert.deepEqual(s.vue(c).salon.votes, s.vue(a).salon.votes, 'tout le monde voit les votes');
+  s.agir(c, { type: 'voter', jeu: 'qui' }); assert.deepEqual(s.votes, { [b.id]: 'bac' }, 'revoter pour le même jeu annule');
+  assert.notEqual(s.choix, 'bac'); assert.throws(() => s.agir(b, { type: 'choisir', jeu: 'bac' }), /hôte/);
   s.agir(a, { type: 'choisir', jeu: 'qui' }); assert.equal(s.vue(b).salon.choix, 'qui'); s.agir(a, { type: 'lancer' }); assert.deepEqual(s.votes, {});
   assert.throws(() => s.agir(b, { type: 'voter', jeu: 'bac' }), /lancée/); s.agir(a, { type: 'retour' }); s.agir(b, { type: 'voter', jeu: 'bac' }); s.agir(b, { type: 'quitter' }); assert.deepEqual(s.votes, {});
 });
@@ -34,7 +35,7 @@ test('idées : paquets au choix, idées décochées, jamais trop peu', () => {
   const bus = new Set(IDEES.bac.find((p) => p.id === 'bus').idees), b = creer('bac', 2, { paquets: ['bus'], categories: 10, manches: 8 });
   for (let k = 0; k < 8; k++) { assert.equal(new Set(b.categories).size, 10); assert.ok(b.categories.every((c) => bus.has(c)), 'que des catégories du paquet coché'); JEUX.bac.agir(b, 'a', { type: 'forcer' }, { maintenant: 0, hote: true }); JEUX.bac.agir(b, 'a', { type: 'forcer' }, { maintenant: 0, hote: true }); } assert.equal(b.phase, 'fin');
   const presque = (jeu, id, garde) => ({ paquets: [id], sans: IDEES[jeu].find((p) => p.id === id).idees.map((_, i) => `${id}.${i}`).slice(garde) });
-  assert.throws(() => creer('bac', 2, { ...presque('bac', 'bus', 3), categories: 6 }), /au moins 6/); assert.throws(() => creer('bingo', 2, { ...presque('bingo', 'ville', 10), taille: 4 }), /16/);
+  assert.throws(() => creer('bac', 2, { ...presque('bac', 'bus', 3), categories: 6 }), /au moins 6/); assert.throws(() => creerBingo({ ...presque('bingo', 'ville', 10), taille: 4 }, { maintenant: 0, joueurs: [{ id: 'a', nom: 'A' }, { id: 'b', nom: 'B' }] }), /16/);
   assert.throws(() => creer('billet', 3, presque('billet', 'ville', 4)), /8 destinations/); assert.throws(() => creer('qui', 3, presque('qui', 'bus', 0)), /question/); assert.throws(() => creer('dix', 4, presque('dix', 'bus', 1)), /2 questions/); assert.throws(() => creer('valise', 3, presque('valise', 'bus', 0)), /thème/);
   const d = creer('dix', 4, { ...presque('dix', 'bus', 2), manches: 10 }); for (let k = 0; k < 12 && d.phase !== 'fin'; k++) { assert.equal(d.propositions.length, 2); d.manche--; d.phase = 'resultat'; JEUX.dix.agir(d, 'a', { type: 'forcer' }, { maintenant: 0, hote: true }); }
 });

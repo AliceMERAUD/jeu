@@ -13,7 +13,7 @@ let ws = null, essais = 0, rappel = null, battement = null, enAttente = null, de
 
 export const liaison = {
   statut: 'libre', // libre | connexion | ok | coupe
-  salon: null, partie: null, trajet: null, killer: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre] } }
+  salon: null, partie: null, trajet: null, killer: null, bingo: null, sceau: null, decalage: 0, avis: null, avances: null, // avances : { manche, j: { joueur: [chiffre] } }
 
   chat: { messages: [], lu: 0, ouvert: false, coupe: memoire.lire(COUPE, false) },
 
@@ -31,6 +31,7 @@ export const liaison = {
   agir(type, a = {}) { envoyer({ t: 'salon', a: { ...a, type } }); },
   parier(type, a = {}) { envoyer({ t: 'trajet', a: { ...a, type } }); },
   tuer(type, a = {}) { envoyer({ t: 'killer', a: { ...a, type } }); },
+  cocher(type, a = {}) { envoyer({ t: 'bingo', a: { ...a, type } }); },
   playlist(m) { envoyer({ ...m, t: 'playlist' }); },
   avancer(manche, n) { envoyer({ t: 'avance', manche, n }, true); },
   ecrire(texte) { return envoyer({ t: 'chat', texte }); },
@@ -47,7 +48,7 @@ const prevenir = () => abonnes.forEach((f) => f());
 const bavarder = () => bavards.forEach((f) => f());
 function toutLu() { const c = liaison.chat; c.lu = c.messages.at(-1)?.n ?? c.lu; memoire.ecrire(LU, { code: memoire.lire(CLE)?.code, n: c.lu }); }
 
-/** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie du classement, des paris et du killer (illisible) pour relancer le salon. */
+/** Le serveur gratuit oublie tout quand il s'endort : chaque téléphone garde une copie du classement, des paris, du killer et du bingo (illisibles) pour relancer le salon. */
 function garderCopie() {
   const { salon, trajet, sceau } = liaison, paris = trajet && !trajet.fini ? trajet : null, palmares = salon?.palmares?.parties ? salon.palmares : null;
   memoire.ecrire(COPIE, salon && (paris || sceau || palmares) ? { code: salon.code, hote: salon.hote, joueurs: salon.joueurs.map(({ id, nom, equipe }) => ({ id, nom, equipe })), trajet: paris, sceau, palmares } : null);
@@ -65,7 +66,7 @@ function fermer(message) {
   clearTimeout(rappel); clearInterval(battement);
   const ancien = ws; ws = null; ancien?.close();
   Object.assign(liaison.chat, { messages: [], lu: 0, ouvert: false });
-  Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null, killer: null, sceau: null });
+  Object.assign(liaison, { statut: 'libre', salon: null, partie: null, trajet: null, killer: null, bingo: null, sceau: null });
   if (message) liaison.avertir(message); else prevenir();
 }
 
@@ -101,7 +102,8 @@ function ouvrir(bonjour) {
       liaison.partie = m.partie;
       liaison.trajet = m.trajet;
       liaison.killer = m.killer;
-      if (!m.killer || m.killer.fini) liaison.sceau = null;
+      liaison.bingo = m.bingo;
+      if ((!m.killer || m.killer.fini) && (!m.bingo || m.bingo.fini)) liaison.sceau = null;
       if (m.partie?.phase !== 'jeu' || liaison.avances?.manche !== m.partie.manche) liaison.avances = null;
       garderCopie();
       prevenir();

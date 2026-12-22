@@ -8,7 +8,7 @@ import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, reprendreTraje
 import { agirKiller, creerKiller, partirKiller, reprendreKiller, ticKiller, vueKiller } from '../public/js/jeux/killer.js';
 import { ouvrir, sceller } from './sceau.js';
 import { lirePalmares } from '../public/js/jeux/palmares.js';
-import { photosUtiles } from '../public/js/jeux/bingo.js';
+import { agirBingo, creerBingo, partirBingo, photosUtiles, reprendreBingo, ticBingo, vueBingo } from '../public/js/jeux/bingo.js';
 
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // sans I, O, Q : faciles à confondre
 export const GRACE = 30_000; // un tunnel, ça arrive : on attend 30 s avant de considérer quelqu'un absent
@@ -28,7 +28,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, bingo: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.palmares = { victoires: {}, parties: 0, quand: 0 }; // victoires : joueur → parties gagnées dans ce salon
     this.anciens = {}; // prénom → victoires de ceux qui sont partis, s'ils reviennent
@@ -96,6 +96,7 @@ export class Salon {
     delete this.votes[id];
     if (this.partie) this.jeu.partir(this.partie, id, this.ctx());
     if (this.killer) { partirKiller(this.killer, id, this.ctxTrajet()); this.versionKiller++; }
+    if (this.bingo) { partirBingo(this.bingo, id, this.ctxTrajet()); this.effacerPhotos(); this.versionKiller++; }
     this.suivreFin(avant);
     if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte) ?? this.joueurs[0])?.id ?? null;
   }
@@ -152,22 +153,23 @@ export class Salon {
     }
   }
 
-  /** Coche une case avec une photo. Les photos ne vivent qu'ici, en mémoire : jamais sur un disque. */
+  /** Coche une case du bingo avec une photo. Les photos ne vivent qu'ici, en mémoire : jamais sur un disque. */
   ajouterPhoto(joueur, i, octets) {
-    if (this.partie?.jeu !== 'bingo' || this.partie.phase !== 'jeu') refuser('La partie est en pause, la photo n’a pas été gardée.');
-    if (this.partie.reglages.photos === 'non') refuser('Les photos sont désactivées pour cette partie.');
-    if (this.photos.size >= MAX_PHOTOS) refuser('Il y a déjà beaucoup de photos dans cette partie. Supprimes-en une.');
-    if (this.partie.coches[joueur.id]?.includes(i)) refuser('Cette case est déjà cochée.');
+    const b = this.bingo;
+    if (!b || b.fini) refuser('Le bingo est fini, la photo n’a pas été gardée.');
+    if (b.reglages.photos === 'non') refuser('Les photos sont désactivées pour ce bingo.');
+    if (this.photos.size >= MAX_PHOTOS) refuser('Il y a déjà beaucoup de photos dans ce bingo. Supprimes-en une.');
+    if (b.coches[joueur.id]?.includes(i)) refuser('Cette case est déjà cochée.');
     const id = randomBytes(16).toString('hex'); // impossible à deviner
     this.photos.set(id, octets);
-    try { this.jeu.agir(this.partie, joueur.id, { type: 'cocher', i, photo: id }, this.ctx(joueur)); } finally { this.effacerPhotos(); }
+    try { agirBingo(b, joueur.id, { type: 'cocher', i, photo: id }, this.ctxTrajet(joueur)); this.versionKiller++; } finally { this.effacerPhotos(); }
     this.activite = this.horloge();
   }
 
-  /** Efface toute photo qui ne sert plus : case décochée, photo supprimée, joueur parti, partie quittée. */
+  /** Efface toute photo qui ne sert plus : case décochée, photo supprimée, joueur parti, bingo fini depuis longtemps. */
   effacerPhotos() {
     if (!this.photos.size) return;
-    const utiles = this.partie?.jeu === 'bingo' ? photosUtiles(this.partie) : new Set();
+    const utiles = photosUtiles(this.bingo);
     for (const id of this.photos.keys()) if (!utiles.has(id)) this.photos.delete(id);
   }
 
@@ -295,10 +297,29 @@ export class Salon {
     this.versionKiller++;
   }
 
-  /** Copie illisible du killer, à garder sur les téléphones pour survivre à un arrêt du serveur. */
+  // ————— Le bingo de la fenêtre, lui aussi à côté de la partie en cours —————
+  cocher(joueur, a) {
+    this.activite = this.horloge();
+    const ctx = this.ctxTrajet(joueur);
+    if (a) delete a.photo; // une photo passe toujours par ajouterPhoto
+    if (a?.type === 'demarrer') {
+      if (!ctx.hote) refuser('C’est l’hôte qui lance le bingo.');
+      if (this.bingo && !this.bingo.fini) refuser('Le bingo est déjà lancé.');
+      this.bingo = creerBingo(a.reglages, { ...ctx, joueurs: this.joueurs.filter((j) => j.connecte) });
+      this.photos.clear();
+    } else {
+      if (!this.bingo) refuser('Le bingo n’est pas lancé.');
+      agirBingo(this.bingo, joueur.id, a ?? {}, ctx);
+      this.effacerPhotos();
+    }
+    this.versionKiller++;
+  }
+
+  /** Copie illisible du killer et du bingo (sans les photos), à garder sur les téléphones pour survivre à un arrêt du serveur. */
   copieKiller() {
-    if (!this.killer || this.killer.fini) return null;
-    if (this.sceau?.version !== this.versionKiller) this.sceau = { version: this.versionKiller, texte: sceller({ code: this.code, killer: this.killer }) };
+    const k = this.killer && !this.killer.fini ? this.killer : null, b = this.bingo && !this.bingo.fini ? { ...this.bingo, photos: {} } : null;
+    if (!k && !b) return null;
+    if (this.sceau?.version !== this.versionKiller) this.sceau = { version: this.versionKiller, texte: sceller({ code: this.code, killer: k, bingo: b }) };
     return this.sceau.texte;
   }
 
@@ -319,9 +340,9 @@ export class Salon {
   /** Recrée un salon à partir de la copie gardée sur un téléphone (le serveur gratuit s'endort et oublie tout). */
   static restaurer(code, s, horloge = Date.now) {
     const lu = reprendreTrajet(s?.trajet), trajet = lu && !lu.fini && horloge() - lu.depart <= 48 * 3600_000 ? lu : null, scelle = s?.sceau ? ouvrir(s.sceau) : null;
-    const killer = scelle?.code === code && horloge() - scelle.killer.depart <= 48 * 3600_000 ? scelle.killer : null, joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
+    const frais = (x) => (scelle?.code === code && x && horloge() - x.depart <= 48 * 3600_000 ? x : null), killer = frais(scelle?.killer), bingo = frais(scelle?.bingo), joueurs = Array.isArray(s?.joueurs) ? s.joueurs.slice(0, MAX_JOUEURS) : [];
     const palmares = lirePalmares(s?.palmares, horloge());
-    if ((!trajet && !killer && !palmares) || !joueurs.length) return null;
+    if ((!trajet && !killer && !bingo && !palmares) || !joueurs.length) return null;
     const salon = new Salon(code, horloge);
     salon.trajet = trajet;
     for (const j of joueurs) {
@@ -333,6 +354,7 @@ export class Salon {
     if (salon.joueurs.some((j) => j.id === s.hote)) salon.hote = s.hote; // s'il ne revient pas dans les 30 s, un autre prend le relais
     if (trajet) rouvrirProchain(trajet);
     if (killer) { salon.killer = reprendreKiller(killer, salon.joueurs.map((j) => j.id), salon.ctxTrajet()); salon.versionKiller = 1; }
+    if (bingo) { salon.bingo = reprendreBingo(bingo, salon.joueurs.map((j) => j.id), salon.ctxTrajet()); salon.versionKiller = 1; }
     return salon;
   }
 
@@ -349,11 +371,12 @@ export class Salon {
     try { if (this.partie && this.passerSiPret()) neuf = true; } catch { neuf = true; }
     if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
     if (this.killer && ticKiller(this.killer, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
+    if (this.bingo && ticBingo(this.bingo, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
     if (this.photos.size) {
       const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte);
-      if (this.partie?.phase === 'fin') this.finie ??= t; else this.finie = null;
+      if (!this.bingo || this.bingo.fini) this.finie ??= t; else this.finie = null;
       if ((this.finie != null && t - this.finie > OUBLI_PHOTOS) || (seuls && t - this.activite > OUBLI_PHOTOS)) {
-        if (this.partie) this.partie.photos = {};
+        if (this.bingo) this.bingo.photos = {};
         this.photos.clear();
         neuf = true;
       }
@@ -380,6 +403,7 @@ export class Salon {
       },
       trajet: this.trajet,
       killer: this.killer ? vueKiller(this.killer, joueur.id) : null,
+      bingo: this.bingo ? vueBingo(this.bingo, joueur.id) : null,
       partie: this.partie ? { ...this.jeu.vue(this.partie, joueur.id), ...this.vuePassage() } : null,
     };
   }

@@ -2,17 +2,19 @@
 import { html, pluriel, useEffect, useState } from '../ui.js';
 import { JEUX, FAMILLES, jouable, selon, combien } from '../jeux/index.js';
 import { REGLES } from '../jeux/killer.js';
+import { REGLES as REGLES_BINGO } from '../jeux/bingo.js';
 import { Demo, Icone } from '../images.js';
 
 export { jouable, selon, combien };
 
-/** Les deux jeux qui tournent en fond pendant tout le trajet. Ils se lancent à part. */
+/** Les jeux qui tournent en fond pendant tout le trajet. Ils se lancent à part. */
 const EN_FOND = {
   trajet: {
     id: 'trajet', nom: 'Le pari du trajet', min: 2, max: 16, fond: true,
     resume: 'Lancez-le au départ, il tourne en fond pendant que vous jouez à autre chose. Chacun a 100 jetons pour parier sur l’heure d’arrivée, sur le gagnant du prochain jeu ou sur vos propres paris.',
     regles: ['Le premier à donner une réponse a la meilleure cote. Les suivants qui disent pareil gagnent de moins en moins.', 'On peut arriver en cours de route, mais miser tard rapporte moins.', 'Plus il y a de monde sur un pari, plus il rapporte : jusqu’au double.', 'Un pari que vous inventez ne rapporte qu’à partir de 3 parieurs. Sinon, les mises sont rendues.', 'À l’arrivée, celui qui a le plus de jetons gagne le trajet.'],
   },
+  bingo: { id: 'bingo', nom: 'Bingo de la fenêtre', min: 2, max: 16, fond: true, resume: 'Chacun a une grille de choses à voir dehors ou dans le bus. Il tourne en fond pendant tout le trajet : chaque ligne complète est un bingo.', regles: REGLES_BINGO },
   killer: { id: 'killer', nom: 'Le killer du bus', min: 3, max: 16, fond: true, resume: 'Chacun a une cible et une mission secrète à lui faire faire, l’air de rien, pendant tout le trajet et au milieu des autres jeux.', regles: REGLES },
 };
 const TOUS = [...FAMILLES.flatMap((f) => Object.values(JEUX).filter((j) => j.famille === f)), ...Object.values(EN_FOND)];

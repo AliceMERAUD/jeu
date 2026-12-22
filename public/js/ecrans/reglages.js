@@ -115,15 +115,6 @@ const CHAMPS = {
     <${Curseur} nom="Nombre de manches" v=${r.manches} min=${3} max=${10} onChange=${m('manches')} />
     <${Idees} jeu="dix" r=${r} changer=${changer} />
     <${Perso} titre="Vos thèmes" exemple="Que fais-tu si tu croises un ours ?" v=${r.perso} onChange=${changer} />`,
-  bingo: (r, m, local, changer) => html`
-    <${Idees} jeu="bingo" r=${r} changer=${changer} sauf=${local ? ['missions'] : []} />
-    ${r.paquets.includes('missions') && !local && html`<p class="note">Missions : chacun reçoit des cibles dans le groupe, par exemple « Fais bâiller Léa ».</p>`}
-    <p class="titre-champ">Photos pour prouver</p>
-    <div class="segments trois" role="radiogroup" aria-label="Photos">${[['non', 'Jamais'], ['libre', 'Si on veut'], ['obligatoire', 'Toujours']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.photos === id} onClick=${() => m('photos')(id)}>${nom}</button>`)}</div>
-    ${r.photos !== 'non' && html`<p class="note">Le site n’a pas accès à ta galerie et n’enregistre rien sur ton téléphone. Les photos sont effacées quand vous quittez la partie.</p>`}
-    <${Curseur} nom="Taille de la grille" v=${r.taille} min=${3} max=${5} dire=${(t) => `${t} × ${t}`} onChange=${m('taille')} />
-    ${!local && html`<${Case} nom="Grille entière" v=${r.plein} onChange=${m('plein')} aide="Il faut tout cocher pour gagner, au lieu d’une seule ligne. Pour les longs trajets." />`}
-    <${Perso} titre="Vos choses à voir" exemple="Une voiture avec un sapin" v=${r.perso} onChange=${changer} />`,
   valise: (r, m, local, changer) => html`
     <${Curseur} nom="Vies par personne" v=${r.vies} min=${1} max=${5} onChange=${m('vies')} />
     <${Case} nom="Valise nerveuse" v=${r.nerveuse} onChange=${m('nerveuse')} aide="Elle explose entre 8 et 25 secondes, au lieu de 18 à 55." />
@@ -163,6 +154,18 @@ const CHAMPS = {
     ${!local && html`<${Case} nom="Son sur tous les téléphones" v=${r.tous} onChange=${m('tous')} aide="Pratique avec des écouteurs. Sinon, le son sort seulement du téléphone de l’hôte." />`}`,
 };
 
+/** Les réglages du bingo de la fenêtre, au moment de le lancer. changer(objet) fusionne. */
+export const ReglagesBingo = ({ r, changer, local }) => {
+  const m = (cle) => (v) => changer({ [cle]: v });
+  return html`<${Idees} jeu="bingo" r=${r} changer=${changer} sauf=${local ? ['missions'] : []} />
+    ${r.paquets.includes('missions') && !local && html`<p class="note">Missions : chacun reçoit des cibles dans le groupe, par exemple « Fais bâiller Léa ».</p>`}
+    <p class="titre-champ">Photos pour prouver</p>
+    <div class="segments trois" role="radiogroup" aria-label="Photos">${[['non', 'Jamais'], ['libre', 'Si on veut'], ['obligatoire', 'Toujours']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.photos === id} onClick=${() => m('photos')(id)}>${nom}</button>`)}</div>
+    ${r.photos !== 'non' && html`<p class="note">Le site n’a pas accès à ta galerie et n’enregistre rien sur ton téléphone. Les photos sont effacées à la fin du bingo.</p>`}
+    <${Curseur} nom="Taille de la grille" v=${r.taille} min=${3} max=${5} dire=${(t) => `${t} × ${t}`} onChange=${m('taille')} />
+    <${Perso} id="perso-bingo" titre="Vos choses à voir" exemple="Une voiture avec un sapin" v=${r.perso} onChange=${changer} />`;
+};
+
 export function Reglages({ jeu, r, onChange, local, ...plus }) {
   const nb = r.themes?.length ? CATEGORIES.filter((c) => r.themes.includes(c.id)).reduce((n, c) => n + c.mots.length, 0) : TOUS_LES_MOTS.length;
   return html`<section class="reglages">
@@ -191,7 +194,6 @@ const RESUMES = {
   qui: (r) => `${r.questions} questions${r.seulement ? ', seulement les vôtres' : ''}.`,
   billet: (r) => `${pluriel(r.manches, 'manche')} de ${duree(r.duree)}.`,
   dix: (r) => `${pluriel(r.manches, 'manche')}.`,
-  bingo: (r) => `Grille de ${r.taille} × ${r.taille} : ${r.paquets.map((l) => IDEES.bingo.find((p) => p.id === l).nom.toLowerCase()).join(', ')}. ${{ non: 'Sans photos', libre: 'Photos si on veut', obligatoire: 'Photo obligatoire' }[r.photos]}.`,
   valise: (r) => `${pluriel(r.vies, 'vie')} chacun${r.nerveuse ? ', valise nerveuse' : ''}.`,
   bac: (r) => `${pluriel(r.manches, 'lettre')}, ${r.categories} catégories, ${duree(r.categories * r.parCategorie)} par lettre.`,
   code: (r) => `${SCENARIOS.find((s) => s.id === r.histoire)?.nom ?? 'Histoire au hasard'}, ${r.minutes} minutes.`,

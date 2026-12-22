@@ -1,7 +1,7 @@
 // Page Commentaires : une idée, une proposition pour un jeu, un problème. Pas besoin de compte : le serveur les garde.
 import { html, Bandeau, useEffect, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
-import { JEUX } from '../jeux/index.js';
+import { SUJETS as JEUX } from '../jeux/index.js';
 
 const TYPES = [['idee', 'Une idée'], ['proposition', 'Une proposition'], ['probleme', 'Un problème'], ['jeu', 'Un nouveau jeu'], ['autre', 'Autre chose']];
 // Les jeux où l'on peut proposer des questions, des catégories, des thèmes…

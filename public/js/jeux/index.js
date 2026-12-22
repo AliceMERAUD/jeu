@@ -6,7 +6,6 @@ import { boite } from './boite.js';
 import { qui } from './qui.js';
 import { billet } from './billet.js';
 import { dix } from './dix.js';
-import { bingo } from './bingo.js';
 import { blind } from './blind.js';
 import { valise } from './valise.js';
 import { bac } from './bac.js';
@@ -20,7 +19,13 @@ import { phares } from './phares.js';
 import { encheres } from './encheres.js';
 import { dernier } from './dernier.js';
 
-export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres, dernier, ia, code, qui, dix, valise, bingo, blind };
+/** Les jeux qui tournent en fond pendant tout le trajet, à côté des autres : pour nommer un commentaire ou une proposition. */
+export const FONDS = {
+  trajet: { id: 'trajet', nom: 'Le pari du trajet' },
+  killer: { id: 'killer', nom: 'Le killer du bus' },
+  bingo: { id: 'bingo', nom: 'Bingo de la fenêtre', ajouts: { quoi: 'chose à voir', exemple: 'La voiture de ma tante' } },
+};
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres, dernier, ia, code, qui, dix, valise, blind };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
 
@@ -29,3 +34,6 @@ export const jouable = (jeu, nb) => (nb >= jeu.min && nb <= jeu.max) || (!!jeu.d
 /** Le jeu tel qu'on le joue à ce nombre : à deux, Sens interdit a ses propres règles et sa propre animation. */
 export const selon = (jeu, nb) => (jeu?.duo && nb === 2 ? { ...jeu, ...jeu.duo } : jeu);
 export const combien = (jeu) => (jeu.duo ? `2 joueurs, ou ${jeu.min} à ${jeu.max}` : `${jeu.min} à ${jeu.max} joueurs`);
+
+/** Tous les sujets possibles d'un commentaire. */
+export const SUJETS = { ...JEUX, ...FONDS };

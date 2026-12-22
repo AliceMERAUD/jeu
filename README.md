@@ -29,7 +29,6 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Les dix sièges** (4 à 10 joueurs, coopératif), d'après *Top Ten*. Chacun répond à une question selon son numéro secret, et le placeur remet tout le monde dans l'ordre.
 
-**Bingo de la fenêtre** (2 à 16 joueurs). On coche ce qu'on voit dehors (autoroute, ville, campagne) ou dans le bus. Quand chacun a son téléphone, on peut ajouter des missions secrètes façon killer, par exemple « Fais bâiller Léa ». Les photos sont au choix : jamais, si on veut, ou obligatoires.
 
 **Blind test de l'autoradio** (2 à 16 joueurs). On choisit une playlist Deezer (recherche ou lien), ou on colle une liste de titres. Les extraits durent 30 secondes et viennent de l'API publique de Deezer : il faut du réseau. Spotify et YouTube ne permettent pas cet usage.
 
@@ -61,6 +60,8 @@ Treize types de modules arrivent petit à petit, sur vingt niveaux. À chaque es
 Pour ajouter un module : une entrée dans `MODULES` (`public/js/jeux/modules.js`), un dessin dans `ecrans/tableau.js`, une page dans `ecrans/manuel.js`, puis augmenter `VERSION`.
 
 **L'imposteur a triché** (3 à 12 joueurs). Trente mini-jeux. À chaque manche, un ou plusieurs imposteurs (au choix, jusqu'à 4 à dix joueurs) reçoivent une aide secrète, puis on vote pour les démasquer. Les points suivent le modèle de Wii Party : 10 points au dernier, 10 de plus par place (40, 30, 20, 10 à quatre), et un vote juste ou faux déplace 10 points. Sur les 10 points d'un vote faux, 7 vont à l'imposteur et 3 à la personne accusée à tort. On ne perd donc jamais plus que ce que le mini-jeu vient de rapporter. En ligne, tout le monde démarre ensemble et voit les autres avancer en haut de l'écran. Au slalom, on voit seulement qui est encore en jeu, pour ne pas trahir l'imposteur.
+
+**Bingo de la fenêtre** (2 à 16 joueurs) se lance au départ et tourne en fond, comme les paris et le killer. Chacun a sa grille de choses à voir dehors (autoroute, ville, campagne) ou dans le bus, et coche pendant qu'il joue aux autres jeux. Chaque ligne, colonne ou diagonale complète est un bingo : un bandeau demande aux autres de le valider ou de le contester (validé tout seul au bout de 5 minutes), puis on continue sur la même grille. 1 point par case, 5 par bingo, 10 de plus pour la grille entière ; le plus de points à l'arrivée gagne. Missions secrètes façon killer possibles (« Fais bâiller Léa »), photos au choix. Sur un seul téléphone, la grille est commune. Il survit à un arrêt du serveur, comme le killer (sans les photos).
 
 **Le killer du bus** (3 à 16 joueurs) se lance au départ et tourne en fond, comme les paris. Chacun a une cible et une mission secrète (« Fais bâiller Léa »). La cible confirme, puis on récupère la sienne. Deux façons de jouer : dernier survivant, ou revanche où personne n'est éliminé. On peut entrer en cours de route.
 Chaque téléphone garde une copie chiffrée du killer, pour qu'il reprenne si le serveur s'endort sans que personne ne puisse lire les missions des autres. La clé vient de l'identifiant du service Render ; on peut en mettre une autre dans la variable `SECRET`.
@@ -150,7 +151,7 @@ Puis ouvrir http://localhost:3000. L'adresse pour les téléphones du même wifi
 - L'appareil photo s'ouvre dans la page. Le site ne demande jamais l'accès à la galerie, et n'enregistre rien sur le téléphone.
 - Sur un seul téléphone, les photos ne quittent pas la page.
 - En salon, elles passent par le serveur, qui les garde en mémoire vive, jamais sur un disque. Elles ne contiennent ni le lieu ni le modèle du téléphone.
-- Une photo est effacée dès que la case est décochée, que quelqu'un du groupe la supprime, que son auteur part, ou que la partie est quittée. Sinon, elles partent toutes 10 minutes après la fin, ou 10 minutes après que tout le monde s'est déconnecté.
+- Une photo est effacée dès que la case est décochée, que quelqu'un du groupe la supprime, que son auteur part, ou qu'un nouveau bingo commence. Sinon, elles partent toutes 10 minutes après la fin du bingo, ou 10 minutes après que tout le monde s'est déconnecté.
 - Comme pour toute image affichée à l'écran, rien n'empêche quelqu'un du groupe de faire une capture.
 
 ## Crédits

@@ -63,9 +63,9 @@ test('paris : prochain jeu réglé tout seul, jeux coopératifs ignorés, abando
   const p = () => s.trajet.paris.find((x) => x.id === 'prochain'); for (const j of [a, b, c]) s.parier(j, { type: 'miser', pari: 'prochain', val: b.id, mise: 10 });
   const jouer = (id, r = {}) => { s.agir(a, { type: 'choisir', jeu: id }); s.agir(a, { type: 'regler', reglages: r }); s.agir(a, { type: 'lancer' }); };
   jouer('unique'); assert.equal(p().statut, 'ouvert'); s.agir(a, { type: 'retour' });
-  jouer('bingo'); assert.equal(p().statut, 'ferme'); s.agir(a, { type: 'retour' }); assert.equal(p().statut, 'ouvert'); assert.equal(p().mises.length, 3);
-  jouer('bingo', { taille: 3, photos: 'libre' }); for (const i of [0, 4, 8]) s.jouer(b, { type: 'cocher', i }); s.jouer(a, { type: 'valider' });
-  const regle = s.trajet.paris.find((x) => x.texte.includes('Bingo')); assert.equal(regle.statut, 'fini'); assert.deepEqual(regle.resultat, [b.id]); assert.ok(s.trajet.joueurs[a.id].solde > 100); assert.equal(p().statut, 'ouvert'); assert.equal(p().mises.length, 0);
+  jouer('phares'); assert.equal(p().statut, 'ferme'); s.agir(a, { type: 'retour' }); assert.equal(p().statut, 'ouvert'); assert.equal(p().mises.length, 3);
+  jouer('phares'); s.jouer(b, { type: 'plan', plan: s.partie.cache }); while (s.partie.tour !== b.id) s.jouer(a, { type: 'forcer' }); s.jouer(b, { type: 'proposer' });
+  const regle = s.trajet.paris.find((x) => x.texte.includes('phares')); assert.equal(regle.statut, 'fini'); assert.deepEqual(regle.resultat, [b.id]); assert.ok(s.trajet.joueurs[a.id].solde > 100); assert.equal(p().statut, 'ouvert'); assert.equal(p().mises.length, 0);
 });
 
 test('paris : le salon renaît de la copie d’un téléphone après un arrêt du serveur', async () => {

@@ -1,5 +1,5 @@
 // Garde le site en mémoire : le mode « un seul téléphone » marche sans réseau.
-const CACHE = 'fou-du-bus-58';
+const CACHE = 'fou-du-bus-59';
 const FICHIERS = [
   '/', '/style.css', '/manifest.webmanifest', '/icons/icone.svg', '/icons/icone-192.png',
   '/vendor/preact-htm.js', '/js/app.js', '/js/ui.js', '/js/liaison.js', '/js/images.js',

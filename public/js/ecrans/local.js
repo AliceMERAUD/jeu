@@ -13,7 +13,8 @@ import { BoiteLocal } from './boite-local.js';
 import { QuiLocal } from './qui.js';
 import { BilletLocal } from './billet.js';
 import { DixLocal } from './dix.js';
-import { BingoLocal } from './bingo.js';
+import { AccesBingo, PanneauBingoLocal } from './bingo.js';
+import { agirBingo, creerBingo, partirBingo, vueBingo } from '../jeux/bingo.js';
 import { BlindLocal } from './blind.js';
 import { ValiseLocal } from './valise.js';
 import { BacLocal } from './bac.js';
@@ -31,16 +32,18 @@ import { agirKiller, creerKiller, partirKiller, vueKiller } from '../jeux/killer
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, bingo: BingoLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
+const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 /** voulu : le jeu touché sur l'accueil. On y va dès que les joueurs sont là. */
 export function Local({ avertir, quitter, voulu }) {
   const etat = useRef(null);
-  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, killer: null, ...memoire.lire(CLE, {}) };
-  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [parieur, choisirParieur] = useState(null), [regles, montrerRegles] = useState(false);
+  etat.current ??= { joueurs: [], suivant: 1, choix: 'pieges', reglages: {}, partie: null, vus: [], pistes: [], trajet: null, killer: null, bingo: null, ...memoire.lire(CLE, {}) };
+  const [, maj] = useState(0), [paris, montrerParis] = useState(false), [traque, montrerKiller] = useState(false), [fenetre, montrerBingo] = useState(false), [parieur, choisirParieur] = useState(null), [regles, montrerRegles] = useState(false);
   const e = etat.current;
   if (e.partie?.jeu === 'bus' && !e.partie.lus) e.partie = null; // partie d'une ancienne version du jeu
+  if (e.partie && !JEUX[e.partie.jeu]) e.partie = null; // jeu qui n'existe plus (le bingo tourne maintenant en fond)
+  if (!JEUX[e.choix]) e.choix = 'pieges';
   const [but, viser] = useState(voulu), [page, aller] = useState(e.joueurs.length < 2 || voulu ? 'joueurs' : 'jeux');
   const jeu = JEUX[e.choix];
   coin.regles = e.partie && e.partie.phase !== 'fin' ? () => montrerRegles(true) : null;
@@ -88,6 +91,8 @@ export function Local({ avertir, quitter, voulu }) {
   const moi = e.joueurs.some((j) => j.id === parieur) ? parieur : e.joueurs[0]?.id;
   const acces = (compact) => html`<${AccesTrajet} t=${e.trajet} moi=${e.joueurs.length > 1 ? moi : null} compact=${compact} peut=${e.joueurs.length > 1} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => essayer(() => { e.trajet = creerTrajet({ minutes }, ctxTrajet()); montrerParis(true); })} />
     <${AccesKiller} k=${e.killer && vueKiller(e.killer, null)} compact=${compact} peut nb=${e.joueurs.length} ouvrir=${() => montrerKiller(true)} demarrer=${(r) => essayer(() => { e.killer = creerKiller(r, ctxTrajet()); montrerKiller(true); })} />
+    <${AccesBingo} b=${e.bingo && vueBingo(e.bingo, null)} compact=${compact} peut local nb=${e.joueurs.length} ouvrir=${() => montrerBingo(true)} demarrer=${(r) => essayer(() => { e.bingo = creerBingo(r, { ...ctxTrajet(), local: true }); montrerBingo(true); })} />
+    ${fenetre && e.bingo && html`<${PanneauBingoLocal} b=${vueBingo(e.bingo, null)} agir=${(type, a = {}) => essayer(() => agirBingo(e.bingo, null, { ...a, type }, ctxTrajet()))} fermer=${() => montrerBingo(false)} />`}
     ${traque && e.killer && html`<${PanneauKiller} k=${vueKiller(e.killer, null)} vueDe=${(p) => vueKiller(e.killer, p)} agirPour=${(p, type, a = {}) => essayer(() => agirKiller(e.killer, p, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerKiller(false)} />`}`;
   const panneau = paris && e.trajet && moi && html`<${PanneauTrajet} t=${e.trajet} moi=${moi} qui=${choisirParieur} local agir=${(type, a = {}) => essayer(() => agirTrajet(e.trajet, moi, { ...a, type }, ctxTrajet()))} joueurs=${e.joueurs} fermer=${() => montrerParis(false)} />`;
 
@@ -161,7 +166,7 @@ export function Local({ avertir, quitter, voulu }) {
     <div class="corps">
       <ul class="joueurs">
         ${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
-          <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); if (e.killer) partirKiller(e.killer, j.id, ctxTrajet()); sauver(); }}>×</button></li>`)}
+          <button class="croix" aria-label=${`Retirer ${j.nom}`} onClick=${() => { e.joueurs = e.joueurs.filter((x) => x !== j); if (e.bingo) partirBingo(e.bingo, j.id, ctxTrajet()); if (e.killer) partirKiller(e.killer, j.id, ctxTrajet()); sauver(); }}>×</button></li>`)}
       </ul>
       ${nb < 2 && html`<p class="note">Ajoutez tous les prénoms, dans l’ordre où vous êtes assis si vous pouvez.</p>`}
       <footer class="barre-bas">

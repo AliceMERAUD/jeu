@@ -10,7 +10,7 @@ import { BoiteSalon } from './boite.js';
 import { QuiSalon } from './qui.js';
 import { BilletSalon } from './billet.js';
 import { DixSalon } from './dix.js';
-import { BingoSalon } from './bingo.js';
+import { AccesBingo, PanneauBingo } from './bingo.js';
 import { BlindSalon } from './blind.js';
 import { ValiseSalon } from './valise.js';
 import { BacSalon } from './bac.js';
@@ -29,7 +29,7 @@ import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
-const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, bingo: BingoSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
+const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -54,9 +54,15 @@ export function Salon({ l }) {
   useEffect(() => { if (accuse) try { navigator.vibrate?.([150, 80, 150]); } catch { /* pas grave */ } }, [accuse && accuse.par + accuse.quand]);
   const enPleinJeu = l.partie?.jeu === 'imposteur' && l.partie.phase === 'jeu'; // pas de bandeau qui décale l'écran pendant un mini-jeu
   const appel = accuse && !traque && !enPleinJeu && html`<button class="appel-killer" onClick=${() => montrerKiller(true)}>Killer : ${s.joueurs.find((j) => j.id === accuse.par)?.nom ?? 'quelqu’un'} dit t’avoir eu. Réponds !</button>`;
+  // Le bingo de la fenêtre, en fond aussi. Quand quelqu'un crie bingo, un bandeau propose de vérifier sa ligne.
+  const [fenetre, montrerBingo] = useState(false), b = l.bingo, crie = b?.aVerifier?.[0];
+  useEffect(() => { if (crie) try { navigator.vibrate?.([100, 60, 100]); } catch { /* pas grave */ } }, [crie && crie.par + crie.quand]);
+  const appelBingo = crie && !fenetre && !enPleinJeu && !appel && html`<button class="appel-killer" onClick=${() => montrerBingo(true)}>Bingo : ${s.joueurs.find((j) => j.id === crie.par)?.nom ?? 'quelqu’un'} crie bingo. Vérifie sa ligne !</button>`;
+  const panneauBingo = fenetre && b && html`<${PanneauBingo} b=${b} moi=${s.moi} hote=${hote} code=${s.code} agir=${(type, a) => l.cocher(type, a)} fermer=${() => montrerBingo(false)} />`;
   const panneauKiller = traque && k && html`<${PanneauKiller} k=${k} moi=${s.moi} hote=${hote} agir=${(type, a) => l.tuer(type, a)} fermer=${() => montrerKiller(false)} />`;
   const acces = (compact) => html`<${AccesTrajet} t=${l.trajet} moi=${s.moi} compact=${compact} peut=${hote} ouvrir=${() => montrerParis(true)} demarrer=${(minutes) => { l.parier('demarrer', { minutes }); montrerParis(true); }} />
-    <${AccesKiller} k=${k} compact=${compact} peut=${hote} nb=${nbLa} ouvrir=${() => montrerKiller(true)} demarrer=${(reglages) => { l.tuer('demarrer', { reglages }); montrerKiller(true); }} />${panneauKiller}`;
+    <${AccesKiller} k=${k} compact=${compact} peut=${hote} nb=${nbLa} ouvrir=${() => montrerKiller(true)} demarrer=${(reglages) => { l.tuer('demarrer', { reglages }); montrerKiller(true); }} />${panneauKiller}
+    <${AccesBingo} b=${b} moi=${s.moi} compact=${compact} peut=${hote} nb=${nbLa} ouvrir=${() => montrerBingo(true)} demarrer=${(reglages) => { l.cocher('demarrer', { reglages }); montrerBingo(true); }} />${panneauBingo}`;
   const panneau = paris && l.trajet && html`<${PanneauTrajet} t=${l.trajet} moi=${s.moi} hote=${hote} decalage=${l.decalage} agir=${(type, a) => { l.parier(type, a); }} joueurs=${s.joueurs} fermer=${() => montrerParis(false)} />`;
   const coupure = l.statut !== 'ok' && html`<p class="coupure" role="status">Réseau perdu, reconnexion en cours. Ta place est gardée.</p>`;
 
@@ -64,7 +70,7 @@ export function Salon({ l }) {
     const Ecran = ECRANS[l.partie.jeu];
     const fin = l.partie.phase === 'fin';
     return html`<main class="partie">
-      ${coupure}${appel}
+      ${coupure}${appel}${appelBingo}
       <${Ecran} v=${l.partie.passage ? { ...l.partie, passage: { ...l.partie.passage, decalage: l.decalage } } : l.partie} salon=${s} jeu=${l.jeu} decalage=${l.decalage} boutonsFin=${hote ? html`${podium}
         ${l.partie.jeu === 'blind' ? html`<${RejouerBlind} r=${s.reglages} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} regler=${(reglages) => l.agir('regler', { reglages })} rejouer=${() => l.agir('rejouer')} />` : html`<button class="principal large" onClick=${() => l.agir('rejouer')}>Rejouer</button>`}
         <button class="simple large" onClick=${() => l.agir('retour')}>Changer de jeu ou d’équipes</button>` : html`${podium}<p class="note">L’hôte peut relancer une partie.</p>`} />
@@ -100,7 +106,7 @@ export function Salon({ l }) {
     <${Saisie} label=${jeu.ajouts.label} placeholder=${jeu.ajouts.exemple} max=${140} bouton=${jeu.ajouts.bouton} onEnvoi=${(texte) => { l.agir('ajouter', { texte }); }} /></section>`;
 
   if (page === 'fiche' && possible) return html`<main class="preparation">
-    ${coupure}${appel}
+    ${coupure}${appel}${appelBingo}
     <${Bandeau} retour=${() => aller('salle')} texte="" />
     <div class="corps">
       <${FicheJeu} key=${jeu.id} jeu=${jeu} nb=${nb} />${panneauKiller}
@@ -126,7 +132,7 @@ export function Salon({ l }) {
     </div></main>`;
 
   return html`<main class="preparation">
-    ${coupure}${appel}
+    ${coupure}${appel}${appelBingo}
     <${Bandeau} texte="On joue à quoi ?" titre />
     <div class="corps">
       <div class="invitation">
