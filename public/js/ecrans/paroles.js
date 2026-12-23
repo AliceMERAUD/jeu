@@ -29,7 +29,7 @@ function Musique({ v, ici, hote }) {
   const texte = id === undefined ? 'On cherche l’extrait…' : id === null ? 'Pas d’extrait trouvé pour cette chanson.' : s.etat === 'erreur' ? 'L’extrait ne se charge pas. Vérifie le réseau.'
     : s.etat === 'joue' ? '' : ici ? '' : `Le son sort du téléphone de ${hote}.`;
   return html`<div class="musique-paroles"><${Egaliseur} actif=${s.etat === 'joue'} />
-    ${id ? html`<button type="button" class="simple" onClick=${s.etat === 'muet' && ici ? s.activer : () => s.lancer()}>${s.etat === 'joue' ? '↺ Du début' : ici ? '▶ Écouter l’extrait' : '▶ Sur mon téléphone'}</button>` : ''}
+    ${id ? html`<button type="button" class="simple" onClick=${() => s.lancer()}>${s.etat === 'joue' ? '↺ Du début' : ici ? '▶ Écouter l’extrait' : '▶ Sur mon téléphone'}</button>` : ''}
     ${texte && html`<p class=${s.etat === 'erreur' ? 'erreur' : 'note'}>${texte}</p>`}</div>`;
 }
 

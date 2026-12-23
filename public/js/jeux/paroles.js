@@ -15,7 +15,7 @@ export const paroles = {
   id: 'paroles',
   famille: 'Ambiance',
   nom: 'Les paroles du bus',
-  resume: 'Le début d’une chanson s’affiche : écris la suite des paroles. Deux jokers pour t’aider.',
+  resume: 'L’extrait d’une chanson se coupe : écris la suite des paroles, puis vérifiez ensemble. Deux jokers pour t’aider.',
   min: 2,
   max: 16,
   equipes: false,
@@ -23,15 +23,15 @@ export const paroles = {
   ajouts: { bouton: 'Ajouter', label: 'Ton passage de chanson', exemple: 'Artiste - Titre : vers / vers / vers à trouver', quoi: 'chanson' },
   regles: [
     '## Le principe',
-    'Le début d’un passage de chanson s’affiche. À toi d’écrire le vers qui suit, de mémoire.',
+    'Écris la suite des paroles, de mémoire. Deux façons de jouer : avec une playlist Deezer (l’extrait se coupe, il faut écrire la suite), ou avec les chansons du jeu (le début d’un passage s’affiche, il faut écrire le vers suivant).',
     'Chacun son téléphone : chacun écrit sa réponse en secret. Un seul téléphone : chantez la suite à voix haute, puis on regarde la réponse.',
     'Un extrait de 30 secondes de la chanson passe au début de chaque manche, pour avoir la mélodie en tête. Attention : c’est Deezer qui choisit le moment de l’extrait, ce n’est pas forcément le passage affiché. Il faut du réseau ; sans réseau, on joue sans musique.',
-    '## Avec une playlist Deezer',
-    `L’hôte peut choisir une playlist à la place des chansons du jeu. L’extrait passe pendant ${COUPE} secondes, puis se coupe : écris ce qui est chanté juste après.`,
+    '## Avec une playlist Deezer (le choix de base)',
+    `L’hôte choisit une playlist Deezer. L’extrait passe pendant ${COUPE} secondes, puis se coupe : écris ce qui est chanté juste après.`,
     'Ensuite, on écoute la fin de l’extrait tous ensemble, et chacun coche les réponses qu’il trouve justes (sans savoir qui les a écrites).',
     `Si au moins la moitié des autres la cochent : ${POINTS_PAROLES.juste} points. Si au moins une personne la coche : ${POINTS_PAROLES.presque} point.`,
     'Les jokers de ce mode : « Réécouter » rejoue les 20 secondes sur ton téléphone, « 5 secondes de plus » te fait entendre un peu de la suite.',
-    '## Les points',
+    '## Avec les chansons du jeu',
     `Tous les mots justes : ${POINTS_PAROLES.juste} points. Au moins la moitié des mots : ${POINTS_PAROLES.presque} point. Les petites fautes d’orthographe sont acceptées.`,
     '## Les 2 jokers',
     'Chacun a 2 jokers pour toute la partie, un de chaque :',
@@ -44,7 +44,7 @@ export const paroles = {
 
   reglages(r = {}) {
     const p = r.playlist && typeof r.playlist === 'object' ? { titre: propre(r.playlist.titre, 80), nb: entier(r.playlist.nb, 0, 2000, 0) } : null;
-    return { source: r.source === 'deezer' ? 'deezer' : 'textes', playlist: p, manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), son: r.son !== false, tous: r.tous === true, perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
+    return { source: r.source === 'textes' ? 'textes' : 'deezer', playlist: p, manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), son: r.son !== false, tous: r.tous === true, perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
   },
 
   creer(joueurs, reglages, ctx) {

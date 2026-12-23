@@ -52,7 +52,7 @@ test('les paroles : comparaison mot à mot, fautes acceptées', () => {
 });
 
 test('les paroles : jokers, réponses en ligne, un seul téléphone', () => {
-  const e = paroles.creer(joueurs(3), { manches: 3, perso: ['Ma chanson : la première ligne / la deuxième ligne / il faut trouver celle-ci'] }, ctx());
+  const e = paroles.creer(joueurs(3), { source: 'textes', manches: 3, perso: ['Ma chanson : la première ligne / la deuxième ligne / il faut trouver celle-ci'] }, ctx());
   assert.equal(e.courant.titre, 'Ma chanson', 'les passages du groupe passent en premier'); assert.equal(e.courant.vers, 'il faut trouver celle-ci');
   assert.ok(!JSON.stringify(paroles.vue(e, 'j0')).includes('celle-ci'), 'la réponse ne part pas aux téléphones');
   paroles.agir(e, 'j0', { type: 'joker', sorte: 'lettres' }, ctx()); assert.equal(paroles.vue(e, 'j0').aide, 'i_ f___ t______ c______'); assert.equal(paroles.vue(e, 'j1').aide, null);
@@ -62,7 +62,7 @@ test('les paroles : jokers, réponses en ligne, un seul téléphone', () => {
   assert.equal(e.phase, 'ecriture'); paroles.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'resultat');
   assert.deepEqual(e.points, { j0: 3, j1: 1 }); assert.equal(paroles.vue(e, 'j2').vers, 'il faut trouver celle-ci');
   paroles.agir(e, 'j0', { type: 'suivant', manche: 1 }, ctx()); assert.equal(e.manche, 2); assert.deepEqual(paroles.vue(e, 'j0').jokers, { lettres: 'pris', moitie: 'pris' });
-  const l = paroles.creer(joueurs(2), { manches: 3 }, ctx({ local: true }));
+  const l = paroles.creer(joueurs(2), { source: 'textes', manches: 3 }, ctx({ local: true }));
   paroles.agir(l, 'j0', { type: 'joker', sorte: 'moitie' }, ctx()); assert.throws(() => paroles.agir(l, 'j1', { type: 'joker', sorte: 'moitie' }, ctx()), /déjà/, 'un seul téléphone : jokers du groupe');
   paroles.agir(l, 'j0', { type: 'reveler' }, ctx()); paroles.agir(l, 'j0', { type: 'attribuer', qui: 'j1' }, ctx()); assert.equal(l.points.j1, 3);
   paroles.agir(l, 'j0', { type: 'attribuer', qui: 'j1' }, ctx()); assert.equal(l.points.j1, 0, 're-toucher annule');
@@ -73,7 +73,7 @@ test('les paroles : jokers, réponses en ligne, un seul téléphone', () => {
 test('les paroles avec une playlist : coupure, vérification ensemble, points, dévoilement', () => {
   const pistes = Array.from({ length: 5 }, (_, i) => ({ id: 100 + i, titre: 'T' + i, artiste: 'A' + i }));
   assert.throws(() => paroles.creer(joueurs(3), { source: 'deezer', manches: 3 }, ctx()), /playlist/);
-  assert.equal(paroles.playlist({ source: 'deezer' }), true); assert.equal(paroles.playlist({}), false);
+  assert.equal(paroles.playlist({ source: 'deezer' }), true); assert.equal(paroles.playlist({ source: 'textes' }), false); assert.equal(paroles.reglages({}).source, 'deezer', 'une playlist par défaut');
   const e = paroles.creer(joueurs(3), { source: 'deezer', manches: 3, duree: 30, playlist: { titre: 'P', nb: 5 } }, ctx({ pistes }));
   assert.equal(e.phase, 'pret'); assert.equal(e.total, 3); assert.ok(paroles.vue(e, 'j0').piste.id);
   assert.throws(() => paroles.agir(e, 'j1', { type: 'ecouter' }, ctx({ hote: false })), /hôte/);

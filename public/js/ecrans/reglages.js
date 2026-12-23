@@ -154,7 +154,7 @@ const CHAMPS = {
     <${Case} nom="Son sur tous les téléphones" v=${r.tous} onChange=${m('tous')} aide="Pratique avec des écouteurs. Sinon, le son sort seulement du téléphone de l’hôte." />
     ${r.perso.length > 0 && html`<p class="note">${r.perso.length} ${r.perso.length > 1 ? 'thèmes proposés' : 'thème proposé'} par le groupe, joués en premier.</p>`}`,
   paroles: (r, m, local, changer, plus) => html`<p class="titre-champ">Les chansons</p>
-    <div class="segments" role="radiogroup" aria-label="Les chansons">${[['textes', 'Celles du jeu'], ['deezer', 'Une playlist Deezer']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.source === id} onClick=${() => m('source')(id)}>${nom}</button>`)}</div>
+    <div class="segments" role="radiogroup" aria-label="Les chansons">${[['deezer', 'Une playlist Deezer'], ['textes', 'Celles du jeu']].map(([id, nom]) => html`<button key=${id} type="button" role="radio" aria-checked=${r.source === id} onClick=${() => m('source')(id)}>${nom}</button>`)}</div>
     ${r.source === 'deezer' ? html`<p class="note">L’extrait se coupe à 20 secondes : écrivez la suite. Puis on écoute la fin et chacun coche les réponses justes.</p>
       <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />
       ${r.playlist && html`<${Curseur} nom="Chansons" v=${Math.min(r.manches, r.playlist.nb)} min=${3} max=${Math.max(3, Math.min(15, r.playlist.nb))} onChange=${m('manches')} />`}`
