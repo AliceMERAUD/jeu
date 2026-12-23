@@ -2,9 +2,9 @@
 import { html, Saisie, liste, nomDe, useEffect, useState } from '../ui.js';
 import { useSon, Egaliseur } from './blind.js';
 import { Classement, Ecran, gagnants, Suivant } from './commun.js';
-import { JOKERS, POINTS_PAROLES, mots } from '../jeux/paroles.js';
+import { JOKERS, JOKERS_DEEZER, POINTS_PAROLES, COUPE, mots } from '../jeux/paroles.js';
 
-const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${v.phase === 'fin' ? 'Terminus' : v.phase === 'resultat' ? 'La suite' : 'Et la suite ?'} etape=${v.phase + v.manche}>${corps}<//>`;
+const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${{ fin: 'Terminus', resultat: 'La suite', pret: 'Prêts ?', verif: 'On vérifie', devoile: 'Qui a écrit quoi' }[v.phase] ?? 'Et la suite ?'} etape=${v.phase + v.manche}>${corps}<//>`;
 
 /** L'extrait Deezer de la chanson : on cherche « titre » (ou « artiste - titre ») une fois, puis on le garde. */
 const extraits = new Map();
@@ -26,7 +26,7 @@ function Musique({ v, ici }) {
   const s = useSon({ source: id ? `/api/extrait?id=${id}` : null, joue: !!id && v.phase === 'ecriture', garde: v.phase === 'resultat' });
   if (!v.son || !ici || !id) return null;
   return html`<div class="musique-paroles"><${Egaliseur} actif=${s.etat === 'joue'} />
-    ${s.etat === 'erreur' ? html`<p class="erreur">L’extrait ne se charge pas. Jouez sans musique.</p>` : html`<button type="button" class="simple" onClick=${s.etat === 'muet' ? s.activer : s.lancer}>${s.etat === 'muet' ? '▶ Écouter l’extrait' : s.etat === 'joue' ? '↺ Réécouter du début' : '▶ Réécouter'}</button>`}</div>`;
+    ${s.etat === 'erreur' ? html`<p class="erreur">L’extrait ne se charge pas. Jouez sans musique.</p>` : html`<button type="button" class="simple" onClick=${s.etat === 'muet' ? s.activer : () => s.lancer()}>${s.etat === 'muet' ? '▶ Écouter l’extrait' : s.etat === 'joue' ? '↺ Réécouter du début' : '▶ Réécouter'}</button>`}</div>`;
 }
 
 /** Le début du passage, puis le trou (ou l'aide des jokers). */
@@ -34,8 +34,8 @@ const Passage = ({ v }) => html`<section class="passage-paroles"><p class="titre
   ${v.avant.map((l, i) => html`<p key=${i} class="vers">${l}</p>`)}
   ${v.phase === 'resultat' ? html`<p class="vers a-trouver juste">${v.vers}</p>` : html`<p class="vers a-trouver" aria-label=${v.aide ? `Aide : ${v.aide}` : `La suite, en ${v.nbMots} mots environ`}>${v.aide ?? '…'}</p>`}</section>`;
 
-function Jokers({ v, agir }) {
-  return html`<div class="jokers-paroles" role="group" aria-label="Jokers">${Object.entries(JOKERS).map(([k, nom]) => html`<button key=${k} type="button" class="simple" disabled=${v.jokers[k] !== 'libre'} onClick=${() => agir('joker', { sorte: k })}>
+function Jokers({ v, agir, aussi }) {
+  return html`<div class="jokers-paroles" role="group" aria-label="Jokers">${Object.entries(v.mode === 'deezer' ? JOKERS_DEEZER : JOKERS).map(([k, nom]) => html`<button key=${k} type="button" class="simple" disabled=${v.jokers[k] !== 'libre'} onClick=${() => { aussi?.(k); agir('joker', { sorte: k }); }}>
     <small>${v.jokers[k] === 'libre' ? 'Joker' : v.jokers[k] === 'ici' ? 'Utilisé ici' : 'Déjà pris'}</small>${nom}</button>`)}</div>`;
 }
 
@@ -52,7 +52,68 @@ function Final({ v, children }) {
     <ul class="souvenirs">${v.historique.map((h, i) => html`<li key=${i}><strong>${h.titre}</strong> ${h.vers}</li>`)}</ul></section>`;
 }
 
-export function ParolesSalon({ v, jeu, decalage, boutonsFin, salon }) {
+// ————— Avec une playlist Deezer : l'extrait se coupe à 20 s, on écrit la suite, puis on écoute la fin et on vérifie ensemble —————
+
+/** Le son du mode playlist : 0 → 20 s pendant l'écriture, 20 → 30 s pendant la vérification (sur les téléphones « ici »). Les jokers jouent sur son propre téléphone. */
+function useExtraitCoupe(v, ici) {
+  const s = useSon({ source: v.piste ? `/api/extrait?id=${v.piste.id}` : null, joue: ici && (v.phase === 'ecriture' || v.phase === 'verif'), garde: v.phase === 'devoile', debut: v.phase === 'verif' ? COUPE : 0, fin: v.phase === 'ecriture' ? COUPE : null });
+  const joker = (k) => (k === 'plus' ? s.lancer(COUPE - 5, COUPE + 5) : s.lancer(0, COUPE));
+  return { ...s, joker };
+}
+const Chanson = ({ v, s }) => html`<div class="mot-secret"><p>Chanson ${v.manche} sur ${v.total}</p><strong class=${v.piste.titre.length > 22 ? 'long' : ''}>${v.piste.titre}</strong><p>${v.piste.artiste}</p>
+  ${s && html`<${Egaliseur} actif=${s.etat === 'joue'} />`}</div>`;
+const ERREUR = html`<p class="erreur">L’extrait ne se charge pas. Vérifie le réseau, ou passez à la suite.</p>`;
+
+/** Les réponses à vérifier : sans prénom tant qu'on n'a pas fini, chacun coche celles qu'il trouve justes. */
+const AVerifier = ({ v, jeu }) => html`<ul class="verif-paroles">${v.copies.map((x) => html`<li key=${x.cle}>
+  <button type="button" class=${x.moi ? 'mienne' : ''} disabled=${x.moi || v.phase !== 'verif' || !v.ordre.includes(v.moi)} aria-pressed=${x.jeValide} onClick=${() => jeu('valider', { cle: x.cle })}>
+    <span>${x.moi ? 'Toi' : x.joueur ? nomDe(v, x.joueur) : ''}</span><strong>${x.texte}</strong><small>${x.oui ? `${x.oui} ✓` : ''}</small>${v.phase === 'devoile' ? html`<b>${x.gain ? `+${x.gain}` : '0'}</b>` : html`<i aria-hidden="true">${x.jeValide ? '✓' : ''}</i>`}</button></li>`)}</ul>`;
+
+function DeezerSalon({ v, jeu, decalage, boutonsFin, salon }) {
+  const hote = salon.hote === salon.moi, joue = v.ordre.includes(v.moi), ici = hote || v.tous, s = useExtraitCoupe(v, ici);
+  const activer = ici && !hote && s.etat === 'muet' && html`<button class="simple large" onClick=${s.activer}>Activer le son sur ce téléphone</button>`;
+  return cadre(v, decalage, {
+    pret: () => html`<${Chanson} v=${v} />${hote ? html`<p class="note">${v.tous ? 'Le son sortira de tous les téléphones.' : 'Le son sort de ton téléphone. Monte le volume.'} L’extrait se coupe à ${COUPE} secondes.</p>
+      <button class="principal large" onClick=${() => { s.lancer(0, COUPE); jeu('ecouter'); }}>Lancer l’extrait</button>` : html`<p class="attente">${nomDe(v, salon.hote)} va lancer l’extrait.</p>${activer}`}
+      ${v.manche > 1 && html`<${Classement} v=${v} points=${v.points} />`}`,
+    ecriture: () => html`<${Chanson} v=${v} s=${s} />${s.etat === 'erreur' && ici && ERREUR}${activer}
+      <p class="attente">${s.etat === 'joue' && ici ? 'Écoute bien… ça va se couper.' : 'Écris ce qui est chanté juste après la coupure.'}</p>
+      ${joue && html`<${Jokers} v=${v} agir=${jeu} aussi=${s.joker} />`}
+      <p class="note">${v.maReponse ? `Ta réponse : « ${v.maReponse} ». Tu peux encore la changer.` : ''} ${v.ontRepondu.length} sur ${v.ordre.length} ${v.ontRepondu.length > 1 ? 'ont répondu' : 'a répondu'}.</p>
+      <footer class="barre-bas">${joue && html`<${Saisie} key=${v.manche} auto label="La suite des paroles" max=${200} bouton="Valider" onEnvoi=${(texte) => { jeu('repondre', { texte }); }} />`}
+        ${hote && html`<button class="simple large" onClick=${() => jeu('reveler')}>Écouter la suite</button>`}</footer>`,
+    verif: () => html`<${Chanson} v=${v} s=${s} />${activer}<p class="note">Écoutez la fin de l’extrait, et coche les réponses qui sont justes. Personne ne voit qui les a écrites.</p>
+      <button class="simple large" onClick=${() => s.lancer(COUPE, null)}>Réécouter la fin sur mon téléphone</button>
+      ${v.copies.length ? html`<${AVerifier} v=${v} jeu=${jeu} />` : html`<p class="attente">Personne n’a répondu.</p>`}
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { manche: v.manche })}>C’est vérifié<//></footer>`,
+    devoile: () => html`<${Chanson} v=${v} /><p class="note">La moitié des autres ou plus : ${POINTS_PAROLES.juste} points. Au moins un : ${POINTS_PAROLES.presque} point.</p><${AVerifier} v=${v} jeu=${jeu} /><${Classement} v=${v} points=${v.points} />`,
+    fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
+  }[v.phase]());
+}
+
+function DeezerLocal({ vueDe, agir, boutonsFin }) {
+  const v = vueDe(null), un = v.ordre[0], faire = (type, a) => agir(un, type, a), s = useExtraitCoupe(v, true);
+  const trouves = v.ordre.filter((p) => v.trouves?.[p]);
+  return cadre(v, 0, {
+    pret: () => html`<${Chanson} v=${v} /><p class="note">Montez le volume. L’extrait se coupe à ${COUPE} secondes : chantez la suite !</p>
+      <button class="principal large" onClick=${() => { s.lancer(0, COUPE); faire('ecouter'); }}>Lancer l’extrait</button>${v.manche > 1 && html`<${Classement} v=${v} points=${v.points} />`}`,
+    ecriture: () => html`<${Chanson} v=${v} s=${s} />${s.etat === 'erreur' && ERREUR}<p class="attente">${s.etat === 'joue' ? 'Écoutez bien…' : 'Chantez la suite à voix haute !'}</p>
+      <${Jokers} v=${v} agir=${faire} aussi=${s.joker} /><p class="note">Les jokers sont pour tout le groupe.</p>
+      <footer class="barre-bas"><button class="principal large" onClick=${() => { s.lancer(COUPE, null); faire('reveler'); }}>Écouter la suite</button></footer>`,
+    verif: () => html`<${Chanson} v=${v} s=${s} /><button class="simple large" onClick=${() => s.lancer(COUPE, null)}>Réécouter la fin</button>
+      <section><h2>Qui avait la bonne suite ?</h2><p class="note">${POINTS_PAROLES.juste} points chacun. Touche encore pour annuler.</p>
+      <div class="choix-joueur">${v.ordre.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${!!v.trouves[p]} onClick=${() => faire('attribuer', { qui: p })}>${nomDe(v, p)}</button>`)}</div></section>
+      ${trouves.length > 0 && html`<p class="attente">${liste(trouves.map((p) => nomDe(v, p)))} : +${POINTS_PAROLES.juste}</p>`}<${Classement} v=${v} points=${v.points} />
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => faire('suivant', { manche: v.manche })}>${v.manche < v.total ? 'Chanson suivante' : 'Voir le classement'}<//></footer>`,
+    fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
+  }[v.phase]());
+}
+
+export function ParolesSalon(props) {
+  return props.v.mode === 'deezer' ? html`<${DeezerSalon} ...${props} />` : html`<${TextesSalon} ...${props} />`;
+}
+
+function TextesSalon({ v, jeu, decalage, boutonsFin, salon }) {
   const hote = salon.hote === salon.moi, joue = v.ordre.includes(v.moi);
   return cadre(v, decalage, {
     ecriture: () => html`<${Musique} v=${v} ici=${hote || v.tous} /><${Passage} v=${v} />${joue && html`<${Jokers} v=${v} agir=${jeu} />`}
@@ -66,7 +127,11 @@ export function ParolesSalon({ v, jeu, decalage, boutonsFin, salon }) {
   }[v.phase]());
 }
 
-export function ParolesLocal({ vueDe, agir, boutonsFin }) {
+export function ParolesLocal(props) {
+  return props.vueDe(null).mode === 'deezer' ? html`<${DeezerLocal} ...${props} />` : html`<${TextesLocal} ...${props} />`;
+}
+
+function TextesLocal({ vueDe, agir, boutonsFin }) {
   const v = vueDe(null), un = v.ordre[0], faire = (type, a) => agir(un, type, a);
   const trouves = v.ordre.filter((p) => v.trouves?.[p]);
   return cadre(v, 0, {

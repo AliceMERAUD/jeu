@@ -1,5 +1,5 @@
 // Blind test : lecture des extraits, réponses et points.
-import { html, Saisie, liste, nomDe, useEffect, useState } from '../ui.js';
+import { html, Saisie, liste, nomDe, useEffect, useRef, useState } from '../ui.js';
 import { Classement, ChoixJoueur, Ecran, gagnants, Suivant } from './commun.js';
 
 // Un seul lecteur pour toute la partie : les téléphones n'autorisent le son qu'après un toucher, une fois par lecteur.
@@ -8,22 +8,25 @@ son.preload = 'auto';
 let autorise = false, charge = null;
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 
-/** Joue l'extrait quand il faut. Renvoie l'état du son et de quoi le lancer depuis un toucher. */
-export function useSon({ source, joue, garde }) {
+/** Joue l'extrait quand il faut, de debut à fin (en secondes ; fin = null : jusqu'au bout). Renvoie l'état du son et de quoi le lancer depuis un toucher. */
+export function useSon({ source, joue, garde, debut = 0, fin = null }) {
   const [etat, dire] = useState(autorise ? 'pret' : 'muet'); // muet | pret | joue | erreur
+  const borne = useRef(fin); borne.current = fin;
   useEffect(() => {
-    const f = { playing: () => dire('joue'), ended: () => dire('pret'), error: () => { if (!son.src.startsWith('data:')) dire('erreur'); } };
+    const f = { playing: () => dire('joue'), ended: () => dire('pret'), error: () => { if (!son.src.startsWith('data:')) dire('erreur'); },
+      timeupdate: () => { if (borne.current !== null && son.currentTime >= borne.current) { son.pause(); dire('pret'); } } };
     for (const [e, g] of Object.entries(f)) son.addEventListener(e, g);
     return () => { for (const [e, g] of Object.entries(f)) son.removeEventListener(e, g); son.pause(); };
   }, []);
-  const lancer = () => {
+  const lancer = (depart = debut, jusque = fin) => {
     if (!source) return;
     if (charge !== source) { son.src = source; charge = source; }
-    son.currentTime = 0;
+    borne.current = jusque;
+    son.currentTime = depart;
     son.play().then(() => { autorise = true; }, (e) => { if (e.name === 'NotAllowedError') dire('muet'); else if (e.name !== 'AbortError') dire('erreur'); });
   };
   const activer = () => { son.src = SILENCE; charge = null; son.play().then(() => { autorise = true; dire('pret'); if (joue) lancer(); }, () => {}); };
-  useEffect(() => { if (joue && autorise && son.paused) lancer(); else if (!joue && !garde) son.pause(); }, [joue, garde, source]);
+  useEffect(() => { if (joue && autorise && son.paused) lancer(); else if (!joue && !garde) son.pause(); }, [joue, garde, source, debut, fin]);
   return { etat, lancer, activer };
 }
 
@@ -69,7 +72,7 @@ export function BlindLocal({ vueDe, agir, boutonsFin }) {
     pret: () => html`<${Egaliseur} /><p class="attente">Prêts pour le morceau ${v.numero} ?</p><p class="note">Montez le volume. Le premier qui trouve ${quoi[v.quoi]} le crie.</p>
       <button class="principal large" onClick=${() => { s.lancer(); agir(un, 'ecouter'); }}>Lancer l’extrait</button>${v.numero > 1 && html`<${Classement} v=${v} points=${v.points} />`}`,
     ecoute: () => html`<${Egaliseur} actif=${s.etat === 'joue'} />${s.etat === 'erreur' && ERREUR}<p class="attente">Trouvez ${quoi[v.quoi]} !</p>
-      <footer class="barre-bas"><button class="principal large" onClick=${() => agir(un, 'reveler')}>Révéler la réponse</button><button class="simple large" onClick=${s.lancer}>Réécouter du début</button></footer>`,
+      <footer class="barre-bas"><button class="principal large" onClick=${() => agir(un, 'reveler')}>Révéler la réponse</button><button class="simple large" onClick=${() => s.lancer()}>Réécouter du début</button></footer>`,
     resultat: () => html`<${Reponse} v=${v} />
       ${['titre', 'artiste'].filter((c) => v.quoi === 'deux' || v.quoi === c).map((c) => html`<section key=${c}><h2>Qui a trouvé ${quoi[c]} ?</h2><${ChoixJoueur} v=${v} choisi=${quiA(c)} onChoix=${(qui) => agir(un, 'attribuer', { cle: c, qui })} /></section>`)}
       <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => agir(un, 'suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}<//></footer>`,

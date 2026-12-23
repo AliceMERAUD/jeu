@@ -1,6 +1,6 @@
 // Salon en ligne : salle d'attente, puis la partie.
 import { html, coin, Confirmer, Couronne, Bandeau, Saisie, liste, useEcranAllume, useEffect, useState } from '../ui.js';
-import { JEUX } from '../jeux/index.js';
+import { JEUX, besoinPlaylist } from '../jeux/index.js';
 import { Reglages, Resume } from './reglages.js';
 import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable, plusVote } from './choix.js';
 import { PiegesSalon } from './pieges.js';
@@ -127,8 +127,8 @@ export function Salon({ l }) {
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} nb=${nb} />`}
       ${commun}
       <footer class="barre-bas">
-        ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.playlist && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
-          ${desequilibre ? (jeu.pair ? 'Il faut un nombre pair de joueurs' : 'Il faut 2 joueurs par équipe') : jeu.playlist && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
+        ${hote ? html`<button class="principal large" disabled=${desequilibre || (besoinPlaylist(jeu, s.reglages))} onClick=${() => l.agir('lancer')}>
+          ${desequilibre ? (jeu.pair ? 'Il faut un nombre pair de joueurs' : 'Il faut 2 joueurs par équipe') : besoinPlaylist(jeu, s.reglages) ? 'Choisis une playlist' : 'Lancer la partie'}
         </button>` : html`<p class="attente">${nomHote} va lancer la partie.</p>`}
         <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>

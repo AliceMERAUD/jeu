@@ -2,9 +2,14 @@
 import { refuser, entier, melanger, presents, faire, meilleurs } from './commun.js';
 import { propre, distance, phonetique } from './texte.js';
 import { CHANSONS } from './chansons.js';
+import { anonyme } from './bac.js';
 
 export const POINTS_PAROLES = { juste: 3, presque: 1 };
 export const JOKERS = { lettres: 'Les premières lettres', moitie: 'Un mot sur deux' };
+export const JOKERS_DEEZER = { reecouter: 'Réécouter', plus: '5 secondes de plus' };
+export const COUPE = 20; // avec une playlist : l'extrait de 30 s se coupe ici, la fin sert à vérifier
+const AVANCE = 4000, DEVOILE = 10_000;
+const jokersDe = (etat) => (etat.mode === 'deezer' ? JOKERS_DEEZER : JOKERS);
 
 export const paroles = {
   id: 'paroles',
@@ -14,12 +19,18 @@ export const paroles = {
   min: 2,
   max: 16,
   equipes: false,
+  playlist: (r) => r.source === 'deezer', // il faut alors choisir une playlist avant de lancer
   ajouts: { bouton: 'Ajouter', label: 'Ton passage de chanson', exemple: 'Artiste - Titre : vers / vers / vers à trouver', quoi: 'chanson' },
   regles: [
     '## Le principe',
     'Le début d’un passage de chanson s’affiche. À toi d’écrire le vers qui suit, de mémoire.',
     'Chacun son téléphone : chacun écrit sa réponse en secret. Un seul téléphone : chantez la suite à voix haute, puis on regarde la réponse.',
     'Un extrait de 30 secondes de la chanson passe au début de chaque manche, pour avoir la mélodie en tête. Attention : c’est Deezer qui choisit le moment de l’extrait, ce n’est pas forcément le passage affiché. Il faut du réseau ; sans réseau, on joue sans musique.',
+    '## Avec une playlist Deezer',
+    `L’hôte peut choisir une playlist à la place des chansons du jeu. L’extrait passe pendant ${COUPE} secondes, puis se coupe : écris ce qui est chanté juste après.`,
+    'Ensuite, on écoute la fin de l’extrait tous ensemble, et chacun coche les réponses qu’il trouve justes (sans savoir qui les a écrites).',
+    `Si au moins la moitié des autres la cochent : ${POINTS_PAROLES.juste} points. Si au moins une personne la coche : ${POINTS_PAROLES.presque} point.`,
+    'Les jokers de ce mode : « Réécouter » rejoue les 20 secondes sur ton téléphone, « 5 secondes de plus » te fait entendre un peu de la suite.',
     '## Les points',
     `Tous les mots justes : ${POINTS_PAROLES.juste} points. Au moins la moitié des mots : ${POINTS_PAROLES.presque} point. Les petites fautes d’orthographe sont acceptées.`,
     '## Les 2 jokers',
@@ -32,15 +43,22 @@ export const paroles = {
   ],
 
   reglages(r = {}) {
-    return { manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), son: r.son !== false, tous: r.tous === true, perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
+    const p = r.playlist && typeof r.playlist === 'object' ? { titre: propre(r.playlist.titre, 80), nb: entier(r.playlist.nb, 0, 2000, 0) } : null;
+    return { source: r.source === 'deezer' ? 'deezer' : 'textes', playlist: p, manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), son: r.son !== false, tous: r.tous === true, perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
   },
 
   creer(joueurs, reglages, ctx) {
-    const s = this.reglages(reglages);
-    const perso = melanger(s.perso.map(passage), ctx.rand), tout = melanger(CHANSONS, ctx.rand).map((c) => tirer(c, ctx.rand));
+    const s = this.reglages(reglages), deezer = s.source === 'deezer';
+    let paquet;
+    if (deezer) {
+      const pistes = ctx.pistes ?? [];
+      if (pistes.length < 3) refuser('Choisissez d’abord une playlist.');
+      const deja = new Set(ctx.vus ?? []), m = melanger(pistes, ctx.rand);
+      paquet = [...m.filter((x) => !deja.has('piste|' + x.id)), ...m.filter((x) => deja.has('piste|' + x.id))].map((x) => ({ titre: x.titre, artiste: x.artiste, id: String(x.id) }));
+    } else paquet = [...melanger(s.perso.map(passage), ctx.rand), ...melanger(CHANSONS, ctx.rand).map((c) => tirer(c, ctx.rand))];
     const etat = {
-      jeu: 'paroles', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
-      paquet: [...perso, ...tout], manche: 0, total: s.manches, points: {}, jokers: {}, historique: [], phase: 'ecriture', fin: null,
+      jeu: 'paroles', mode: deezer ? 'deezer' : 'textes', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: joueurs.map((j) => j.id),
+      paquet, manche: 0, total: deezer ? Math.min(s.manches, paquet.length) : s.manches, points: {}, jokers: {}, historique: [], vus: [], phase: 'ecriture', fin: null,
     };
     nouvelle(etat, ctx);
     return etat;
@@ -56,34 +74,57 @@ export const paroles = {
         etat.reponses[pid] = texte;
         verifier(etat, ctx);
       },
+      ecouter() { // avec une playlist : l'hôte lance l'extrait (un toucher autorise le son)
+        if (etat.phase !== 'pret') return;
+        if (!etat.local && !ctx.hote) refuser('C’est l’hôte qui lance la musique.');
+        Object.assign(etat, { phase: 'ecriture', fin: etat.local ? null : ctx.maintenant + AVANCE + COUPE * 1000 + etat.reglages.duree * 1000 });
+      },
+      valider() { // avec une playlist : je coche (ou décoche) une réponse que je trouve juste
+        if (etat.phase !== 'verif' || etat.local) refuser('Ce n’est pas le moment de vérifier.');
+        if (!etat.ordre.includes(pid)) refuser('Tu regardes cette partie.');
+        const auteur = etat.ordre.find((p) => anonyme(etat, 0, p) === a.cle);
+        if (!auteur || !etat.reponses[auteur]) return;
+        if (auteur === pid) refuser('Tu ne peux pas valider ta propre réponse.');
+        const l = (etat.oui[auteur] ??= []);
+        etat.oui[auteur] = l.includes(pid) ? l.filter((p) => p !== pid) : [...l, pid];
+      },
       joker() {
         if (etat.phase !== 'ecriture') refuser('Les jokers, c’est avant la réponse.');
-        if (!JOKERS[a.sorte]) refuser('Ce joker n’existe pas.');
+        if (!jokersDe(etat)[a.sorte]) refuser('Ce joker n’existe pas.');
         const qui = etat.local ? 'groupe' : pid, mes = (etat.jokers[qui] ??= {});
         if (!etat.local && !etat.ordre.includes(pid)) refuser('Tu regardes cette partie.');
         if (mes[a.sorte]) refuser('Tu as déjà utilisé ce joker.');
         mes[a.sorte] = etat.manche;
       },
-      reveler() { if (etat.phase === 'ecriture') { if (!etat.local && !ctx.hote) refuser('Seul l’hôte peut révéler.'); corriger(etat); } },
+      reveler() { if (etat.phase === 'ecriture') { if (!etat.local && !ctx.hote) refuser('Seul l’hôte peut révéler.'); finEcriture(etat); } },
       attribuer() { // un seul téléphone : qui a trouvé (re-toucher pour annuler)
-        if (etat.phase !== 'resultat' || !etat.local || !etat.ordre.includes(a.qui)) return;
+        if (etat.phase !== (etat.mode === 'deezer' ? 'verif' : 'resultat') || !etat.local || !etat.ordre.includes(a.qui)) return;
         const deja = etat.trouves[a.qui];
         etat.trouves[a.qui] = !deja;
         etat.points[a.qui] = (etat.points[a.qui] ?? 0) + (deja ? -POINTS_PAROLES.juste : POINTS_PAROLES.juste);
       },
-      suivant() { if (etat.phase === 'resultat' && a.manche === etat.manche) nouvelle(etat, ctx); },
+      suivant() {
+        if (a.manche !== etat.manche) return;
+        if (etat.phase === 'resultat' || (etat.phase === 'verif' && etat.local)) nouvelle(etat, ctx);
+        else if (etat.phase === 'verif') devoiler(etat, ctx);
+      },
       forcer() {
         if (!ctx.hote) refuser('Seul l’hôte peut faire ça.');
-        if (etat.phase === 'ecriture') corriger(etat); else if (etat.phase === 'resultat') nouvelle(etat, ctx);
+        if (etat.phase === 'pret') Object.assign(etat, { phase: 'ecriture', fin: etat.local ? null : ctx.maintenant + AVANCE + COUPE * 1000 + etat.reglages.duree * 1000 });
+        else if (etat.phase === 'ecriture') finEcriture(etat);
+        else if (etat.phase === 'verif' && !etat.local) devoiler(etat, ctx);
+        else nouvelle(etat, ctx);
       },
     }, a);
   },
 
-  passage: (etat) => (etat.phase === 'resultat' && !etat.local ? { type: 'suivant', manche: etat.manche } : null),
+  passage: (etat) => ((etat.phase === 'resultat' || etat.phase === 'verif') && !etat.local ? { type: 'suivant', manche: etat.manche } : null),
 
   tic(etat, ctx) {
-    if (etat.phase !== 'ecriture' || etat.local) return false;
-    if (ctx.maintenant >= etat.fin) corriger(etat); else verifier(etat, ctx);
+    if (etat.local) return false;
+    if (etat.phase === 'devoile' && ctx.maintenant >= etat.fin) { nouvelle(etat, ctx); return true; }
+    if (etat.phase !== 'ecriture') return false;
+    if (ctx.maintenant >= etat.fin) finEcriture(etat); else verifier(etat, ctx);
     return etat.phase !== 'ecriture';
   },
 
@@ -97,10 +138,17 @@ export const paroles = {
 
   vue(etat, pid) {
     const { phase, fin, local, joueurs, ordre, manche, total, points } = etat, c = etat.courant;
-    const qui = local ? 'groupe' : pid, mes = etat.jokers[qui] ?? {};
-    const v = { jeu: 'paroles', phase, fin, local, moi: pid, joueurs, ordre, manche, total, points, son: etat.reglages.son, tous: etat.reglages.tous };
-    if (c) Object.assign(v, { titre: c.titre, avant: c.avant, nbMots: mots(c.vers).length, jokers: Object.fromEntries(Object.keys(JOKERS).map((k) => [k, mes[k] ? (mes[k] === manche ? 'ici' : 'pris') : 'libre'])) });
-    if (c && phase === 'ecriture') Object.assign(v, { aide: aide(c.vers, mes, manche), maReponse: etat.reponses[pid] ?? null, ontRepondu: Object.keys(etat.reponses) });
+    const qui = local ? 'groupe' : pid, mes = etat.jokers[qui] ?? {}, deezer = etat.mode === 'deezer';
+    const v = { jeu: 'paroles', mode: etat.mode, phase, fin, local, moi: pid, joueurs, ordre, manche, total, points, son: etat.reglages.son, tous: etat.reglages.tous, coupe: COUPE };
+    if (c) Object.assign(v, { titre: c.titre, jokers: Object.fromEntries(Object.keys(jokersDe(etat)).map((k) => [k, mes[k] ? (mes[k] === manche ? 'ici' : 'pris') : 'libre'])) });
+    if (c && deezer) Object.assign(v, { piste: { id: c.id, titre: c.titre, artiste: c.artiste } });
+    if (c && !deezer) Object.assign(v, { avant: c.avant, nbMots: mots(c.vers).length });
+    if (c && phase === 'ecriture') Object.assign(v, { aide: deezer ? null : aide(c.vers, mes, manche), maReponse: etat.reponses[pid] ?? null, ontRepondu: Object.keys(etat.reponses) });
+    if (c && (phase === 'verif' || phase === 'devoile')) { // sans les prénoms, mélangées, jusqu'au dévoilement
+      v.copies = etat.ordre.filter((p) => etat.reponses[p]).map((p) => ({ cle: anonyme(etat, 0, p), moi: p === pid, ...(phase === 'devoile' && { joueur: p, gain: etat.gains[p] ?? 0 }), texte: etat.reponses[p], oui: (etat.oui[p] ?? []).length, jeValide: (etat.oui[p] ?? []).includes(pid) }))
+        .sort((x, y) => (y.moi - x.moi) || (x.cle < y.cle ? -1 : 1));
+      if (local) v.trouves = etat.trouves;
+    }
     if (phase === 'resultat') Object.assign(v, { vers: c.vers, notes: etat.notes, trouves: etat.trouves });
     if (phase === 'fin') v.historique = etat.historique;
     return v;
@@ -153,12 +201,34 @@ function nouvelle(etat, ctx) {
   if (etat.manche >= etat.total) { Object.assign(etat, { phase: 'fin', fin: null, courant: null }); return; }
   if (!etat.paquet.length) etat.paquet = melanger(CHANSONS, ctx.rand).map((c) => tirer(c, ctx.rand));
   etat.manche++;
-  Object.assign(etat, { courant: etat.paquet.shift(), reponses: {}, notes: {}, trouves: {}, phase: 'ecriture', fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
+  const deezer = etat.mode === 'deezer';
+  Object.assign(etat, { courant: etat.paquet.shift(), reponses: {}, notes: {}, trouves: {}, oui: {}, gains: {}, sel: Math.floor((ctx.rand ?? Math.random)() * 1e9).toString(36),
+    phase: deezer ? 'pret' : 'ecriture', fin: etat.local || deezer ? null : ctx.maintenant + etat.reglages.duree * 1000 });
+}
+
+/** Fin du temps pour écrire : correction automatique (chansons du jeu) ou vérification ensemble (playlist). */
+function finEcriture(etat) {
+  if (etat.mode !== 'deezer') return corriger(etat);
+  const c = etat.courant;
+  etat.historique.push({ titre: c.titre, vers: c.artiste });
+  etat.vus.push('piste|' + c.id);
+  Object.assign(etat, { phase: 'verif', fin: null });
+}
+
+/** Tout le monde a vérifié : les points, puis 10 secondes pour voir qui a écrit quoi. */
+function devoiler(etat, ctx) {
+  for (const p of etat.ordre) {
+    if (!etat.reponses[p]) continue;
+    const n = etat.ordre.filter((q) => q !== p).length, k = (etat.oui[p] ?? []).filter((q) => etat.ordre.includes(q)).length;
+    const g = k > 0 && k * 2 >= n ? POINTS_PAROLES.juste : k > 0 ? POINTS_PAROLES.presque : 0;
+    if (g) { etat.gains[p] = g; etat.points[p] = (etat.points[p] ?? 0) + g; }
+  }
+  Object.assign(etat, { phase: 'devoile', fin: ctx.maintenant + DEVOILE });
 }
 
 function verifier(etat, ctx) {
   const la = presents(etat.ordre, ctx);
-  if (la.length && la.every((p) => etat.reponses[p])) corriger(etat);
+  if (la.length && la.every((p) => etat.reponses[p])) finEcriture(etat);
 }
 
 function corriger(etat) {

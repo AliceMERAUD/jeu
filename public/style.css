@@ -1420,3 +1420,13 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .musique-paroles .egaliseur { height: 2.4rem; margin: 0; padding: 0; background: none; }
 .musique-paroles button { min-height: 2.6rem; padding: 0 .9rem; }
 .musique-paroles .erreur { grid-column: 1 / -1; margin: 0; color: #FFB4A8; }
+.mot-secret .egaliseur { height: 2.2rem; margin: .5rem auto 0; padding: 0; background: none; }
+.verif-paroles { display: grid; gap: .4rem; margin: 1rem 0; padding: 0; list-style: none; }
+.verif-paroles button { display: grid; grid-template-columns: auto 1fr auto 1.6rem; align-items: center; gap: .5rem; width: 100%; min-height: 3rem; padding: .45rem .8rem; border: 2px solid transparent; border-radius: .9rem; background: var(--surface); text-align: left; font: inherit; color: inherit; }
+.verif-paroles button:disabled { opacity: 1; }
+.verif-paroles button[aria-pressed="true"] { border-color: var(--vert); background: var(--vert-pale); }
+.verif-paroles button.mienne { background: var(--vert-pale); }
+.verif-paroles span { color: var(--doux); } .verif-paroles span:empty { display: none; } .verif-paroles button:has(> span:empty) { grid-template-columns: 1fr auto 1.6rem; }
+.verif-paroles strong { font-weight: 550; overflow-wrap: anywhere; } .verif-paroles small { color: #2E6A0A; font-weight: 650; }
+.verif-paroles i { font-style: normal; font-weight: 800; color: #2E6A0A; text-align: right; }
+.verif-paroles b { text-align: right; }

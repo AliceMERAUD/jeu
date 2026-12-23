@@ -40,3 +40,6 @@ export const combien = (jeu) => (jeu.duo ? `2 joueurs, ou ${jeu.min} à ${jeu.ma
 
 /** Tous les sujets possibles d'un commentaire. */
 export const SUJETS = { ...JEUX, ...FONDS };
+
+/** Faut-il choisir une playlist avant de lancer ? (le blind test toujours, les paroles avec une playlist Deezer) */
+export const besoinPlaylist = (jeu, r) => (typeof jeu.playlist === 'function' ? jeu.playlist(r ?? {}) : !!jeu.playlist) && !r?.playlist;

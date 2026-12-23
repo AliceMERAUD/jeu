@@ -69,3 +69,28 @@ test('les paroles : jokers, réponses en ligne, un seul téléphone', () => {
   for (let k = 0; k < 6 && l.phase !== 'fin'; k++) paroles.agir(l, 'j0', { type: l.phase === 'resultat' ? 'suivant' : 'reveler', manche: l.manche }, ctx());
   assert.equal(l.phase, 'fin'); assert.equal(l.historique.length, 3);
 });
+
+test('les paroles avec une playlist : coupure, vérification ensemble, points, dévoilement', () => {
+  const pistes = Array.from({ length: 5 }, (_, i) => ({ id: 100 + i, titre: 'T' + i, artiste: 'A' + i }));
+  assert.throws(() => paroles.creer(joueurs(3), { source: 'deezer', manches: 3 }, ctx()), /playlist/);
+  assert.equal(paroles.playlist({ source: 'deezer' }), true); assert.equal(paroles.playlist({}), false);
+  const e = paroles.creer(joueurs(3), { source: 'deezer', manches: 3, duree: 30, playlist: { titre: 'P', nb: 5 } }, ctx({ pistes }));
+  assert.equal(e.phase, 'pret'); assert.equal(e.total, 3); assert.ok(paroles.vue(e, 'j0').piste.id);
+  assert.throws(() => paroles.agir(e, 'j1', { type: 'ecouter' }, ctx({ hote: false })), /hôte/);
+  paroles.agir(e, 'j0', { type: 'ecouter' }, ctx()); assert.equal(e.phase, 'ecriture'); assert.equal(e.fin, 4000 + 20_000 + 30_000);
+  assert.throws(() => paroles.agir(e, 'j0', { type: 'joker', sorte: 'lettres' }, ctx()), /existe/); paroles.agir(e, 'j0', { type: 'joker', sorte: 'plus' }, ctx());
+  paroles.agir(e, 'j0', { type: 'repondre', texte: 'la bonne suite' }, ctx()); paroles.agir(e, 'j1', { type: 'repondre', texte: 'à moitié' }, ctx());
+  paroles.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'verif');
+  const v2 = paroles.vue(e, 'j2'); assert.equal(v2.copies.length, 2); assert.ok(!JSON.stringify(v2.copies).includes('joueur'), 'sans prénom');
+  const cle0 = paroles.vue(e, 'j1').copies.find((c) => c.texte === 'la bonne suite').cle, cle1 = paroles.vue(e, 'j0').copies.find((c) => c.texte === 'à moitié').cle;
+  assert.throws(() => paroles.agir(e, 'j0', { type: 'valider', cle: cle0 }, ctx()), /propre/);
+  paroles.agir(e, 'j1', { type: 'valider', cle: cle0 }, ctx()); paroles.agir(e, 'j2', { type: 'valider', cle: cle1 }, ctx()); paroles.agir(e, 'j2', { type: 'valider', cle: cle1 }, ctx()); paroles.agir(e, 'j2', { type: 'valider', cle: cle1 }, ctx());
+  assert.equal(paroles.vue(e, 'j2').copies.find((c) => c.cle === cle1).oui, 1, 'cocher, décocher, recocher');
+  paroles.agir(e, 'j0', { type: 'valider', cle: cle1 }, ctx());
+  paroles.agir(e, 'j0', { type: 'suivant', manche: 1 }, ctx()); assert.equal(e.phase, 'devoile');
+  assert.deepEqual(e.points, { j0: 3, j1: 3 }, 'la moitié des autres ou plus : 3 points');
+  assert.ok(paroles.vue(e, 'j2').copies.every((c) => c.joueur)); paroles.tic(e, ctx({ maintenant: 200_000 })); assert.equal(e.phase, 'pret'); assert.equal(e.manche, 2);
+  const l = paroles.creer(joueurs(2), { source: 'deezer', manches: 3 }, ctx({ pistes, local: true }));
+  paroles.agir(l, 'j0', { type: 'ecouter' }, ctx()); paroles.agir(l, 'j0', { type: 'reveler' }, ctx()); assert.equal(l.phase, 'verif');
+  paroles.agir(l, 'j0', { type: 'attribuer', qui: 'j1' }, ctx()); paroles.agir(l, 'j0', { type: 'suivant', manche: 1 }, ctx()); assert.equal(l.points.j1, 3); assert.equal(l.phase, 'pret');
+});

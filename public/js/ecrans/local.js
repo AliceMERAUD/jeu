@@ -1,7 +1,7 @@
 // Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
 import { html, coin, Confirmer, Bandeau, Saisie, pluriel, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
-import { JEUX } from '../jeux/index.js';
+import { JEUX, besoinPlaylist } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
 import { Reglages } from './reglages.js';
 import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable } from './choix.js';
@@ -103,10 +103,10 @@ export function Local({ avertir, quitter, voulu }) {
       const p = await rep.json();
       if (!rep.ok) { avertir(p.erreur); return false; }
       e.pistes = p.pistes;
-      e.reglages.blind = JEUX.blind.reglages({ ...e.reglages.blind, playlist: p });
+      for (const id of ['blind', 'paroles']) e.reglages[id] = JEUX[id].reglages({ ...e.reglages[id], playlist: p });
       sauver();
       return false;
-    } catch { avertir('Pas de réseau : le blind test en a besoin.'); return false; }
+    } catch { avertir('Pas de réseau : il en faut pour une playlist.'); return false; }
   };
 
   if (e.partie) {
@@ -145,7 +145,7 @@ export function Local({ avertir, quitter, voulu }) {
       <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${nb} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
       ${feuille}
       <footer class="barre-bas">
-        <button class="principal large" disabled=${jeu.playlist && !r.playlist} onClick=${lancer}>${jeu.playlist && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
+        <button class="principal large" disabled=${besoinPlaylist(jeu, r)} onClick=${lancer}>${besoinPlaylist(jeu, r) ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
         <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>
     </div></main>`;

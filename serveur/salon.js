@@ -175,7 +175,7 @@ export class Salon {
 
   poserPlaylist({ titre, nb, pistes }) {
     this.pistes = pistes;
-    this.reglages.blind = JEUX.blind.reglages({ ...this.reglages.blind, playlist: { titre, nb } });
+    for (const id of ['blind', 'paroles']) this.reglages[id] = JEUX[id].reglages({ ...this.reglages[id], playlist: { titre, nb } }); // la même playlist pour les deux jeux
   }
 
   lancer() {
