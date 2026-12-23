@@ -6,27 +6,31 @@ import { JOKERS, JOKERS_DEEZER, POINTS_PAROLES, COUPE, mots } from '../jeux/paro
 
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`} texte=${{ fin: 'Terminus', resultat: 'La suite', pret: 'Prêts ?', verif: 'On vérifie', devoile: 'Qui a écrit quoi' }[v.phase] ?? 'Et la suite ?'} etape=${v.phase + v.manche}>${corps}<//>`;
 
-/** L'extrait Deezer de la chanson : on cherche « titre » (ou « artiste - titre ») une fois, puis on le garde. */
+/** L'extrait Deezer de la chanson : on cherche « titre » (ou « artiste - titre ») une fois, puis on le garde. undefined : on cherche ; null : rien trouvé. */
 const extraits = new Map();
 function useExtrait(titre, actif) {
-  const [id, poser] = useState(extraits.get(titre) ?? null);
+  const [id, poser] = useState(extraits.has(titre) ? extraits.get(titre) : undefined);
   useEffect(() => {
     if (!actif || !titre) return;
     if (extraits.has(titre)) { poser(extraits.get(titre)); return; }
+    poser(undefined);
     let fini = false;
-    fetch(`/api/titres?q=${encodeURIComponent(titre.replace(/\s[-–—]\s/g, ' '))}`).then((r) => (r.ok ? r.json() : [])).then((l) => { const x = l[0]?.id ?? null; extraits.set(titre, x); if (!fini) poser(x); }, () => {});
+    fetch(`/api/titres?q=${encodeURIComponent(titre.replace(/\s[-–—]\s/g, ' '))}`).then((r) => (r.ok ? r.json() : [])).then((l) => { const x = l[0]?.id ?? null; extraits.set(titre, x); if (!fini) poser(x); }, () => { if (!fini) poser(null); });
     return () => { fini = true; };
   }, [titre, actif]);
   return actif ? id : null;
 }
 
-/** Le lecteur : la musique démarre avec la manche ; le premier toucher autorise le son sur le téléphone. */
-function Musique({ v, ici }) {
-  const id = useExtrait(v.titre, v.son && ici && v.phase !== 'fin');
-  const s = useSon({ source: id ? `/api/extrait?id=${id}` : null, joue: !!id && v.phase === 'ecriture', garde: v.phase === 'resultat' });
-  if (!v.son || !ici || !id) return null;
+/** Le lecteur, sur tous les téléphones : il démarre tout seul chez l'hôte (ou partout si « son sur tous les téléphones »), et chacun peut l'écouter sur le sien. */
+function Musique({ v, ici, hote }) {
+  const id = useExtrait(v.titre, v.son && v.phase !== 'fin');
+  const s = useSon({ source: id ? `/api/extrait?id=${id}` : null, joue: ici && !!id && v.phase === 'ecriture', garde: v.phase === 'resultat' });
+  if (!v.son) return null;
+  const texte = id === undefined ? 'On cherche l’extrait…' : id === null ? 'Pas d’extrait trouvé pour cette chanson.' : s.etat === 'erreur' ? 'L’extrait ne se charge pas. Vérifie le réseau.'
+    : s.etat === 'joue' ? '' : ici ? '' : `Le son sort du téléphone de ${hote}.`;
   return html`<div class="musique-paroles"><${Egaliseur} actif=${s.etat === 'joue'} />
-    ${s.etat === 'erreur' ? html`<p class="erreur">L’extrait ne se charge pas. Jouez sans musique.</p>` : html`<button type="button" class="simple" onClick=${s.etat === 'muet' ? s.activer : () => s.lancer()}>${s.etat === 'muet' ? '▶ Écouter l’extrait' : s.etat === 'joue' ? '↺ Réécouter du début' : '▶ Réécouter'}</button>`}</div>`;
+    ${id ? html`<button type="button" class="simple" onClick=${s.etat === 'muet' && ici ? s.activer : () => s.lancer()}>${s.etat === 'joue' ? '↺ Du début' : ici ? '▶ Écouter l’extrait' : '▶ Sur mon téléphone'}</button>` : ''}
+    ${texte && html`<p class=${s.etat === 'erreur' ? 'erreur' : 'note'}>${texte}</p>`}</div>`;
 }
 
 /** Le début du passage, puis le trou (ou l'aide des jokers). */
@@ -76,7 +80,7 @@ function DeezerSalon({ v, jeu, decalage, boutonsFin, salon }) {
     pret: () => html`<${Chanson} v=${v} />${hote ? html`<p class="note">${v.tous ? 'Le son sortira de tous les téléphones.' : 'Le son sort de ton téléphone. Monte le volume.'} L’extrait se coupe à ${COUPE} secondes.</p>
       <button class="principal large" onClick=${() => { s.lancer(0, COUPE); jeu('ecouter'); }}>Lancer l’extrait</button>` : html`<p class="attente">${nomDe(v, salon.hote)} va lancer l’extrait.</p>${activer}`}
       ${v.manche > 1 && html`<${Classement} v=${v} points=${v.points} />`}`,
-    ecriture: () => html`<${Chanson} v=${v} s=${s} />${s.etat === 'erreur' && ici && ERREUR}${activer}
+    ecriture: () => html`<${Chanson} v=${v} s=${s} />${s.etat === 'erreur' && ici && ERREUR}${activer}${!ici && html`<p class="note">Le son sort du téléphone de ${nomDe(v, salon.hote)}. L’hôte peut cocher « Son sur tous les téléphones » pour la prochaine partie.</p>`}
       <p class="attente">${s.etat === 'joue' && ici ? 'Écoute bien… ça va se couper.' : 'Écris ce qui est chanté juste après la coupure.'}</p>
       ${joue && html`<${Jokers} v=${v} agir=${jeu} aussi=${s.joker} />`}
       <p class="note">${v.maReponse ? `Ta réponse : « ${v.maReponse} ». Tu peux encore la changer.` : ''} ${v.ontRepondu.length} sur ${v.ordre.length} ${v.ontRepondu.length > 1 ? 'ont répondu' : 'a répondu'}.</p>
@@ -116,7 +120,7 @@ export function ParolesSalon(props) {
 function TextesSalon({ v, jeu, decalage, boutonsFin, salon }) {
   const hote = salon.hote === salon.moi, joue = v.ordre.includes(v.moi);
   return cadre(v, decalage, {
-    ecriture: () => html`<${Musique} v=${v} ici=${hote || v.tous} /><${Passage} v=${v} />${joue && html`<${Jokers} v=${v} agir=${jeu} />`}
+    ecriture: () => html`<${Musique} v=${v} ici=${hote || v.tous} hote=${nomDe(v, salon.hote)} /><${Passage} v=${v} />${joue && html`<${Jokers} v=${v} agir=${jeu} />`}
       <p class="attente">${v.maReponse ? `Ta réponse : « ${v.maReponse} ». Tu peux encore la changer.` : 'Écris le vers qui suit.'} ${v.ontRepondu.length} sur ${v.ordre.length} ${v.ontRepondu.length > 1 ? 'ont répondu' : 'a répondu'}.</p>
       <footer class="barre-bas">${joue && html`<${Saisie} key=${v.manche} auto label="La suite des paroles" max=${200} bouton="Valider" onEnvoi=${(texte) => { jeu('repondre', { texte }); }} />`}
         ${hote && html`<button class="simple large" onClick=${() => jeu('reveler')}>Révéler la suite</button>`}</footer>`,

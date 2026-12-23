@@ -22,7 +22,8 @@ export function useSon({ source, joue, garde, debut = 0, fin = null }) {
     if (!source) return;
     if (charge !== source) { son.src = source; charge = source; }
     borne.current = jusque;
-    son.currentTime = depart;
+    const caler = () => { try { son.currentTime = depart; } catch { /* pas encore prêt */ } };
+    if (son.readyState >= 1) caler(); else if (depart) son.addEventListener('loadedmetadata', caler, { once: true }); // iPhone : on ne se place qu'une fois le fichier connu
     son.play().then(() => { autorise = true; }, (e) => { if (e.name === 'NotAllowedError') dire('muet'); else if (e.name !== 'AbortError') dire('erreur'); });
   };
   const activer = () => { son.src = SILENCE; charge = null; son.play().then(() => { autorise = true; dire('pret'); if (joue) lancer(); }, () => {}); };
