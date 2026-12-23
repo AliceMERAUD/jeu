@@ -236,6 +236,7 @@ export class Salon {
     if (!p.attendus.includes(joueur) || this.pret.qui.includes(joueur.id)) return;
     this.pret.qui.push(joueur.id);
     this.pret.depuis ??= this.horloge();
+    this.jeu.pret?.(this.partie, joueur.id); // le jeu peut réagir (Petit bac : il voit les prénoms)
     this.passerSiPret();
   }
 

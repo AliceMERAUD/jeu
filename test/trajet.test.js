@@ -107,7 +107,10 @@ test('petit bac : lettre, articles, doublons, contestation, stop', () => {
   const cleC = p.vue('b').copies[3].find((c) => c.texte === 'bzz').cle; assert.equal(cleC, anonyme(p.etat, 3, 'c'));
   p.agir('b', 'contester', { cle: cleC, i: 3 }); assert.ok(p.vue('b').copies[3].find((c) => c.cle === cleC).conteste); assert.ok(!p.vue('a').copies[3].find((c) => c.cle === cleC).conteste);
   n = p.vue('a').copies[3].map((c) => c.points); assert.deepEqual([n[0], ...n.slice(1).sort()], [2, 0, 0]); p.agir('c', 'contester', { cle: cleC, i: 3 }); assert.ok(!p.vue('c').copies[3].find((c) => c.cle === cleC).conteste, 'on ne conteste pas sa propre réponse');
-  p.agir('a', 'suivant', { manche: 1 }); assert.deepEqual(p.etat.points, { a: 5, b: 1, c: 4 }); assert.deepEqual(JEUX.bac.vainqueurs(p.etat), ['a']);
+  JEUX.bac.pret(p.etat, 'b'); assert.ok(p.vue('b').valide && p.vue('b').copies[3].some((c) => c.joueur === 'c'), 'après « tout est bon », on voit les prénoms');
+  assert.ok(!p.vue('a').valide && !JSON.stringify(p.vue('a').copies).includes('joueur'), 'les autres, pas encore'); assert.throws(() => p.agir('b', 'contester', { cle: cleC, i: 3 }), /plus contester/);
+  p.agir('a', 'suivant', { manche: 1 }); assert.equal(p.etat.phase, 'devoile'); assert.ok(p.vue('a').copies.every((l) => l.every((c) => c.moi || c.joueur)), 'tout le monde voit qui a écrit quoi');
+  assert.deepEqual(p.etat.points, { a: 5, b: 1, c: 4 }); p.tic(p.etat.fin + 1); assert.equal(p.etat.phase, 'fin'); assert.deepEqual(JEUX.bac.vainqueurs(p.etat), ['a']);
 });
 
 test('code : morceaux tous distribués, solution jamais envoyée, malus, victoire', () => {
