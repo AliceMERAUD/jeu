@@ -1416,3 +1416,7 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .mots-justes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem; }
 .mots-justes i { padding: 0 .35rem; border-radius: .35rem; background: #F7DCD8; color: #8A2A1F; font-style: normal; font-size: .85rem; }
 .mots-justes i.bon { background: #DDF3CB; color: #2E6A0A; }
+.musique-paroles { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .7rem; margin-bottom: .8rem; padding: .5rem .6rem .5rem .9rem; border-radius: 1.1rem; background: var(--encre); }
+.musique-paroles .egaliseur { height: 2.4rem; margin: 0; padding: 0; background: none; }
+.musique-paroles button { min-height: 2.6rem; padding: 0 .9rem; }
+.musique-paroles .erreur { grid-column: 1 / -1; margin: 0; color: #FFB4A8; }

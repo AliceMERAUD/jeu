@@ -152,6 +152,8 @@ const CHAMPS = {
     ${r.perso.length > 0 && html`<p class="note">${r.perso.length} ${r.perso.length > 1 ? 'thèmes proposés' : 'thème proposé'} par le groupe, joués en premier.</p>`}`,
   paroles: (r, m, local) => html`<${Curseur} nom="Chansons" v=${r.manches} min=${3} max=${15} onChange=${m('manches')} />
     ${!local && html`<${Curseur} nom="Temps pour écrire" v=${r.duree} min=${20} max=${90} pas=${5} dire=${duree} onChange=${m('duree')} />`}
+    <${Case} nom="Avec l’extrait de la chanson" v=${r.son} onChange=${m('son')} aide="30 secondes de la chanson au début de chaque manche, pour la mélodie. Il faut du réseau." />
+    ${!local && r.son && html`<${Case} nom="Son sur tous les téléphones" v=${r.tous} onChange=${m('tous')} aide="Pratique avec des écouteurs. Sinon, le son sort seulement du téléphone de l’hôte." />`}
     <p class="note">${r.perso.length ? `${r.perso.length} ${r.perso.length > 1 ? 'passages proposés' : 'passage proposé'} par le groupe, joués en premier. Ensuite, des chansons traditionnelles.` : 'Des chansons traditionnelles. Chacun peut ajouter ses propres passages dans le salon.'}</p>`,
   blind: (r, m, local, changer, plus) => html`
     <${ChoixPlaylist} playlist=${r.playlist} charger=${plus.playlist} avis=${plus.avis} />

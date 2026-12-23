@@ -14,11 +14,12 @@ export const paroles = {
   min: 2,
   max: 16,
   equipes: false,
-  ajouts: { bouton: 'Ajouter', label: 'Ton passage de chanson', exemple: 'Titre : vers / vers / vers à trouver', quoi: 'chanson' },
+  ajouts: { bouton: 'Ajouter', label: 'Ton passage de chanson', exemple: 'Artiste - Titre : vers / vers / vers à trouver', quoi: 'chanson' },
   regles: [
     '## Le principe',
     'Le début d’un passage de chanson s’affiche. À toi d’écrire le vers qui suit, de mémoire.',
     'Chacun son téléphone : chacun écrit sa réponse en secret. Un seul téléphone : chantez la suite à voix haute, puis on regarde la réponse.',
+    'Un extrait de 30 secondes de la chanson passe au début de chaque manche, pour avoir la mélodie en tête. Attention : c’est Deezer qui choisit le moment de l’extrait, ce n’est pas forcément le passage affiché. Il faut du réseau ; sans réseau, on joue sans musique.',
     '## Les points',
     `Tous les mots justes : ${POINTS_PAROLES.juste} points. Au moins la moitié des mots : ${POINTS_PAROLES.presque} point. Les petites fautes d’orthographe sont acceptées.`,
     '## Les 2 jokers',
@@ -27,11 +28,11 @@ export const paroles = {
     '« Un mot sur deux » montre un mot sur deux.',
     'Un seul téléphone : les 2 jokers sont pour tout le groupe.',
     '## Les chansons',
-    'Le jeu contient des chansons traditionnelles. Vous pouvez ajouter les vôtres dans le salon, sous la forme « Titre : vers / vers / vers à trouver ». Le dernier vers est celui à trouver.',
+    'Le jeu contient des chansons traditionnelles. Vous pouvez ajouter les vôtres dans le salon, sous la forme « Artiste - Titre : vers / vers / vers à trouver ». Le dernier vers est celui à trouver. Avec l’artiste et le titre, le jeu retrouve le bon extrait.',
   ],
 
   reglages(r = {}) {
-    return { manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
+    return { manches: entier(r.manches, 3, 15, 8), duree: entier(r.duree, 20, 90, 45), son: r.son !== false, tous: r.tous === true, perso: (Array.isArray(r.perso) ? r.perso : []).map((t) => propre(t, 140)).filter((t) => passage(t)).slice(0, 60) };
   },
 
   creer(joueurs, reglages, ctx) {
@@ -97,7 +98,7 @@ export const paroles = {
   vue(etat, pid) {
     const { phase, fin, local, joueurs, ordre, manche, total, points } = etat, c = etat.courant;
     const qui = local ? 'groupe' : pid, mes = etat.jokers[qui] ?? {};
-    const v = { jeu: 'paroles', phase, fin, local, moi: pid, joueurs, ordre, manche, total, points };
+    const v = { jeu: 'paroles', phase, fin, local, moi: pid, joueurs, ordre, manche, total, points, son: etat.reglages.son, tous: etat.reglages.tous };
     if (c) Object.assign(v, { titre: c.titre, avant: c.avant, nbMots: mots(c.vers).length, jokers: Object.fromEntries(Object.keys(JOKERS).map((k) => [k, mes[k] ? (mes[k] === manche ? 'ici' : 'pris') : 'libre'])) });
     if (c && phase === 'ecriture') Object.assign(v, { aide: aide(c.vers, mes, manche), maReponse: etat.reponses[pid] ?? null, ontRepondu: Object.keys(etat.reponses) });
     if (phase === 'resultat') Object.assign(v, { vers: c.vers, notes: etat.notes, trouves: etat.trouves });
