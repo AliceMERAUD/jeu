@@ -20,9 +20,9 @@ export function BacSalon({ v, jeu, decalage, boutonsFin }) {
     ecriture: () => html`<${Lettre} l=${v.lettre} />${v.stop && html`<p class="attente">${v.stop === v.moi ? 'Tu as crié stop !' : `${nomDe(v, v.stop)} crie stop !`} Plus que 10 secondes.</p>`}
       ${joue && html`<div class="indices-form" key=${v.manche}>${v.categories.map((c, i) => html`<${Case} key=${i} i=${i} nom=${c} depart=${v.miennes[i] ?? ''} envoyer=${(k, texte) => jeu('ecrire', { i: k, texte })} />`)}</div>
         ${!v.stop && html`<footer class="barre-bas"><button class="stop large" onClick=${() => setTimeout(() => jeu('stop'), 80)}>Stop, j’ai tout !</button></footer>`}`}`,
-    correction: () => html`<${Lettre} l=${v.lettre} /><p class="note">2 points si tu es seul à l’avoir, 1 point si elle est partagée. Touche une réponse douteuse pour la contester.</p>
-      ${v.categories.map((c, i) => html`<section key=${i} class="copies"><h3>${c}</h3><ul>${v.copies[i].map((x) => html`<li key=${x.joueur}><button class=${x.points ? '' : 'nulle'} disabled=${x.joueur === v.moi || !x.texte || !joue} aria-pressed=${x.contestePar.includes(v.moi)} onClick=${() => jeu('contester', { qui: x.joueur, i })}>
-        <span>${nomDe(v, x.joueur)}</span><strong>${x.texte || 'rien'}</strong><small>${[x.raison, x.contre > 0 && x.raison !== 'contestée' && `${x.contre} contre`].filter(Boolean).join(', ')}</small><b>${x.points}</b></button></li>`)}</ul></section>`)}
+    correction: () => html`<${Lettre} l=${v.lettre} /><p class="note">2 points si tu es seul à l’avoir, 1 point si elle est partagée. Touche une réponse douteuse pour la contester : personne ne voit qui l’a écrite.</p>
+      ${v.categories.map((c, i) => html`<section key=${i} class="copies"><h3>${c}</h3><ul>${v.copies[i].map((x) => html`<li key=${x.cle}><button class=${(x.points ? '' : 'nulle') + (x.moi ? ' mienne' : '')} disabled=${x.moi || !x.texte || !joue} aria-pressed=${x.conteste} onClick=${() => jeu('contester', { cle: x.cle, i })}>
+        <span>${x.moi ? 'Toi' : ''}</span><strong>${x.texte || 'rien'}</strong><small>${[x.raison, x.contre > 0 && x.raison !== 'contestée' && `${x.contre} contre`].filter(Boolean).join(', ')}</small><b>${x.points}</b></button></li>`)}</ul></section>`)}
       <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { manche: v.manche })}>${v.manche < v.total ? 'Tout est bon, lettre suivante' : 'Tout est bon, voir le classement'}<//></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());

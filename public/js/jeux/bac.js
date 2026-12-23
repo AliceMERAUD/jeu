@@ -19,7 +19,7 @@ export const bac = {
     'Une lettre est tirée au sort. Trouve une réponse qui commence par cette lettre dans chaque catégorie. « Le », « la » ou « un » ne comptent pas.',
     'Dès que tu as tout rempli, tu peux crier stop : les autres n’ont plus que 10 secondes.',
     'Une réponse que tu es seul à avoir vaut 2 points. Si quelqu’un a la même, elle vaut 1 point chacun.',
-    'Une réponse douteuse ? Touche-la pour la contester. Si la moitié des autres contestent, elle vaut zéro.',
+    'Une réponse douteuse ? Touche-la pour la contester. Les réponses sont affichées sans prénom et dans le désordre : on conteste le mot, pas la personne. Si la moitié des autres contestent, elle vaut zéro.',
     'Sur un seul téléphone : une lettre et une catégorie s’affichent, et le premier qui crie une bonne réponse marque le point.',
   ],
 
@@ -52,10 +52,11 @@ export const bac = {
         etat.stop = pid;
         etat.fin = Math.min(etat.fin, ctx.maintenant + SURSIS);
       },
-      contester() {
-        if (etat.phase !== 'correction' || !joue || a.qui === pid) return;
-        const k = `${a.qui}/${a.i}`, l = (etat.contestes[k] ??= []);
-        if (!etat.reponses[a.qui]?.[a.i]) return;
+      contester() { // a.cle : la réponse anonyme qu'on conteste (on ne sait pas de qui elle est)
+        const qui = a.cle !== undefined ? etat.ordre.find((p) => anonyme(etat, a.i, p) === a.cle) : a.qui;
+        if (etat.phase !== 'correction' || !joue || !qui || qui === pid) return;
+        const k = `${qui}/${a.i}`, l = (etat.contestes[k] ??= []);
+        if (!etat.reponses[qui]?.[a.i]) return;
         if (l.includes(pid)) l.splice(l.indexOf(pid), 1); else l.push(pid);
       },
       donner() { // un seul téléphone : qui a crié en premier ?
@@ -92,7 +93,10 @@ export const bac = {
     const { phase, fin, local, joueurs, ordre, points, manche, total, lettre, categories, historique } = etat;
     const v = { jeu: 'bac', phase, fin, local, moi: pid, joueurs, ordre, points, manche, total, lettre, categories, historique };
     if (phase === 'ecriture') Object.assign(v, { miennes: etat.reponses[pid] ?? [], stop: etat.stop, avancees: ordre.map((p) => ({ joueur: p, n: categories.filter((_, i) => etat.reponses[p]?.[i]).length })) });
-    if (phase === 'correction') v.copies = noter(etat);
+    if (phase === 'correction') { // sans les prénoms, et mélangées : personne n'est visé
+      v.copies = noter(etat).map((l, i) => l.map(({ joueur, texte, points, raison, contre, contestePar }) => ({ cle: anonyme(etat, i, joueur), moi: joueur === pid, texte, points, raison, contre, conteste: contestePar.includes(pid) }))
+        .sort((x, y) => (y.moi - x.moi) || (x.cle < y.cle ? -1 : 1)));
+    }
     return v;
   },
 };
@@ -105,7 +109,7 @@ export function bonneLettre(reponse, lettre) {
 }
 
 function nouvelleManche(etat, ctx) {
-  Object.assign(etat, { fin: null, stop: null, reponses: {}, contestes: {} });
+  Object.assign(etat, { fin: null, stop: null, reponses: {}, contestes: {}, sel: Math.floor((ctx.rand ?? Math.random)() * 1e9).toString(36) });
   if (etat.manche >= etat.total) { etat.phase = 'fin'; return; }
   etat.manche++;
   const n = etat.local ? 1 : etat.reglages.categories;
@@ -116,6 +120,12 @@ function nouvelleManche(etat, ctx) {
   etat.vus.push(...etat.categories);
   if (etat.local) etat.phase = 'cri';
   else Object.assign(etat, { phase: 'ecriture', fin: ctx.maintenant + etat.reglages.parCategorie * n * 1000 });
+}
+
+/** Un nom de code pour la réponse de p à la catégorie i, qui change à chaque manche. */
+export function anonyme(etat, i, p) {
+  let h = 2166136261; for (const ch of `${etat.sel ?? ''}|${etat.manche}|${i}|${p}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (h >>> 0).toString(36);
 }
 
 function corriger(etat) { Object.assign(etat, { phase: 'correction', fin: null }); }

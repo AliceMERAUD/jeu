@@ -5,7 +5,7 @@ import { JEUX } from '../public/js/jeux/index.js';
 import { maxImposteurs, pointsDePlace } from '../public/js/jeux/imposteur.js';
 import { MINIS } from '../public/js/jeux/minis.js';
 import { ESTIMATIONS } from '../public/js/jeux/contenus.js';
-import { bonneLettre } from '../public/js/jeux/bac.js';
+import { bonneLettre, anonyme } from '../public/js/jeux/bac.js';
 import { SCENARIOS, verifier } from '../public/js/jeux/enigmes.js';
 import { Salon } from '../serveur/salon.js';
 import { demarrer } from '../serveur/index.js';
@@ -101,8 +101,12 @@ test('petit bac : lettre, articles, doublons, contestation, stop', () => {
   const p = partie('bac', 3, { categories: 4, manches: 1 }); p.etat.lettre = 'B'; const ecrire = (x, m) => m.forEach((texte, i) => p.agir(x, 'ecrire', { i, texte }));
   ecrire('b', ['banane', 'ours', '']); assert.throws(() => p.agir('b', 'stop')); assert.ok(!JSON.stringify(p.vue('a')).includes('banane'));
   ecrire('a', ['des bananes', 'baleine', 'bus', 'bof']); p.agir('a', 'stop'); assert.ok(p.etat.fin <= 10_000); ecrire('c', ['bus', 'balaine', 'bus', 'bzz']); p.tic(10_001);
-  let n = p.vue('a').copies.map((l) => l.map((c) => c.points)); assert.deepEqual(n, [[1, 1, 2], [1, 0, 1], [1, 0, 1], [2, 0, 2]]);
-  p.agir('b', 'contester', { qui: 'c', i: 3 }); n = p.vue('a').copies[3].map((c) => c.points); assert.deepEqual(n, [2, 0, 0]); p.agir('c', 'contester', { qui: 'c', i: 3 });
+  const va = p.vue('a'); assert.ok(va.copies.every((l) => l[0].moi && l.slice(1).every((c) => !c.moi)), 'ma réponse en premier');
+  assert.ok(!/joueur|contestePar/.test(JSON.stringify(va.copies)), 'pas de prénom ni de qui conteste');
+  let n = va.copies.map((l) => [l[0].points, ...l.slice(1).map((c) => c.points).sort()]); assert.deepEqual(n, [[1, 1, 2], [1, 0, 1], [1, 0, 1], [2, 0, 2]]);
+  const cleC = p.vue('b').copies[3].find((c) => c.texte === 'bzz').cle; assert.equal(cleC, anonyme(p.etat, 3, 'c'));
+  p.agir('b', 'contester', { cle: cleC, i: 3 }); assert.ok(p.vue('b').copies[3].find((c) => c.cle === cleC).conteste); assert.ok(!p.vue('a').copies[3].find((c) => c.cle === cleC).conteste);
+  n = p.vue('a').copies[3].map((c) => c.points); assert.deepEqual([n[0], ...n.slice(1).sort()], [2, 0, 0]); p.agir('c', 'contester', { cle: cleC, i: 3 }); assert.ok(!p.vue('c').copies[3].find((c) => c.cle === cleC).conteste, 'on ne conteste pas sa propre réponse');
   p.agir('a', 'suivant', { manche: 1 }); assert.deepEqual(p.etat.points, { a: 5, b: 1, c: 4 }); assert.deepEqual(JEUX.bac.vainqueurs(p.etat), ['a']);
 });
 

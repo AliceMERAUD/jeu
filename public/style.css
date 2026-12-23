@@ -524,8 +524,10 @@ a.principal { display: grid; place-items: center; color: var(--encre); font-weig
 .vies .mort { opacity: .5; text-decoration: line-through; }
 .lettre { justify-self: center; align-self: center; display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 1.6rem; background: var(--vert); font-size: 4rem; font-weight: 700; line-height: 1; }
 .copies ul { display: grid; gap: .3rem; margin-top: .4rem; }
-.copies button { display: grid; grid-template-columns: 4.6rem 1fr auto auto; align-items: center; gap: .6rem; width: 100%; min-height: 2.8rem; padding: .3rem .8rem; border: 2px solid transparent; border-radius: .9rem; background: var(--blanc); text-align: left; font-weight: 500; }
+.copies button { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem; width: 100%; min-height: 2.8rem; padding: .3rem .8rem; border: 2px solid transparent; border-radius: .9rem; background: var(--blanc); text-align: left; font-weight: 500; }
 .copies button:disabled { opacity: 1; }
+.copies button.mienne { background: var(--vert-pale); }
+.copies span:empty { display: none; } .copies button:has(> span:empty) { grid-template-columns: 1fr auto auto; }
 .copies span { overflow: hidden; text-overflow: ellipsis; color: var(--doux); }
 .copies strong { overflow-wrap: anywhere; }
 .copies .nulle strong { text-decoration: line-through; color: var(--doux); }
