@@ -1380,3 +1380,39 @@ button.carte-bus { cursor: pointer; }
 .bilan-arret .titre-table { margin: .5rem 0 .3rem; }
 .etal .cartes:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .etal .cartes:has(> :nth-child(5)) .carte-bus { aspect-ratio: 4 / 3; }
+
+/* Qui a mis ce son ? */
+.themes-son { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .9rem; }
+.theme-son { display: flex; flex-direction: column; gap: .2rem; padding: .7rem .8rem; border: 2px solid transparent; border-radius: 1rem; background: var(--surface); text-align: left; font: inherit; color: inherit; }
+.theme-son small { color: var(--doux); font-size: .8rem; } .theme-son strong { font-size: .98rem; font-weight: 650; line-height: 1.25; }
+.theme-son.mien { border-color: var(--vert); background: var(--vert-pale); }
+button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { border-color: var(--vert); background: var(--vert-pale); }
+.choix-son { padding: .6rem .8rem; border-radius: .9rem; background: var(--vert-pale); }
+.resultats-son { display: grid; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.resultats-son li { display: grid; grid-template-columns: 44px 1fr auto auto; align-items: center; gap: .5rem; padding: .35rem; border-radius: .9rem; background: var(--surface); }
+.resultats-son li.choisi { box-shadow: inset 0 0 0 2px var(--vert); }
+.resultats-son img, .pochette-vide { width: 44px; height: 44px; border-radius: .5rem; object-fit: cover; }
+.pochette-vide { display: grid; place-items: center; background: #FCE3EE; font-size: 1.3rem; }
+.resultats-son span { display: flex; flex-direction: column; min-width: 0; } .resultats-son strong, .resultats-son small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.resultats-son small { color: var(--doux); }
+.resultats-son button { min-height: 2.5rem; padding: 0 .7rem; } .resultats-son .rond { width: 2.5rem; padding: 0; }
+.vote-son h3 { margin: 1rem 0 .4rem; font-size: 1rem; }
+.votes-son { display: grid; gap: .35rem; margin: 1rem 0; padding: 0; list-style: none; }
+.votes-son li { display: grid; grid-template-columns: 1fr auto auto 2.2rem; gap: .5rem; align-items: center; padding: .5rem .75rem; border-radius: .9rem; background: var(--surface); }
+.votes-son .bon { color: #2E6A0A; font-weight: 650; } .votes-son .faux { color: var(--doux); text-decoration: line-through; } .votes-son b { text-align: right; }
+
+/* Les paroles du bus */
+.passage-paroles { padding: 1rem 1.1rem; border-radius: 1.2rem; background: var(--surface); text-align: center; }
+.passage-paroles p { margin: 0; } .passage-paroles .titre-chanson { margin-bottom: .6rem; color: var(--doux); font-size: .9rem; }
+.passage-paroles .vers { font-size: 1.15rem; font-weight: 550; line-height: 1.5; }
+.passage-paroles .a-trouver { margin-top: .5rem; padding: .45rem .6rem; border-radius: .8rem; background: #E6F0FF; color: #24489B; font-weight: 700; letter-spacing: .02em; overflow-wrap: anywhere; }
+.passage-paroles .a-trouver.juste { background: #DDF3CB; color: #2E6A0A; letter-spacing: 0; }
+.jokers-paroles { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .8rem 0; }
+.jokers-paroles button { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 3.3rem; font-weight: 650; }
+.jokers-paroles small { color: var(--doux); font-size: .75rem; font-weight: 500; }
+.notes-paroles { display: grid; gap: .4rem; margin: 1rem 0; padding: 0; list-style: none; }
+.notes-paroles li { display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .6rem; align-items: baseline; padding: .55rem .75rem; border-radius: .9rem; background: var(--surface); }
+.notes-paroles li > span:first-of-type { overflow-wrap: anywhere; } .notes-paroles em { color: var(--doux); }
+.mots-justes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem; }
+.mots-justes i { padding: 0 .35rem; border-radius: .35rem; background: #F7DCD8; color: #8A2A1F; font-style: normal; font-size: .85rem; }
+.mots-justes i.bon { background: #DDF3CB; color: #2E6A0A; }

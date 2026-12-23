@@ -9,7 +9,7 @@ let autorise = false, charge = null;
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 
 /** Joue l'extrait quand il faut. Renvoie l'état du son et de quoi le lancer depuis un toucher. */
-function useSon({ source, joue, garde }) {
+export function useSon({ source, joue, garde }) {
   const [etat, dire] = useState(autorise ? 'pret' : 'muet'); // muet | pret | joue | erreur
   useEffect(() => {
     const f = { playing: () => dire('joue'), ended: () => dire('pret'), error: () => { if (!son.src.startsWith('data:')) dire('erreur'); } };
@@ -27,7 +27,7 @@ function useSon({ source, joue, garde }) {
   return { etat, lancer, activer };
 }
 
-const Egaliseur = ({ actif }) => html`<div class=${'egaliseur' + (actif ? ' actif' : '')} aria-hidden="true">${[3, 6, 4, 8, 5, 7, 3, 6, 4].map((h, i) => html`<i style=${{ height: `${h * 10}%`, animationDelay: `${i * -0.13}s` }}></i>`)}</div>`;
+export const Egaliseur = ({ actif }) => html`<div class=${'egaliseur' + (actif ? ' actif' : '')} aria-hidden="true">${[3, 6, 4, 8, 5, 7, 3, 6, 4].map((h, i) => html`<i style=${{ height: `${h * 10}%`, animationDelay: `${i * -0.13}s` }}></i>`)}</div>`;
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.numero}/${v.total}`} texte=${v.phase === 'fin' ? 'Terminus' : 'Blind test'} etape=${v.phase + v.numero}>${corps}<//>`;
 const Reponse = ({ v }) => html`<div class="mot-secret"><p>C’était</p><strong>${v.reponse.titre}</strong><p>${v.reponse.artiste}</p></div>`;
 const ERREUR = html`<p class="erreur">L’extrait ne se charge pas. Vérifie le réseau, ou passez au suivant.</p>`;

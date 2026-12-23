@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { son, POINTS_SON } from '../public/js/jeux/son.js';
+import { paroles, comparer, passage, tirer, mots } from '../public/js/jeux/paroles.js';
+import { CHANSONS } from '../public/js/jeux/chansons.js';
+
+const joueurs = (n) => Array.from({ length: n }, (_, i) => ({ id: 'j' + i, nom: 'J' + i }));
+const ctx = (o = {}) => ({ maintenant: 0, hote: true, ...o });
+
+test('qui a mis ce son : deux thèmes, un secret chacun, une chanson chacun', () => {
+  const e = son.creer(joueurs(4), { manches: 2 }, ctx());
+  assert.equal(e.themes.length, 2); assert.deepEqual(Object.values(e.secret).sort(), [0, 0, 1, 1], 'les thèmes sont partagés moitié-moitié');
+  const v = son.vue(e, 'j0'); assert.equal(v.monTheme, e.secret.j0); assert.ok(!('secret' in v) && !JSON.stringify(v).includes('"j1":'), 'on ne voit pas le thème des autres');
+  assert.throws(() => son.agir(e, 'j0', { type: 'choisir', piste: { id: 'abc', titre: 'x' } }, ctx()), /dans la liste/);
+  for (let i = 0; i < 4; i++) son.agir(e, 'j' + i, { type: 'choisir', piste: { id: String(100 + i), titre: 'T' + i, artiste: 'A' } }, ctx());
+  assert.equal(e.phase, 'pret'); assert.equal(e.file.length, 4);
+  assert.throws(() => son.agir(e, 'j1', { type: 'voter', qui: 'j0' }, ctx()), /démarre/);
+  assert.throws(() => son.agir(e, 'j1', { type: 'ecouter' }, ctx({ hote: false })), /hôte/);
+  son.agir(e, 'j0', { type: 'ecouter' }, ctx());
+  const c = e.file[0], autres = e.ordre.filter((p) => p !== c.par);
+  assert.throws(() => son.agir(e, c.par, { type: 'voter', qui: autres[0] }, ctx()), /ta chanson/);
+  assert.throws(() => son.agir(e, autres[0], { type: 'voter', qui: autres[0] }, ctx()), /quelqu’un/);
+  // le premier trouve qui et le thème, le deuxième seulement qui, le troisième rien
+  son.agir(e, autres[0], { type: 'voter', qui: c.par, theme: c.theme }, ctx());
+  son.agir(e, autres[1], { type: 'voter', qui: c.par, theme: 1 - c.theme }, ctx());
+  son.agir(e, autres[2], { type: 'voter', qui: autres[0], theme: 1 - c.theme }, ctx());
+  assert.equal(e.phase, 'resultat', 'tout le monde a voté');
+  assert.equal(e.points[autres[0]], POINTS_SON.qui + POINTS_SON.theme); assert.equal(e.points[autres[1]], POINTS_SON.qui); assert.equal(e.points[autres[2]] ?? 0, 0);
+  assert.equal(e.points[c.par], POINTS_SON.trouve, 'reconnu au moins une fois : 2 points');
+  const r = son.vue(e, autres[2]); assert.equal(r.par, c.par); assert.equal(r.theme, c.theme);
+  // personne ne trouve la suivante : celui qui l'a choisie ne gagne rien
+  son.agir(e, 'j0', { type: 'suivant', numero: 1 }, ctx()); son.agir(e, 'j0', { type: 'ecouter' }, ctx({ maintenant: 1 }));
+  const d = e.file[1], avant = e.points[d.par] ?? 0; son.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'resultat'); assert.equal(e.points[d.par] ?? 0, avant);
+  for (let k = 0; k < 20 && e.manche === 1; k++) son.agir(e, 'j0', { type: 'forcer' }, ctx());
+  assert.equal(e.manche, 2); assert.equal(e.phase, 'choix'); assert.equal(e.historique.length, 4);
+  son.agir(e, 'j0', { type: 'choisir', piste: { id: '7', titre: 'Seul', artiste: 'A' } }, ctx()); son.agir(e, 'j0', { type: 'forcer' }, ctx());
+  assert.equal(e.file.length, 1, 'l’hôte lance avec ceux qui ont choisi');
+  for (let k = 0; k < 5 && e.phase !== 'fin'; k++) son.agir(e, 'j0', { type: 'forcer' }, ctx());
+  assert.equal(e.phase, 'fin'); assert.ok(son.vainqueurs(e).length >= 1);
+});
+
+test('les paroles : comparaison mot à mot, fautes acceptées', () => {
+  const v = 'Prête-moi ta plume';
+  assert.equal(comparer(v, 'prete moi ta plume').points, 3);
+  assert.equal(comparer(v, 'Prette-moi ta plumme').points, 3, 'petites fautes');
+  assert.equal(comparer(v, 'prête moi ton stylo').points, 1, 'la moitié');
+  assert.equal(comparer(v, 'donne moi').points, 0);
+  assert.deepEqual(comparer('Je n’ai plus de feu', 'je n ai pas de feu').bons, [true, true, true, false, true, true]);
+  assert.deepEqual(mots('J’ai du bon tabac'), ['j', 'ai', 'du', 'bon', 'tabac']);
+  assert.equal(passage('Ma chanson : un deux trois / quatre cinq six').vers, 'quatre cinq six'); assert.equal(passage('un seul vers'), null);
+  for (const c of CHANSONS) { const t = tirer(c); assert.ok(t.avant.length >= 1 && mots(t.vers).length >= 2, c.titre); }
+});
+
+test('les paroles : jokers, réponses en ligne, un seul téléphone', () => {
+  const e = paroles.creer(joueurs(3), { manches: 3, perso: ['Ma chanson : la première ligne / la deuxième ligne / il faut trouver celle-ci'] }, ctx());
+  assert.equal(e.courant.titre, 'Ma chanson', 'les passages du groupe passent en premier'); assert.equal(e.courant.vers, 'il faut trouver celle-ci');
+  assert.ok(!JSON.stringify(paroles.vue(e, 'j0')).includes('celle-ci'), 'la réponse ne part pas aux téléphones');
+  paroles.agir(e, 'j0', { type: 'joker', sorte: 'lettres' }, ctx()); assert.equal(paroles.vue(e, 'j0').aide, 'i_ f___ t______ c______'); assert.equal(paroles.vue(e, 'j1').aide, null);
+  assert.throws(() => paroles.agir(e, 'j0', { type: 'joker', sorte: 'lettres' }, ctx()), /déjà/);
+  paroles.agir(e, 'j0', { type: 'joker', sorte: 'moitie' }, ctx()); assert.equal(paroles.vue(e, 'j0').aide, 'il f___ trouver c______');
+  paroles.agir(e, 'j0', { type: 'repondre', texte: 'il faut trouver celle ci' }, ctx()); paroles.agir(e, 'j1', { type: 'repondre', texte: 'il faut trouver ça' }, ctx());
+  assert.equal(e.phase, 'ecriture'); paroles.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'resultat');
+  assert.deepEqual(e.points, { j0: 3, j1: 1 }); assert.equal(paroles.vue(e, 'j2').vers, 'il faut trouver celle-ci');
+  paroles.agir(e, 'j0', { type: 'suivant', manche: 1 }, ctx()); assert.equal(e.manche, 2); assert.deepEqual(paroles.vue(e, 'j0').jokers, { lettres: 'pris', moitie: 'pris' });
+  const l = paroles.creer(joueurs(2), { manches: 3 }, ctx({ local: true }));
+  paroles.agir(l, 'j0', { type: 'joker', sorte: 'moitie' }, ctx()); assert.throws(() => paroles.agir(l, 'j1', { type: 'joker', sorte: 'moitie' }, ctx()), /déjà/, 'un seul téléphone : jokers du groupe');
+  paroles.agir(l, 'j0', { type: 'reveler' }, ctx()); paroles.agir(l, 'j0', { type: 'attribuer', qui: 'j1' }, ctx()); assert.equal(l.points.j1, 3);
+  paroles.agir(l, 'j0', { type: 'attribuer', qui: 'j1' }, ctx()); assert.equal(l.points.j1, 0, 're-toucher annule');
+  for (let k = 0; k < 6 && l.phase !== 'fin'; k++) paroles.agir(l, 'j0', { type: l.phase === 'resultat' ? 'suivant' : 'reveler', manche: l.manche }, ctx());
+  assert.equal(l.phase, 'fin'); assert.equal(l.historique.length, 3);
+});

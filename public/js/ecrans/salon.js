@@ -22,6 +22,8 @@ import { PanneauPalmares, Podium } from './palmares.js';
 import { couronnes } from '../jeux/palmares.js';
 import { ArretsSalon } from './arrets.js';
 import { ReseauSalon } from './reseau.js';
+import { ParolesSalon } from './paroles.js';
+import { SonSalon } from './son.js';
 import { EncheresDuoSalon } from './encheresduo.js';
 import { PharesSalon } from './phares.js';
 import { EncheresSalon } from './encheres.js';
@@ -30,7 +32,7 @@ import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
-const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, encheresduo: EncheresDuoSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
+const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, paroles: ParolesSalon, son: SonSalon, encheresduo: EncheresDuoSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;
@@ -125,8 +127,8 @@ export function Salon({ l }) {
       ${hote ? html`<${Reglages} key=${s.choix} jeu=${s.choix} r=${s.reglages} nb=${nb} playlist=${(m) => l.playlist(m)} avis=${l.avis?.n} onChange=${(reglages) => l.agir('regler', { reglages })} />` : html`<${Resume} jeu=${s.choix} r=${s.reglages} nb=${nb} />`}
       ${commun}
       <footer class="barre-bas">
-        ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.reseau && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
-          ${desequilibre ? (jeu.pair ? 'Il faut un nombre pair de joueurs' : 'Il faut 2 joueurs par équipe') : jeu.reseau && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
+        ${hote ? html`<button class="principal large" disabled=${desequilibre || (jeu.playlist && !s.reglages.playlist)} onClick=${() => l.agir('lancer')}>
+          ${desequilibre ? (jeu.pair ? 'Il faut un nombre pair de joueurs' : 'Il faut 2 joueurs par équipe') : jeu.playlist && !s.reglages.playlist ? 'Choisis une playlist' : 'Lancer la partie'}
         </button>` : html`<p class="attente">${nomHote} va lancer la partie.</p>`}
         <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>

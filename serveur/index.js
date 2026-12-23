@@ -55,6 +55,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (chemin === '/api/stat' && req.method === 'POST') { try { stats.local(JSON.parse(await corps(req)), qui); } catch { /* signal abîmé : on l'oublie */ } res.writeHead(204); return res.end(); }
       if (chemin === '/api/admin/etat') return json(200, { ...stats.etat(salons), commentaires: commentaires.liste() });
       if (chemin === '/api/playlists') return json(200, await deezer.chercher(params.get('q')));
+      if (chemin === '/api/titres') return json(200, await deezer.titres(params.get('q')));
       if (chemin === '/api/playlist') return json(200, await deezer.charger(params.get('lien') ?? ''));
       if (chemin === '/api/liste' && req.method === 'POST') return json(200, await deezer.depuisListe(await corps(req)));
       if (chemin === '/api/commentaire' && req.method === 'POST') {

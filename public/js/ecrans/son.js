@@ -1,0 +1,79 @@
+// Qui a mis ce son ? Choisir sa chanson en secret, puis écouter et deviner qui l'a mise, et pour quel thème.
+import { html, Saisie, liste, nomDe, useState } from '../ui.js';
+import { Classement, ChoixJoueur, Ecran, gagnants, Suivant } from './commun.js';
+import { useSon, Egaliseur } from './blind.js';
+import { POINTS_SON } from '../jeux/son.js';
+
+const ERREUR = html`<p class="erreur">L’extrait ne se charge pas. Vérifie le réseau, ou passez à la suite.</p>`;
+const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`}
+  texte=${{ choix: 'Choisis ta chanson', pret: `Chanson ${v.numero}/${v.nbChansons}`, ecoute: `Chanson ${v.numero}/${v.nbChansons}`, resultat: 'C’était…', fin: 'Terminus' }[v.phase]} etape=${v.phase + v.manche + (v.numero ?? '')}>${corps}<//>`;
+
+/** Les deux thèmes de la manche ; le mien est entouré. */
+const Themes = ({ v, mien = null, onChoix, choisi }) => html`<div class="themes-son">${v.themes.map((t, i) => {
+  const contenu = html`<small>${mien === i ? 'Ton thème, en secret' : `Thème ${i + 1}`}</small><strong>${t}</strong>`;
+  return onChoix ? html`<button key=${i} type="button" class=${'theme-son' + (choisi === i ? ' choisi' : '')} aria-pressed=${choisi === i} onClick=${() => onChoix(i)}>${contenu}</button>`
+    : html`<div key=${i} class=${'theme-son' + (mien === i ? ' mien' : '')}>${contenu}</div>`;
+})}</div>`;
+
+const Pochette = ({ p }) => (p.image ? html`<img src=${p.image} alt="" width="44" height="44" loading="lazy" />` : html`<span class="pochette-vide" aria-hidden="true">♪</span>`);
+const Piste = ({ p }) => html`<div class="mot-secret"><p>La chanson</p><strong class=${p.titre.length > 22 ? 'long' : ''}>${p.titre}</strong><p>${p.artiste}</p></div>`;
+
+let essai = null; // un extrait à écouter pour soi, au casque, pendant qu'on cherche
+const ecouterSeul = (id) => { essai?.pause(); essai = new Audio(`/api/extrait?id=${id}`); essai.play().catch(() => {}); };
+
+function Recherche({ v, jeu }) {
+  const [trouves, poser] = useState(null), [souci, dire] = useState(null), [attente, patienter] = useState(false);
+  const chercher = async (q) => {
+    patienter(true); dire(null);
+    try {
+      const r = await fetch(`/api/titres?q=${encodeURIComponent(q)}`), d = await r.json();
+      if (!r.ok) throw new Error(d.erreur ?? 'Recherche impossible.');
+      poser(d); if (!d.length) dire('Aucune chanson trouvée. Essaie avec l’artiste et le titre.');
+    } catch (e) { dire(e.message === 'Failed to fetch' ? 'Pas de réseau. Réessaie dans un instant.' : e.message); } finally { patienter(false); }
+  };
+  return html`<section class="recherche-son"><${Saisie} label="Titre ou artiste" placeholder="Par exemple : Stromae" max=${80} bouton=${attente ? '…' : 'Chercher'} onEnvoi=${(q) => { chercher(q); return false; }} />
+    ${souci && html`<p class="erreur">${souci}</p>`}
+    ${trouves?.length > 0 && html`<ul class="resultats-son">${trouves.map((p) => html`<li key=${p.id} class=${v.monChoix?.id === p.id ? 'choisi' : ''}>
+      <${Pochette} p=${p} /><span><strong>${p.titre}</strong><small>${p.artiste}</small></span>
+      <button type="button" class="simple rond" aria-label=${`Écouter ${p.titre}`} onClick=${() => ecouterSeul(p.id)}>▶</button>
+      <button type="button" class=${v.monChoix?.id === p.id ? 'principal' : 'simple'} onClick=${() => { essai?.pause(); jeu('choisir', { piste: p }); }}>${v.monChoix?.id === p.id ? 'Choisie' : 'Choisir'}</button></li>`)}</ul>`}</section>`;
+}
+
+function Final({ v, children }) {
+  const g = gagnants(v, v.points);
+  return html`<section class="resultat bon"><h2>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} !` : 'Fin de la musique'}</h2>${children}<${Classement} v=${v} points=${v.points} />
+    <ul class="souvenirs">${v.historique.map((h, i) => html`<li key=${i}><strong>${h.titre}</strong> ${h.artiste} : ${nomDe(v, h.par)}, pour « ${h.theme} »</li>`)}</ul></section>`;
+}
+
+export function SonSalon({ v, jeu, decalage, boutonsFin, salon }) {
+  const hote = salon.hote === salon.moi, sonIci = hote || v.tous;
+  const s = useSon({ source: sonIci && v.piste ? `/api/extrait?id=${v.piste.id}` : null, joue: sonIci && v.phase === 'ecoute', garde: v.phase === 'resultat' });
+  const activer = sonIci && !hote && s.etat === 'muet' && html`<button class="simple large" onClick=${s.activer}>Activer le son sur ce téléphone</button>`;
+  const nb = v.ordre.length;
+  return cadre(v, decalage, {
+    choix: () => html`<${Themes} v=${v} mien=${v.monTheme} />
+      ${v.monTheme === null ? html`<p class="attente">Tu as rejoint en route : tu joueras à la prochaine manche. Tu peux déjà voter.</p>` : html`
+        <p class="note">Les autres voient les deux thèmes, mais pas lequel est le tien. Choisis une chanson qui colle au thème… et à toi !</p>
+        ${v.monChoix && html`<p class="choix-son">Ta chanson : <strong>${v.monChoix.titre}</strong>, ${v.monChoix.artiste}. Tu peux encore changer.</p>`}
+        <${Recherche} v=${v} jeu=${jeu} />`}
+      <p class="attente">${v.ontChoisi.length} sur ${nb} ${v.ontChoisi.length > 1 ? 'ont choisi' : 'a choisi'}.</p>`,
+    pret: () => html`<${Egaliseur} />
+      ${hote ? html`<p class="attente">Prêts pour la chanson ${v.numero} ?</p><p class="note">${v.tous ? 'Le son sortira de tous les téléphones.' : 'Le son sort de ton téléphone. Monte le volume.'}</p>
+        <button class="principal large" onClick=${() => { s.lancer(); jeu('ecouter'); }}>Lancer la chanson</button>` : html`<p class="attente">${nomDe(v, salon.hote)} va lancer la chanson ${v.numero}.</p>${activer}`}
+      ${v.numero > 1 || v.manche > 1 ? html`<${Classement} v=${v} points=${v.points} />` : ''}`,
+    ecoute: () => html`<${Egaliseur} actif />${s.etat === 'erreur' && ERREUR}${activer}<${Piste} p=${v.piste} />
+      ${v.maChanson ? html`<p class="attente">C’est ta chanson ! Garde ton sérieux.</p><${Themes} v=${v} />` : html`
+        <section class="vote-son"><h3>Qui l’a choisie ?</h3><${ChoixJoueur} v=${v} ids=${v.candidats} choisi=${v.monVote?.qui} onChoix=${(qui) => jeu('voter', { qui })} />
+          <h3>Pour quel thème ?</h3><${Themes} v=${v} choisi=${v.monVote?.theme} onChoix=${(theme) => jeu('voter', { theme })} /></section>`}
+      <p class="attente">${v.ontVote.length} sur ${v.nbChansons > 0 ? nb - 1 : nb} ${v.ontVote.length > 1 ? 'ont voté' : 'a voté'}.</p>
+      ${hote && html`<footer class="barre-bas"><button class="simple large" onClick=${() => jeu('reveler')}>Révéler</button></footer>`}`,
+    resultat: () => html`<${Piste} p=${v.piste} />
+      <section class="resultat bon"><h2>${v.par === v.moi ? 'C’était ta chanson' : `C’était ${nomDe(v, v.par)}`}</h2><p>Pour le thème « ${v.themes[v.theme]} ».</p>
+        ${v.gains[v.par] ? html`<p>Au moins une personne l’a reconnu : +${POINTS_SON.trouve} pour ${v.par === v.moi ? 'toi' : nomDe(v, v.par)}.</p>` : html`<p>Personne ne l’a reconnu.</p>`}</section>
+      <ul class="votes-son">${v.ordre.filter((p) => p !== v.par).map((p) => { const x = v.votes[p] ?? {};
+        return html`<li key=${p}><strong>${p === v.moi ? 'Toi' : nomDe(v, p)}</strong><span class=${x.qui === v.par ? 'bon' : 'faux'}>${x.qui ? nomDe(v, x.qui) : 'pas de vote'}</span><span class=${x.theme === v.theme ? 'bon' : 'faux'}>${x.theme === undefined ? '—' : `thème ${x.theme + 1}`}</span><b>${v.gains[p] ? `+${v.gains[p]}` : ''}</b></li>`; })}</ul>
+      <${Classement} v=${v} points=${v.points} />
+      <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { numero: v.numero })}>${v.numero < v.nbChansons ? 'Chanson suivante' : v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}<//></footer>`,
+    fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
+  }[v.phase]());
+}

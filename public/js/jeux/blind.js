@@ -14,6 +14,7 @@ export const blind = {
   max: 16,
   equipes: false,
   reseau: true,
+  playlist: true, // il faut choisir une playlist avant de lancer
   regles: [
     'Choisissez une playlist Deezer : cherchez-la par nom ou collez son lien. Vous pouvez aussi coller une liste de titres.',
     'Chacun son téléphone : écris le titre et l’artiste, les fautes sont acceptées. 1 point pour chacun, et 1 point de plus si tu es le premier.',

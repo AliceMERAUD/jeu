@@ -62,6 +62,14 @@ export function creerDeezer({ fetch = globalThis.fetch, maintenant = Date.now } 
       return (r.data ?? []).filter((p) => p.nb_tracks >= 5).map((p) => ({ id: String(p.id), titre: propre(p.title, 80), nb: p.nb_tracks, par: propre(p.user?.name, 40) }));
     },
 
+    /** Des morceaux qui ont un extrait, pour une recherche « titre ou artiste ». */
+    async titres(q) {
+      q = propre(q, 80);
+      if (q.length < 2) throw new Refus('Écris un titre ou un artiste.');
+      const r = await lire(`/search?limit=15&q=${encodeURIComponent(q)}`);
+      return unique((r.data ?? []).filter(jouable).map((t) => ({ ...piste(t), id: String(t.id), image: /^https:\/\/[a-z0-9.-]*dzcdn\.net\//.test(t.album?.cover_small ?? '') ? t.album.cover_small : null }))).slice(0, 10);
+    },
+
     /** Une playlist et ses morceaux qui ont un extrait. */
     async charger(lien) {
       const id = await numero(lien);

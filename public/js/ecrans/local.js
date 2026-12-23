@@ -22,6 +22,7 @@ import { CodeLocal } from './code.js';
 import { IaLocal } from './ia.js';
 import { CinqLocal } from './cinq.js';
 import { ReseauLocal } from './reseau.js';
+import { ParolesLocal } from './paroles.js';
 import { PharesLocal } from './phares.js';
 import { EncheresLocal } from './encheres.js';
 import { DernierLocal } from './dernier.js';
@@ -32,7 +33,7 @@ import { agirKiller, creerKiller, partirKiller, vueKiller } from '../jeux/killer
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
+const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, paroles: ParolesLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 /** voulu : le jeu touché sur l'accueil. On y va dès que les joueurs sont là. */
@@ -144,7 +145,7 @@ export function Local({ avertir, quitter, voulu }) {
       <${Reglages} key=${`r${jeu.id}`} jeu=${e.choix} r=${r} local nb=${nb} playlist=${playlist} onChange=${(c) => { e.reglages[e.choix] = jeu.reglages({ ...r, ...c }); sauver(); }} />
       ${feuille}
       <footer class="barre-bas">
-        <button class="principal large" disabled=${jeu.reseau && !r.playlist} onClick=${lancer}>${jeu.reseau && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
+        <button class="principal large" disabled=${jeu.playlist && !r.playlist} onClick=${lancer}>${jeu.playlist && !r.playlist ? 'Choisissez une playlist' : 'Lancer la partie'}</button>
         <button class="lien" onClick=${() => montrerRegles(true)}>Règles détaillées</button>
       </footer>
     </div></main>`;
