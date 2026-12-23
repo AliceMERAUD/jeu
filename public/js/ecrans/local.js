@@ -1,7 +1,7 @@
 // Mode « un seul téléphone » : le jeu tourne entièrement ici, sans serveur.
 import { html, coin, Confirmer, Bandeau, Saisie, pluriel, useEcranAllume, useEffect, useRef, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
-import { JEUX, besoinPlaylist } from '../jeux/index.js';
+import { JEUX, besoinPlaylist, jouableLocal } from '../jeux/index.js';
 import { Refus, melanger } from '../jeux/commun.js';
 import { Reglages } from './reglages.js';
 import { FicheJeu, GrilleJeux, INFOS, PanneauRegles, jouable } from './choix.js';
@@ -127,7 +127,7 @@ export function Local({ avertir, quitter, voulu }) {
     const nb = (x) => e.joueurs.filter((j) => j.equipe === x).length;
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
-  const nb = e.joueurs.length, possible = jouable(jeu, nb) && !jeu.enLigne;
+  const nb = e.joueurs.length, possible = jouableLocal(jeu, nb);
   const r = jeu.reglages(e.reglages[e.choix]);
 
   const ouvrirJeu = (id, ok) => { if (!ok) return montrerRegles(id); e.choix = id; sauver(); return aller('fiche'); };
@@ -161,7 +161,7 @@ export function Local({ avertir, quitter, voulu }) {
     </div></main>`;
 
   // 1. Qui joue ?
-  const suite = () => { const j = JEUX[but]; viser(null); if (j) ouvrirJeu(j.id, jouable(j, nb) && !j.enLigne); if (!j || !jouable(j, nb) || j.enLigne) aller('jeux'); };
+  const suite = () => { const j = JEUX[but]; viser(null); if (j) ouvrirJeu(j.id, jouableLocal(j, nb)); if (!j || !jouableLocal(j, nb)) aller('jeux'); };
   return html`<main class="preparation">
     <${Bandeau} retour=${quitter} texte="Qui joue ?" titre />
     <div class="corps">

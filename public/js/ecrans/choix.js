@@ -27,8 +27,8 @@ export const Tuile = ({ jeu, onJeu, petit, ferme, choisi, voix = [] }) => html`<
 
 /** Tous les jeux d'un coup. nb : le nombre de joueurs, pour griser ceux qui ne vont pas. onJeu(id, jouable). voix(id) : qui a voté pour lui. */
 export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond, local }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => fond || !j.fond).map((j) => {
-  const ok = (nb === undefined || jouable(j, nb)) && !(local && j.enLigne);
-  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : local && j.enLigne ? 'chacun son tél.' : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
+  const ok = (nb === undefined || jouable(j, nb)) && !(local && (j.enLigne || (j.maxLocal && nb > j.maxLocal)));
+  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${ok ? null : local && (j.enLigne || (j.maxLocal && nb > j.maxLocal)) ? 'chacun son tél.' : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
 })}</nav>`;
 
 /** Le jeu le plus demandé, pour aider l'hôte à trancher. */
@@ -41,7 +41,7 @@ export function plusVote(votes) {
 
 
 /** La page d'un jeu : l'animation d'abord, puis son nom. */
-export const FicheJeu = ({ jeu: brut, nb }) => { const jeu = selon(brut, nb); return html`<${Demo} id=${jeu.demo ?? jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu)}. ${jeu.resume}</p></div>`; };
+export const FicheJeu = ({ jeu: brut, nb }) => { const jeu = selon(brut, nb); return html`<${Demo} id=${jeu.demo ?? jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${jeu.combien ?? (jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu))}. ${jeu.resume}</p></div>`; };
 
 /** Les règles, dans une feuille qui monte du bas. L'animation d'abord, le texte complet juste derrière.
  *  jeu : null pour la liste de tous les jeux. ecrit : ouvrir directement le texte. action : { texte, faire } pour le gros bouton. */

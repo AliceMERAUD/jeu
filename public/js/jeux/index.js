@@ -17,7 +17,7 @@ import { arrets } from './arrets.js';
 import { reseau } from './reseau.js';
 import { paroles } from './paroles.js';
 import { son } from './son.js';
-import { encheresduo } from './encheresduo.js';
+import { encheresTous } from './encheresduo.js';
 import { phares } from './phares.js';
 import { encheres } from './encheres.js';
 import { dernier } from './dernier.js';
@@ -28,14 +28,16 @@ export const FONDS = {
   killer: { id: 'killer', nom: 'Le killer du bus' },
   bingo: { id: 'bingo', nom: 'Bingo de la fenêtre', ajouts: { quoi: 'chose à voir', exemple: 'La voiture de ma tante' } },
 };
-export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres, encheresduo, dernier, ia, code, qui, dix, valise, blind, son, paroles };
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres: encheresTous, dernier, ia, code, qui, dix, valise, blind, son, paroles };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
 
 /** Peut-on y jouer à nb ? Sens interdit se joue aussi à deux, autrement. */
 export const jouable = (jeu, nb) => (nb >= jeu.min && nb <= jeu.max) || (!!jeu.duo && nb === 2);
 /** Le jeu tel qu'on le joue à ce nombre : à deux, Sens interdit a ses propres règles et sa propre animation. */
-export const selon = (jeu, nb) => (jeu?.duo && nb === 2 ? { ...jeu, ...jeu.duo } : jeu);
+export const selon = (jeu, nb) => (jeu?.duo && nb === 2 ? { ...jeu, ...jeu.duo } : jeu?.grand && nb >= jeu.grand.des ? { ...jeu, ...jeu.grand } : jeu);
+/** Sur un seul téléphone, certains jeux ont moins de place (Les enchères : le duo se joue chacun son téléphone). */
+export const jouableLocal = (jeu, nb) => jouable(jeu, nb) && !jeu.enLigne && !(jeu.maxLocal && nb > jeu.maxLocal);
 export const combien = (jeu) => (jeu.duo ? `2 joueurs, ou ${jeu.min} à ${jeu.max}` : `${jeu.min} à ${jeu.max} joueurs`);
 
 /** Tous les sujets possibles d'un commentaire. */

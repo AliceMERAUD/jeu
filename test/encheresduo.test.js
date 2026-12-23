@@ -9,7 +9,12 @@ const faire = (e, p, type, a = {}) => encheresduo.agir(e, p, { type, ...a }, ctx
 const finirAchats = (e) => { while (e.phase === 'achat') for (const t of e.tables) if (!t.fini) faire(e, t.tour, 'passer'); };
 
 test('enchères en duo : équipes, tables, mêmes bus et cagnotte', () => {
-  assert.equal(JEUX.encheresduo, encheresduo); assert.ok(encheresduo.enLigne);
+  assert.ok(!('encheresduo' in JEUX), 'un seul jeu dans la liste'); assert.ok(encheresduo.enLigne);
+  const J = JEUX.encheres, gens = (n) => Array.from({ length: n }, (_, i) => ({ id: 'j' + i, nom: 'J' + i }));
+  assert.equal(J.max, 12); assert.equal(J.pair(8), true); assert.equal(J.pair(6), false);
+  assert.equal(J.creer(gens(8), {}, ctx()).jeu, 'encheresduo', 'dès 7 : en duo'); assert.equal(J.creer(gens(6), { duo: true }, ctx()).jeu, 'encheresduo', 'à 6 : en duo si on le choisit');
+  assert.equal(J.creer(gens(6), {}, ctx()).jeu, 'encheres'); assert.throws(() => J.creer(gens(8), {}, ctx({ local: true })), /téléphone/);
+  const d = J.creer(gens(8), {}, ctx()), t = d.tables[0]; J.agir(d, t.tour, { type: 'passer' }, ctx()); assert.equal(J.vue(d, 'j0').jeu, 'encheresduo', 'le jeu passe la main au duo');
   assert.throws(() => partie(7), /nombre pair/); assert.throws(() => partie(4), /6 à 12/);
   for (const [n, cagnotte, manches] of [[6, 36, 8], [8, 36, 7], [10, 28, 6], [12, 28, 5]]) {
     const e = partie(n);

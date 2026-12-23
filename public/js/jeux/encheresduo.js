@@ -2,7 +2,7 @@
 // Chaque équipe de deux a un joueur à chaque table et une seule cagnotte. Entre les enchères et la revente,
 // les partenaires peuvent s'échanger jusqu'à 2 bus en secret. L'équipe la plus riche gagne.
 import { refuser, melanger, entier, faire, presents } from './commun.js';
-import { CHEQUES, DEPART, euros } from './encheres.js';
+import { CHEQUES, DEPART, euros, encheres } from './encheres.js';
 
 export const TABLES = ['bleue', 'jaune'];
 export const MAX_DONS = 2;
@@ -232,3 +232,27 @@ function verifierVente(etat, ctx) {
     }));
   mancheVente(etat);
 }
+
+/** Un seul jeu dans la liste : chacun pour soi de 3 à 6, en duo de 7 à 12 (ou à 6 si on le choisit). */
+const enDuo = (e) => e?.jeu === 'encheresduo', moteur = (e) => (enDuo(e) ? encheresduo : encheres);
+export const SEUIL_DUO = 7;
+export const encheresTous = {
+  ...encheres,
+  max: 12,
+  maxLocal: 6, // le duo se joue chacun sur son téléphone
+  pair: (nb) => nb >= SEUIL_DUO, // en duo, il faut un nombre pair
+  grand: { des: SEUIL_DUO, combien: 'De 7 à 12 joueurs, en duo, chacun son téléphone', resume: encheresduo.resume, regles: encheresduo.regles, demo: 'encheresduo' },
+  regles: [...encheres.regles, '## À plus de 6 joueurs', 'Au-delà de 6, le jeu passe en duo : équipes de deux, deux tables, une cagnotte par équipe et un échange secret. Les règles du duo s’affichent quand vous êtes 7 ou plus.'],
+  reglages: (r = {}) => ({ duo: r.duo === true }),
+  creer(joueurs, reglages, ctx) {
+    const n = joueurs.length, duo = n >= SEUIL_DUO || (n === 6 && reglages?.duo === true && !ctx.local);
+    if (duo && ctx.local) refuser('À plus de 6, c’est la version en duo : jouez chacun sur son téléphone.');
+    return duo ? encheresduo.creer(joueurs, {}, ctx) : encheres.creer(joueurs, {}, ctx);
+  },
+  agir: (e, ...r) => moteur(e).agir(e, ...r),
+  tic: (e, ...r) => moteur(e).tic?.(e, ...r) ?? false,
+  arriver: (e, ...r) => moteur(e).arriver(e, ...r),
+  partir: (e, ...r) => moteur(e).partir(e, ...r),
+  vue: (e, ...r) => moteur(e).vue(e, ...r),
+  vainqueurs: (e) => moteur(e).vainqueurs(e),
+};

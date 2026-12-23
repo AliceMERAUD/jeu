@@ -8,7 +8,7 @@ const partie = (n = 3, o) => encheres.creer(Array.from({ length: n }, (_, i) => 
 const faire = (e, p, type, a = {}) => encheres.agir(e, p, { type, ...a }, ctx());
 
 test('enchères : le matériel', () => {
-  assert.equal(JEUX.encheres, encheres); assert.equal(BUS.length, 30); assert.equal(CHEQUES.length, 30);
+  assert.equal(JEUX.encheres.creer([1, 2, 3].map((i) => ({ id: 'p' + i, nom: 'P' + i })), {}, { maintenant: 0 }).jeu, 'encheres', 'de 3 à 6 : chacun pour soi'); assert.equal(JEUX.encheres.nom, encheres.nom); assert.equal(BUS.length, 30); assert.equal(CHEQUES.length, 30);
   for (const [n, argent, nb] of [[3, 18, 24], [4, 18, 28], [5, 14, 30], [6, 14, 30]]) {
     const e = partie(n); assert.equal(e.argent.j0, argent); assert.equal(e.pioche.length + e.etal.length, nb); assert.equal(e.cheques.length, nb); assert.equal(e.manches, nb / n);
   }

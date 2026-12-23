@@ -94,7 +94,7 @@ export function Salon({ l }) {
 
   const connectes = s.joueurs.filter((j) => j.connecte);
   const nb = connectes.length, possible = jouable(jeu, nb), tete = plusVote(s.votes);
-  const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = (equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2)) || (jeu.pair && nb % 2 === 1);
+  const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = (equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2)) || ((typeof jeu.pair === 'function' ? jeu.pair(nb) : jeu.pair) && nb % 2 === 1);
   const nomHote = s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte', electeurs = (id) => s.joueurs.filter((j) => s.votes[j.id] === id).map((j) => j.nom);
   // L'hôte touche un jeu : il le choisit. Les autres voient ses règles et peuvent voter pour lui.
   const toucher = (id, ok) => { if (hote && ok) { l.agir('choisir', { jeu: id }); aller('fiche'); } else montrerRegles(id); };

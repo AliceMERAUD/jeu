@@ -75,8 +75,11 @@ const sansChrono = (s) => (s ? duree(s) : 'sans chrono');
 /** Les réglages propres à chaque jeu. m('cle') renvoie la fonction qui change ce réglage. */
 const CHAMPS = {
   phares: () => html`<p class="note">Rien à régler : 4 bus dans un dépôt de 8 cases sur 6.</p>`,
-  encheresduo: (r, m, l, c, { nb } = {}) => html`<p class="note">Rien à régler. Les partenaires sont tirés au hasard. ${nb >= 6 && nb <= 12 && nb % 2 === 0 ? `À ${nb} : 2 tables de ${nb / 2}, une cagnotte de ${nb <= 8 ? 36 : 28} 000 € par équipe, ${{ 3: 8, 4: 7, 5: 6, 6: 5 }[nb / 2]} manches d’enchères puis autant de reventes.` : 'Il faut un nombre pair de joueurs, de 6 à 12.'}</p>`,
-  encheres: (r, m, l, c, { nb } = {}) => html`<p class="note">Rien à régler. ${nb >= 3 && nb <= 6 ? `À ${nb} : ${{ 3: 18, 4: 18, 5: 14, 6: 14 }[nb]} 000 € chacun, ${{ 3: 8, 4: 7, 5: 6, 6: 5 }[nb]} manches d’enchères puis autant de reventes.` : 'Il faut de 3 à 6 joueurs.'}</p>`,
+  encheres: (r, m, local, c, { nb } = {}) => (nb >= 7 || (nb === 6 && r.duo && !local)
+    ? html`<p class="note">${local ? 'À plus de 6, c’est la version en duo : jouez chacun sur son téléphone.' : nb % 2 ? `En duo, il faut un nombre pair de joueurs : vous êtes ${nb}.` : `En duo : ${nb / 2} équipes de deux, tirées au hasard, 2 tables de ${nb / 2}, une cagnotte de ${nb <= 8 ? 36 : 28} 000 € par équipe.`}</p>
+      ${nb === 6 && !local && html`<${Case} nom="Jouer en duo" v=${r.duo} onChange=${m('duo')} aide="3 équipes de deux, une cagnotte par équipe et un échange secret." />`}`
+    : html`<p class="note">${nb >= 3 && nb <= 6 ? `À ${nb} : ${{ 3: 18, 4: 18, 5: 14, 6: 14 }[nb]} 000 € chacun, ${{ 3: 8, 4: 7, 5: 6, 6: 5 }[nb]} manches d’enchères puis autant de reventes. Dès 7, le jeu passe en duo.` : 'Il faut de 3 à 12 joueurs.'}</p>
+      ${nb === 6 && !local && html`<${Case} nom="Jouer en duo" v=${r.duo} onChange=${m('duo')} aide="3 équipes de deux, une cagnotte par équipe et un échange secret." />`}`),
   dernier: (r, m) => html`<${Case} nom="Partie longue" aide="On rejoue des manches jusqu’à ce que quelqu’un atteigne 66 amendes. Sinon : une manche de 10 tours." v=${r.longue} onChange=${m('longue')} />`,
   reseau: () => html`<p class="note">Rien à régler : 12 manches, avec 2 morceaux de route à choisir parmi 3 lots.</p>`,
   arrets: (r, m, local, c, { nb } = {}) => html`<p class="note">Rien à régler. ${nb >= 2 && nb <= 6 ? `À ${nb}, il y a ${{ 2: 12, 3: 10, 4: 8, 5: 7, 6: 6 }[nb]} niveaux.` : 'Le nombre de niveaux dépend du nombre de joueurs.'}</p>`,
@@ -198,8 +201,7 @@ export function Reglages({ jeu, r, onChange, local, ...plus }) {
 
 const RESUMES = {
   phares: () => '4 bus à retrouver.',
-  encheres: () => 'Des enchères, puis la revente.',
-  encheresduo: () => 'Par équipes de deux, partenaires au hasard.',
+  encheres: (r, { nb } = {}) => (nb >= 7 || (nb === 6 && r.duo) ? 'En duo : équipes de deux, une cagnotte par équipe.' : 'Des enchères, puis la revente.'),
   dernier: (r) => (r.longue ? 'Partie longue : jusqu’à 66 amendes.' : 'Une manche de 10 tours.'),
   arrets: () => 'Rien à régler.',
   reseau: () => '12 manches, 2 morceaux de route par manche.',
@@ -220,4 +222,4 @@ const RESUMES = {
   paroles: (r) => (r.source === 'deezer' ? (r.playlist ? `${pluriel(Math.min(r.manches, r.playlist.nb), 'chanson')} de la playlist « ${r.playlist.titre} », coupées à 20 secondes.` : 'L’hôte choisit la playlist.') : `${pluriel(r.manches, 'chanson')} à compléter, 2 jokers chacun.`),
   blind: (r) => `${r.playlist ? `${r.titres} morceaux de la playlist « ${r.playlist.titre} ».` : 'L’hôte choisit la playlist.'}`,
 };
-export const Resume = ({ jeu, r, nb }) => html`<p class="note">${jeu === 'pieges' && nb === 2 ? 'À deux : une grille de 25 mots, 9 tours.' : RESUMES[jeu](r)}</p>`;
+export const Resume = ({ jeu, r, nb }) => html`<p class="note">${jeu === 'pieges' && nb === 2 ? 'À deux : une grille de 25 mots, 9 tours.' : RESUMES[jeu](r, { nb })}</p>`;
