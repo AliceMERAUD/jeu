@@ -4,6 +4,7 @@
 import { refuser, entier, melanger, presents, faire, lignesValides } from './commun.js';
 import { propre } from './texte.js';
 import { QUESTIONS, pareil, reponseRobot } from './questions.js';
+import { EXPRESSIONS } from './expressions.js';
 
 export const mouton = {
   id: 'mouton',
@@ -27,11 +28,14 @@ export const mouton = {
     'Le jeu accepte les petites fautes, les accents, les articles et le pluriel. Si le jeu dit « différent » alors que c’est pareil (« coca » et « coca-cola »), touchez tous les deux « C’est pareil ».',
     '## Fin de la partie',
     'Après la dernière carte, les tickets en poche sont compostés. L’équipe qui a le plus de tickets gagne.',
+    '## Les expressions',
+    'Certaines cartes sont des expressions à compléter : « Avoir le cœur sur la… ». Écrivez la fin, la même que ton voisin.',
+    'Les cartes « 4 à la suite » ont quatre expressions d’affilée. Vous écrivez les quatre fins, puis on compare tout : si les quatre sont pareilles, vous gagnez 4 tickets en poche. Une seule différence, et la poche s’envole !',
     'Un seul téléphone : comptez « 3, 2, 1 » et dites votre réponse à voix haute en même temps que votre partenaire, puis touchez votre équipe si c’était pareil.',
   ],
 
   reglages(r = {}) {
-    return { cartes: entier(r.cartes, 5, 25, 12), duree: entier(r.duree, 15, 60, 30), perso: lignesValides(r.perso, 90) };
+    return { cartes: entier(r.cartes, 5, 25, 12), duree: entier(r.duree, 15, 60, 30), expressions: r.expressions !== false, perso: lignesValides(r.perso, 90) };
   },
 
   creer(joueurs, reglages, ctx) {
@@ -42,7 +46,8 @@ export const mouton = {
     if (equipes.at(-1).joueurs.length === 1) { const seul = equipes.pop().joueurs[0]; equipes.at(-1).joueurs.push(seul); } // impair : un trio
     const deja = new Set(ctx.vus ?? []), base = melanger(QUESTIONS.map((x) => x.q).filter((q) => !s.perso.includes(q)), ctx.rand);
     const paquet = [...melanger(s.perso, ctx.rand), ...base.filter((q) => !deja.has('q|' + q)), ...base.filter((q) => deja.has('q|' + q))]; // les questions déjà posées passent en dernier
-    const etat = { jeu: 'mouton', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, equipes, paquet, carte: 0, total: s.cartes, historique: [], vus: [], phase: 'reponse', fin: null };
+    const exprs = melanger(EXPRESSIONS, ctx.rand), expressions = [...exprs.filter((x) => !deja.has('e|' + x.q)), ...exprs.filter((x) => deja.has('e|' + x.q))];
+    const etat = { jeu: 'mouton', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, equipes, paquet, expressions, types: sortes(s, ctx.rand), carte: 0, total: s.cartes, historique: [], vus: [], phase: 'reponse', fin: null };
     nouvelleCarte(etat, ctx);
     return etat;
   },
@@ -53,7 +58,8 @@ export const mouton = {
       repondre() {
         if (etat.phase !== 'reponse' || etat.local) refuser('Trop tard pour répondre.');
         if (!e) refuser('Tu regardes cette partie.');
-        const t = propre(a.texte, 60); if (!t) refuser('Écris ta réponse.');
+        const t = (Array.isArray(a.textes) ? a.textes : [a.texte]).slice(0, etat.lignes.length).map((x) => propre(x, 60));
+        if (t.length < etat.lignes.length || t.some((x) => !x)) refuser(etat.lignes.length > 1 ? 'Écris les quatre fins.' : 'Écris ta réponse.');
         etat.reponses[pid] = t; verifier(etat, ctx);
       },
       pareil() { // en ligne : chacun dit « c'est pareil » (re-toucher pour annuler) ; un seul téléphone : l'équipe a dit pareil
@@ -85,12 +91,15 @@ export const mouton = {
     return etat.phase !== 'reponse';
   },
 
-  /** Robot : il répond à la question, met à l'abri à partir de 2 points, et ne conteste jamais. */
+  /** Robot : il répond (la fin la plus connue pour une expression), composte à partir de 2 tickets, et ne conteste jamais. */
   robot(etat, pid, rand = Math.random) {
     const e = equipeDe(etat, pid);
     if (!e) return null;
-    if (etat.phase === 'reponse' && !etat.reponses[pid]) return { type: 'repondre', texte: reponseRobot(etat.question, rand) };
-    if (etat.phase === 'revele' && e.ok && e.pot + 1 >= 2 && !e.abri_choix.includes(pid)) return { type: 'abri' };
+    if (etat.phase === 'reponse' && !etat.reponses[pid]) {
+      if (etat.sorte === 'question') return { type: 'repondre', texte: reponseRobot(etat.question, rand) };
+      return { type: 'repondre', textes: etat.attendus.map((r) => (rand() < 0.85 ? r[0] : r[Math.floor(rand() * r.length)])) };
+    }
+    if (etat.phase === 'revele' && e.ok && e.pot + etat.lignes.length >= 2 && !e.abri_choix.includes(pid)) return { type: 'abri' };
     return null;
   },
 
@@ -104,13 +113,13 @@ export const mouton = {
   },
 
   vue(etat, pid) {
-    const { phase, fin, local, joueurs, ordre, carte, total, question } = etat, mien = equipeDe(etat, pid);
+    const { phase, fin, local, joueurs, ordre, carte, total, question, sorte, lignes } = etat, mien = equipeDe(etat, pid);
     const equipes = etat.equipes.map((e, i) => ({
       i, joueurs: e.joueurs, abri: e.abri, pot: e.pot,
-      ...(phase === 'revele' && { reponses: Object.fromEntries(e.joueurs.map((p) => [p, etat.reponses[p] ?? ''])), auto: e.auto, ok: e.ok, pareil: e.pareil, pareilPar: e.pareilPar, abriChoix: e.abri_choix }),
+      ...(phase === 'revele' && { reponses: Object.fromEntries(e.joueurs.map((p) => [p, etat.reponses[p] ?? []])), lignesOk: e.lignesOk, auto: e.auto, ok: e.ok, pareil: e.pareil, pareilPar: e.pareilPar, abriChoix: e.abri_choix }),
       ...(phase === 'reponse' && { ontRepondu: e.joueurs.filter((p) => etat.reponses[p]).length }),
     }));
-    return { jeu: 'mouton', phase, fin, local, moi: pid, joueurs, ordre, carte, total, question, equipes, monEquipe: mien ? etat.equipes.indexOf(mien) : null, maReponse: etat.reponses?.[pid] ?? null, historique: phase === 'fin' ? etat.historique : [] };
+    return { jeu: 'mouton', phase, fin, local, moi: pid, joueurs, ordre, carte, total, question, sorte, lignes, gain: lignes.length, equipes, monEquipe: mien ? etat.equipes.indexOf(mien) : null, maReponse: etat.reponses?.[pid] ?? null, historique: phase === 'fin' ? etat.historique : [] };
   },
 };
 
@@ -120,9 +129,25 @@ function nouvelleCarte(etat, ctx) {
   if (etat.carte >= etat.total) { for (const e of etat.equipes) { e.abri += e.pot; e.pot = 0; } Object.assign(etat, { phase: 'fin', fin: null }); return; }
   if (!etat.paquet.length) etat.paquet = melanger(QUESTIONS.map((x) => x.q), ctx.rand);
   etat.carte++;
-  for (const e of etat.equipes) Object.assign(e, { pareilPar: [], abri_choix: [], auto: false, ok: false, pareil: false });
-  const question = etat.paquet.shift();
-  Object.assign(etat, { question, reponses: {}, phase: 'reponse', vus: [...(etat.vus ?? []), 'q|' + question], fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
+  for (const e of etat.equipes) Object.assign(e, { pareilPar: [], abri_choix: [], auto: false, ok: false, pareil: false, lignesOk: [] });
+  const sorte = etat.types?.[etat.carte - 1] ?? 'question';
+  if (sorte === 'question') {
+    const question = etat.paquet.shift();
+    Object.assign(etat, { sorte, question, lignes: [question], attendus: null, vus: [...(etat.vus ?? []), 'q|' + question] });
+  } else {
+    if (etat.expressions.length < 4) etat.expressions.push(...melanger(EXPRESSIONS, ctx.rand));
+    const x = etat.expressions.splice(0, sorte === 'serie' ? 4 : 1);
+    Object.assign(etat, { sorte, question: x.map((y) => y.q + '…').join(' / '), lignes: x.map((y) => y.q + '…'), attendus: x.map((y) => y.r), vus: [...(etat.vus ?? []), ...x.map((y) => 'e|' + y.q)] });
+  }
+  Object.assign(etat, { reponses: {}, phase: 'reponse', fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 * (sorte === 'serie' ? 2 : 1) });
+}
+
+/** L'ordre des sortes de cartes : surtout des questions, quelques expressions et des « 4 à la suite » (jamais en premier). */
+function sortes(s, rand) {
+  const n = s.cartes, serie = s.expressions && n >= 6 ? Math.max(1, Math.round(n * 0.15)) : 0, expr = s.expressions ? Math.round(n * 0.2) : 0;
+  const t = melanger([...Array(serie).fill('serie'), ...Array(expr).fill('expression'), ...Array(n - serie - expr).fill('question')], rand);
+  const i = t.indexOf('question'); if (t[0] !== 'question' && i > 0) [t[0], t[i]] = [t[i], t[0]];
+  return t;
 }
 
 function verifier(etat, ctx) {
@@ -133,8 +158,9 @@ function verifier(etat, ctx) {
 /** Les réponses s'affichent : le jeu dit si chaque équipe a répondu pareil (les joueurs peuvent corriger). */
 function reveler(etat) {
   for (const e of etat.equipes) {
-    const r = e.joueurs.map((p) => etat.reponses[p] ?? '');
-    e.auto = !etat.local && r.every((x) => x) && r.every((x) => pareil(x, r[0]));
+    const r = e.joueurs.map((p) => etat.reponses[p] ?? []);
+    e.lignesOk = etat.lignes.map((_, k) => r.every((x) => x[k]) && r.every((x) => pareil(x[k], r[0][k])));
+    e.auto = !etat.local && e.lignesOk.every(Boolean);
     e.ok = e.auto;
   }
   Object.assign(etat, { phase: 'revele', fin: null });
@@ -142,12 +168,12 @@ function reveler(etat) {
 }
 const majOk = (etat) => { for (const e of etat.equipes) e.ok = e.auto || e.joueurs.every((p) => e.pareilPar.includes(p)); };
 
-/** Fin de la carte : chaque équipe pareille gagne 1 ticket en poche (et composte tout si tous l'ont choisi) ; les autres perdent leur cagnotte. */
+/** Fin de la carte : chaque équipe pareille gagne 1 ticket en poche par ligne (et composte tout si tous l'ont choisi) ; les autres perdent leur cagnotte. */
 function conclure(etat, ctx) {
   for (const e of etat.equipes) {
     const ok = etat.local ? e.pareil : e.auto || e.joueurs.every((p) => e.pareilPar.includes(p));
     const abri = etat.local ? e.abri_choix.length > 0 : e.joueurs.every((p) => e.abri_choix.includes(p));
-    if (ok) { e.pot++; if (abri) { e.abri += e.pot; e.pot = 0; } } else e.pot = 0;
+    if (ok) { e.pot += etat.lignes.length; if (abri) { e.abri += e.pot; e.pot = 0; } } else e.pot = 0;
   }
   etat.historique.push({ question: etat.question, reponses: etat.local ? null : { ...etat.reponses } });
   nouvelleCarte(etat, ctx);

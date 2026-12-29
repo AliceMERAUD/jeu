@@ -150,6 +150,7 @@ const CHAMPS = {
     <p class="note">L’imposteur est tiré au hasard à chaque fois.</p>
     <details><summary>Mini-jeux : ${r.jeux.length >= 3 ? `${r.jeux.length} choisis` : `tous les ${MINIS.length}`}</summary><${Puces} choix=${MINIS.map((x) => [x.id, x.nom])} actifs=${r.jeux} onChange=${m('jeux')} /><p class="note">Choisissez-en au moins 3, ou aucun pour jouer avec tous.</p></details>`,
   mouton: (r, m, local, c, { nb } = {}) => html`<${Curseur} nom="Cartes" v=${r.cartes} min=${5} max=${25} onChange=${m('cartes')} />
+    <${Case} nom="Expressions à compléter" v=${r.expressions} onChange=${m('expressions')} aide="Des cartes « Avoir le cœur sur la… » et des « 4 à la suite », avec quatre expressions d’affilée." />
     ${!local && html`<${Curseur} nom="Temps pour répondre" v=${r.duree} min=${15} max=${60} pas=${5} dire=${duree} onChange=${m('duree')} />`}
     <p class="note">Les équipes se font avec ses voisins, dans l’ordre de la liste : 1 avec 2, 3 avec 4…${nb % 2 ? ' Vous êtes un nombre impair : la dernière équipe aura trois joueurs.' : ''} ${r.perso.length ? `${r.perso.length} ${r.perso.length > 1 ? 'questions proposées' : 'question proposée'} par le groupe, jouées en premier.` : ''}</p>`,
   meuhte: (r, m, local) => html`<${Curseur} nom="Points pour gagner" v=${r.but} min=${4} max=${15} onChange=${m('but')} />
@@ -225,7 +226,7 @@ const RESUMES = {
   ia: (r) => `Départ au niveau ${r.niveau}, temps ${{ tranquille: 'tranquille', normal: 'normal', rapide: 'serré' }[r.vitesse]}${r.partage ? ', manuel partagé' : ''}.`,
   imposteur: (r) => `${r.imposteurs > 1 ? `${r.imposteurs} imposteurs` : 'Un imposteur'} par mini-jeu, ${r.manches} mini-jeux.`,
   son: (r) => `${pluriel(r.manches, 'manche')}, une chanson chacun par manche.`,
-  mouton: (r) => `${pluriel(r.cartes, 'carte')}, en équipes de voisins de siège.`,
+  mouton: (r) => `${pluriel(r.cartes, 'carte')}, en équipes de voisins de siège${r.expressions ? ', avec des expressions à compléter' : ''}.`,
   meuhte: (r) => `Le premier à ${r.but} points, sans être sur le strapontin.`,
   paroles: (r) => (r.source === 'deezer' ? (r.playlist ? `${pluriel(Math.min(r.manches, r.playlist.nb), 'chanson')} de la playlist « ${r.playlist.titre} », coupées à 20 secondes.` : 'L’hôte choisit la playlist.') : `${pluriel(r.manches, 'chanson')} à compléter, 2 jokers chacun.`),
   blind: (r) => `${r.playlist ? `${r.titres} morceaux de la playlist « ${r.playlist.titre} ».` : 'L’hôte choisit la playlist.'}`,

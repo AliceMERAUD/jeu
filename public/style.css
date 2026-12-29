@@ -1487,3 +1487,17 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .robots { margin: .8rem 0; padding: .8rem .9rem; border-radius: 1.1rem; background: #E6F0FF; }
 .robots p { margin: 0 0 .5rem; } .robots .note { margin: .5rem 0 0; }
 .bot-note { margin: 0 0 .6rem; text-align: center; }
+
+/* Le voisin de siège : expressions et « 4 à la suite » */
+.expression-mouton { font-style: italic; }
+.serie-mouton { display: grid; gap: .45rem; list-style: none; text-align: left; font-size: 1.05rem; }
+.saisie-serie { display: grid; gap: .7rem; width: 100%; margin: 0 0 .8rem; }
+.saisie-serie label { display: grid; gap: .2rem; }
+.saisie-serie label span { font-size: 1.05rem; font-weight: 700; }
+.saisie-serie input { width: 100%; }
+.serie-reponses { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .35rem; }
+.serie-reponses li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; align-items: center; padding: .45rem .6rem; border-radius: .8rem; background: #fff; }
+.serie-reponses li small { grid-column: 1 / -1; color: var(--doux); }
+.serie-reponses li span { display: flex; flex-wrap: wrap; gap: .2rem .8rem; }
+.serie-reponses li b { font-size: 1.1rem; }
+.serie-reponses li.ok b { color: #3E8E12; } .serie-reponses li.rate b { color: #C62E2E; }

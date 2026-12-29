@@ -1,9 +1,9 @@
 // Garde le site en mémoire : le mode « un seul téléphone » marche sans réseau.
-const CACHE = 'fou-du-bus-73';
+const CACHE = 'fou-du-bus-74';
 const FICHIERS = [
   '/', '/style.css', '/manifest.webmanifest', '/icons/icone.svg', '/icons/icone-192.png',
   '/vendor/preact-htm.js', '/js/app.js', '/js/ui.js', '/js/liaison.js', '/js/images.js',
-  '/js/jeux/index.js', '/js/jeux/meuhte.js', '/js/jeux/mouton.js', '/js/jeux/questions.js', '/js/jeux/credits.js', '/js/jeux/paroles.js', '/js/jeux/chansons.js', '/js/jeux/son.js', '/js/jeux/encheresduo.js', '/js/jeux/phares.js', '/js/jeux/encheres.js', '/js/jeux/dernier.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/duo.js', '/js/jeux/unique.js', '/js/jeux/bus.js', '/js/jeux/boite.js', '/js/jeux/contenus.js',
+  '/js/jeux/index.js', '/js/jeux/meuhte.js', '/js/jeux/mouton.js', '/js/jeux/questions.js', '/js/jeux/expressions.js', '/js/jeux/credits.js', '/js/jeux/paroles.js', '/js/jeux/chansons.js', '/js/jeux/son.js', '/js/jeux/encheresduo.js', '/js/jeux/phares.js', '/js/jeux/encheres.js', '/js/jeux/dernier.js', '/js/jeux/mots.js', '/js/jeux/texte.js', '/js/jeux/commun.js', '/js/jeux/pieges.js', '/js/jeux/duo.js', '/js/jeux/unique.js', '/js/jeux/bus.js', '/js/jeux/boite.js', '/js/jeux/contenus.js',
   '/js/jeux/qui.js', '/js/jeux/billet.js', '/js/jeux/dix.js', '/js/jeux/bingo.js', '/js/jeux/blind.js',
   '/js/jeux/palmares.js', '/js/jeux/trajet.js', '/js/jeux/killer.js', '/js/jeux/valise.js', '/js/jeux/bac.js', '/js/jeux/code.js', '/js/jeux/ia.js', '/js/jeux/cinq.js', '/js/jeux/arrets.js', '/js/jeux/reseau.js', '/js/jeux/modules.js', '/js/jeux/enigmes.js', '/js/jeux/imposteur.js', '/js/jeux/minis.js', '/js/jeux/minis2.js',
   '/js/ecrans/accueil.js', '/js/ecrans/meuhte.js', '/js/ecrans/credits.js', '/js/ecrans/mouton.js', '/js/ecrans/paroles.js', '/js/ecrans/son.js', '/js/ecrans/encheresduo.js', '/js/ecrans/phares.js', '/js/ecrans/encheres.js', '/js/ecrans/dernier.js', '/js/ecrans/choix.js', '/js/ecrans/commentaires.js', '/js/ecrans/reglages.js', '/js/ecrans/local.js', '/js/ecrans/salon.js', '/js/ecrans/chat.js',
