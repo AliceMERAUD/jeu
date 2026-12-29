@@ -190,7 +190,7 @@ export class Salon {
   }
 
   memoriser() {
-    if (this.partie) this.vus = [...new Set([...this.vus, ...this.partie.vus])].slice(-1500);
+    if (this.partie) this.vus = [...new Set([...this.vus, ...(this.partie.vus ?? [])])].slice(-1500); // un jeu sans liste de déjà-vus ne bloque rien
   }
 
   jouer(joueur, action) {

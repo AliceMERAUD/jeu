@@ -40,8 +40,9 @@ export const mouton = {
     const equipes = [];
     for (let i = 0; i < ids.length; i += 2) equipes.push({ joueurs: ids.slice(i, i + 2), abri: 0, pot: 0 });
     if (equipes.at(-1).joueurs.length === 1) { const seul = equipes.pop().joueurs[0]; equipes.at(-1).joueurs.push(seul); } // impair : un trio
-    const paquet = [...melanger(s.perso, ctx.rand), ...melanger(QUESTIONS.map((x) => x.q).filter((q) => !s.perso.includes(q)), ctx.rand)];
-    const etat = { jeu: 'mouton', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, equipes, paquet, carte: 0, total: s.cartes, historique: [], phase: 'reponse', fin: null };
+    const deja = new Set(ctx.vus ?? []), base = melanger(QUESTIONS.map((x) => x.q).filter((q) => !s.perso.includes(q)), ctx.rand);
+    const paquet = [...melanger(s.perso, ctx.rand), ...base.filter((q) => !deja.has('q|' + q)), ...base.filter((q) => deja.has('q|' + q))]; // les questions déjà posées passent en dernier
+    const etat = { jeu: 'mouton', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, equipes, paquet, carte: 0, total: s.cartes, historique: [], vus: [], phase: 'reponse', fin: null };
     nouvelleCarte(etat, ctx);
     return etat;
   },
@@ -120,7 +121,8 @@ function nouvelleCarte(etat, ctx) {
   if (!etat.paquet.length) etat.paquet = melanger(QUESTIONS.map((x) => x.q), ctx.rand);
   etat.carte++;
   for (const e of etat.equipes) Object.assign(e, { pareilPar: [], abri_choix: [], auto: false, ok: false, pareil: false });
-  Object.assign(etat, { question: etat.paquet.shift(), reponses: {}, phase: 'reponse', fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
+  const question = etat.paquet.shift();
+  Object.assign(etat, { question, reponses: {}, phase: 'reponse', vus: [...(etat.vus ?? []), 'q|' + question], fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
 }
 
 function verifier(etat, ctx) {

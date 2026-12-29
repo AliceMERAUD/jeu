@@ -35,8 +35,9 @@ export const meuhte = {
   creer(joueurs, reglages, ctx) {
     const s = this.reglages(reglages), ids = joueurs.map((j) => j.id);
     if (ids.length < 3) refuser('Il faut au moins 3 joueurs.');
-    const paquet = [...melanger(s.perso, ctx.rand), ...melanger(QUESTIONS.map((x) => x.q).filter((q) => !s.perso.includes(q)), ctx.rand)];
-    const etat = { jeu: 'meuhte', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, paquet, manche: 0, points: {}, vache: null, historique: [], phase: 'reponse', fin: null };
+    const deja = new Set(ctx.vus ?? []), base = melanger(QUESTIONS.map((x) => x.q).filter((q) => !s.perso.includes(q)), ctx.rand);
+    const paquet = [...melanger(s.perso, ctx.rand), ...base.filter((q) => !deja.has('q|' + q)), ...base.filter((q) => deja.has('q|' + q))]; // les questions déjà posées passent en dernier
+    const etat = { jeu: 'meuhte', reglages: s, local: !!ctx.local, joueurs: joueurs.map(({ id, nom }) => ({ id, nom })), ordre: ids, paquet, manche: 0, points: {}, vache: null, historique: [], vus: [], phase: 'reponse', fin: null };
     nouvelle(etat, ctx);
     return etat;
   },
@@ -127,7 +128,7 @@ function issue(etat) {
 function nouvelle(etat, ctx) {
   if (!etat.paquet.length) etat.paquet = melanger(QUESTIONS.map((x) => x.q), ctx.rand);
   etat.manche++;
-  Object.assign(etat, { question: etat.paquet.shift(), reponses: {}, groupes: [], phase: 'reponse', fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
+  Object.assign(etat, { vus: [...(etat.vus ?? []), 'q|' + etat.paquet[0]], question: etat.paquet.shift(), reponses: {}, groupes: [], phase: 'reponse', fin: etat.local ? null : ctx.maintenant + etat.reglages.duree * 1000 });
 }
 
 function verifier(etat, ctx) {

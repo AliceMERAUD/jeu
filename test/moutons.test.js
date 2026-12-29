@@ -71,3 +71,11 @@ test('crédits : chaque jeu dit de quoi il s’inspire', async () => {
   for (const id of [...Object.keys(JEUX), 'trajet', 'killer', 'bingo']) assert.ok(CREDITS[id], `crédits manquants : ${id}`);
   assert.equal(CREATRICE, 'Alice'); assert.equal(dapres(CREDITS.encheres), 'D’après For Sale, de Stefan Dorra (1997).');
 });
+
+test('mouton et meuhte : les questions déjà posées passent en dernier', () => {
+  for (const jeu of [mouton, meuhte]) {
+    const e = jeu.creer(gens(4), {}, ctx()); assert.deepEqual(e.vus, ['q|' + e.question], jeu.id);
+    const f = jeu.creer(gens(4), {}, ctx({ vus: QUESTIONS.slice(0, 400).map((x) => 'q|' + x.q) }));
+    assert.ok(QUESTIONS.slice(400).some((x) => x.q === f.question), `${jeu.id} : une question pas encore vue`);
+  }
+});

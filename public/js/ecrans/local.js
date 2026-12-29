@@ -81,7 +81,7 @@ export function Local({ avertir, quitter, voulu }) {
     }
   };
   const ranger = () => {
-    if (e.partie) e.vus = [...new Set([...e.vus, ...e.partie.vus])].slice(-1500);
+    if (e.partie) e.vus = [...new Set([...e.vus, ...(e.partie.vus ?? [])])].slice(-1500);
     e.partie = null;
   };
   const lancer = () => essayer(() => {
