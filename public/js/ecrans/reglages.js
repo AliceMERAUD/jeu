@@ -225,8 +225,8 @@ const RESUMES = {
   ia: (r) => `Départ au niveau ${r.niveau}, temps ${{ tranquille: 'tranquille', normal: 'normal', rapide: 'serré' }[r.vitesse]}${r.partage ? ', manuel partagé' : ''}.`,
   imposteur: (r) => `${r.imposteurs > 1 ? `${r.imposteurs} imposteurs` : 'Un imposteur'} par mini-jeu, ${r.manches} mini-jeux.`,
   son: (r) => `${pluriel(r.manches, 'manche')}, une chanson chacun par manche.`,
-  mouton: (r) => `${pluriel(r.cartes, 'carte')}, en équipes de voisins.`,
-  meuhte: (r) => `Le premier à ${r.but} points, sans la vache rose.`,
+  mouton: (r) => `${pluriel(r.cartes, 'carte')}, en équipes de voisins de siège.`,
+  meuhte: (r) => `Le premier à ${r.but} points, sans être sur le strapontin.`,
   paroles: (r) => (r.source === 'deezer' ? (r.playlist ? `${pluriel(Math.min(r.manches, r.playlist.nb), 'chanson')} de la playlist « ${r.playlist.titre} », coupées à 20 secondes.` : 'L’hôte choisit la playlist.') : `${pluriel(r.manches, 'chanson')} à compléter, 2 jokers chacun.`),
   blind: (r) => `${r.playlist ? `${r.titres} morceaux de la playlist « ${r.playlist.titre} ».` : 'L’hôte choisit la playlist.'}`,
 };

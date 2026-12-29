@@ -16,7 +16,7 @@ test('la base de questions : grande, sans doublon, avec des réponses', () => {
   assert.ok(JEUX.mouton && JEUX.meuhte);
 });
 
-test('mouton mouton : voisins en équipe, cagnotte, mise à l’abri, perte', () => {
+test('voisin de siège : voisins en équipe, tickets en poche, compostés, envolés', () => {
   const e = mouton.creer(gens(5), {}, ctx());
   assert.deepEqual(e.equipes.map((q) => q.joueurs), [['j0', 'j1'], ['j2', 'j3', 'j4']], 'voisins dans l’ordre, un trio si impair');
   const r = (p, t) => mouton.agir(e, p, { type: 'repondre', texte: t }, ctx());
@@ -43,12 +43,12 @@ test('mouton mouton : voisins en équipe, cagnotte, mise à l’abri, perte', ()
   mouton.agir(l, 'j0', { type: 'suivant', carte: 1 }, ctx()); assert.equal(l.equipes[1].abri, 1); assert.equal(l.equipes[0].abri, 0);
 });
 
-test('meuhte : la majorité marque, égalité = personne, la vache rose bloque la victoire', () => {
+test('meuhte : la majorité marque, égalité = personne, le strapontin bloque la victoire', () => {
   const e = meuhte.creer(gens(5), { but: 4 }, ctx());
   const tour = (rep) => { rep.forEach((t, i) => meuhte.agir(e, 'j' + i, { type: 'repondre', texte: t }, ctx())); };
   tour(['vanille', 'Vanille', 'la vanille', 'chocolat', 'pistache']);
   assert.equal(e.phase, 'revele'); const v = meuhte.vue(e, 'j0');
-  assert.equal(v.groupes[0].joueurs.length, 3); assert.deepEqual(v.issue.gagnants, ['j0', 'j1', 'j2']); assert.equal(v.issue.vache, null, 'deux personnes seules : pas de vache');
+  assert.equal(v.groupes[0].joueurs.length, 3); assert.deepEqual(v.issue.gagnants, ['j0', 'j1', 'j2']); assert.equal(v.issue.vache, null, 'deux personnes seules : pas de strapontin');
   meuhte.agir(e, 'j0', { type: 'suivant', manche: 1 }, ctx()); assert.deepEqual(e.points, { j0: 1, j1: 1, j2: 1 });
   tour(['a', 'a', 'b', 'b', 'c']); assert.deepEqual(meuhte.vue(e, 'j0').issue, { gagnants: [], vache: 'j4' }, 'égalité en tête');
   meuhte.agir(e, 'j0', { type: 'suivant', manche: 2 }, ctx()); assert.equal(e.vache, 'j4');
@@ -59,7 +59,7 @@ test('meuhte : la majorité marque, égalité = personne, la vache rose bloque l
   meuhte.agir(e, 'j0', { type: 'separer' }, ctx()); assert.equal(meuhte.vue(e, 'j0').groupes[0].joueurs.length, 2);
   meuhte.agir(e, 'j0', { type: 'fusionner', a: i, b: j }, ctx()); meuhte.agir(e, 'j0', { type: 'suivant', manche: 3 }, ctx());
   e.points.j4 = 9; e.points.j0 = 3; tour(['x', 'x', 'x', 'y', 'z']); meuhte.agir(e, 'j0', { type: 'suivant', manche: 4 }, ctx());
-  assert.equal(e.phase, 'fin', 'j0 atteint 4'); assert.deepEqual(meuhte.vainqueurs(e), ['j0'], 'j4 a 9 points mais la vache rose');
+  assert.equal(e.phase, 'fin', 'j0 atteint 4'); assert.deepEqual(meuhte.vainqueurs(e), ['j0'], 'j4 a 9 points mais le strapontin');
   // un seul téléphone : chacun écrit à son tour
   const l = meuhte.creer(gens(3), {}, ctx({ local: true }));
   for (const [p, t] of [['j0', 'a'], ['j1', 'a'], ['j2', 'b']]) meuhte.agir(l, 'j0', { type: 'repondre', qui: p, texte: t }, ctx());
@@ -72,7 +72,7 @@ test('crédits : chaque jeu dit de quoi il s’inspire', async () => {
   assert.equal(CREATRICE, 'Alice'); assert.equal(dapres(CREDITS.encheres), 'D’après For Sale, de Stefan Dorra (1997).');
 });
 
-test('mouton et meuhte : les questions déjà posées passent en dernier', () => {
+test('voisin de siège et comme tout le bus : les questions déjà posées passent en dernier', () => {
   for (const jeu of [mouton, meuhte]) {
     const e = jeu.creer(gens(4), {}, ctx()); assert.deepEqual(e.vus, ['q|' + e.question], jeu.id);
     const f = jeu.creer(gens(4), {}, ctx({ vus: QUESTIONS.slice(0, 400).map((x) => 'q|' + x.q) }));

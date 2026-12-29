@@ -1,6 +1,6 @@
-// Mouton mouton (d'après Mouton Mouton, ATM Gaming) : réponds exactement comme ton partenaire, la personne assise à côté de toi.
-// Les équipes se font avec les voisins, dans l'ordre de la liste. Chaque réponse pareille remplit la cagnotte de l'équipe ;
-// on la met à l'abri, ou on continue pour en gagner plus… et à la moindre différence, la cagnotte est perdue.
+// Le voisin de siège (d'après Mouton Mouton, ATM Gaming) : réponds exactement comme ton partenaire, la personne assise à côté de toi.
+// Les équipes se font avec les voisins de siège, dans l'ordre de la liste. Chaque réponse pareille donne un ticket « en poche » (pot) ;
+// on le composte (abri : gagné pour de bon), ou on continue pour en gagner plus… et à la moindre différence, les tickets en poche s'envolent.
 import { refuser, entier, melanger, presents, faire, lignesValides } from './commun.js';
 import { propre } from './texte.js';
 import { QUESTIONS, pareil, reponseRobot } from './questions.js';
@@ -8,8 +8,8 @@ import { QUESTIONS, pareil, reponseRobot } from './questions.js';
 export const mouton = {
   id: 'mouton',
   famille: 'Ambiance',
-  nom: 'Mouton mouton',
-  resume: 'Réponds exactement comme ton voisin. Chaque réponse pareille remplit votre cagnotte : mettez-la à l’abri, ou risquez tout pour en gagner plus.',
+  nom: 'Le voisin de siège',
+  resume: 'Réponds exactement comme ton voisin de siège. Chaque réponse pareille vous donne un ticket : compostez-les pour les garder, ou risquez-les pour en gagner plus.',
   min: 3,
   max: 16,
   equipes: false,
@@ -19,14 +19,14 @@ export const mouton = {
     '## Le principe',
     'Vous jouez en équipes de deux : ton partenaire, c’est la personne assise à côté de toi. Les équipes se font dans l’ordre de la liste des joueurs : 1 avec 2, 3 avec 4… Placez-vous dans le bus dans cet ordre. Si vous êtes un nombre impair, la dernière équipe a trois joueurs.',
     'À chaque carte, une question s’affiche : « Un fruit jaune », « Une pizza sans… ». Sans vous parler, écrivez chacun votre réponse. Le but : écrire exactement la même chose que ton partenaire.',
-    '## La cagnotte',
-    'Si vos réponses sont pareilles, votre cagnotte gagne 1 point. Vous pouvez alors la mettre à l’abri (les points sont gagnés pour de bon) ou continuer pour la faire grossir.',
-    'Mais si vos réponses sont différentes, toute la cagnotte qui n’est pas à l’abri est perdue !',
-    'Pour mettre à l’abri, les deux partenaires doivent le choisir. Sinon, on continue.',
+    '## Les tickets',
+    'Si vos réponses sont pareilles, vous gagnez 1 ticket, que vous gardez en poche. Vous pouvez alors composter vos tickets (ils sont gagnés pour de bon) ou continuer pour en avoir plus en poche.',
+    'Mais si vos réponses sont différentes, tous les tickets en poche s’envolent ! Ceux qui sont compostés restent.',
+    'Pour composter, les deux voisins doivent le choisir. Sinon, on continue.',
     '## Pareil ou pas ?',
     'Le jeu accepte les petites fautes, les accents, les articles et le pluriel. Si le jeu dit « différent » alors que c’est pareil (« coca » et « coca-cola »), touchez tous les deux « C’est pareil ».',
     '## Fin de la partie',
-    'Après la dernière carte, la cagnotte restante est mise à l’abri. L’équipe qui a le plus de points gagne.',
+    'Après la dernière carte, les tickets en poche sont compostés. L’équipe qui a le plus de tickets gagne.',
     'Un seul téléphone : comptez « 3, 2, 1 » et dites votre réponse à voix haute en même temps que votre partenaire, puis touchez votre équipe si c’était pareil.',
   ],
 
@@ -142,7 +142,7 @@ function reveler(etat) {
 }
 const majOk = (etat) => { for (const e of etat.equipes) e.ok = e.auto || e.joueurs.every((p) => e.pareilPar.includes(p)); };
 
-/** Fin de la carte : chaque équipe pareille gagne 1 point de cagnotte (et le met à l'abri si tous l'ont choisi) ; les autres perdent leur cagnotte. */
+/** Fin de la carte : chaque équipe pareille gagne 1 ticket en poche (et composte tout si tous l'ont choisi) ; les autres perdent leur cagnotte. */
 function conclure(etat, ctx) {
   for (const e of etat.equipes) {
     const ok = etat.local ? e.pareil : e.auto || e.joueurs.every((p) => e.pareilPar.includes(p));

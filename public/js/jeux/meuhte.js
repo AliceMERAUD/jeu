@@ -1,6 +1,6 @@
-// Meuhte (d'après Meuhte / Herd Mentality, de Dan Penn et Rich Coombes) : réponds comme la majorité du bus.
+// Comme tout le bus (d'après Meuhte / Herd Mentality, de Dan Penn et Rich Coombes) : réponds comme la majorité du bus.
 // La plus grosse réponse (sans égalité) rapporte 1 point à chacun de ceux qui l'ont donnée. Celui qui est seul avec sa réponse
-// prend la vache rose : tant qu'il l'a, il ne peut pas gagner.
+// prend le strapontin : tant qu'il l'a, il ne peut pas gagner.
 import { refuser, entier, melanger, presents, faire, lignesValides } from './commun.js';
 import { propre } from './texte.js';
 import { QUESTIONS, pareil, reponseRobot } from './questions.js';
@@ -8,8 +8,8 @@ import { QUESTIONS, pareil, reponseRobot } from './questions.js';
 export const meuhte = {
   id: 'meuhte',
   famille: 'Ambiance',
-  nom: 'Meuhte',
-  resume: 'Pense comme le troupeau : la réponse la plus donnée rapporte des points. Mais si tu es seul avec ta réponse, tu prends la vache rose.',
+  nom: 'Comme tout le bus',
+  resume: 'Pense comme tout le bus : la réponse la plus donnée rapporte des points. Mais si tu es seul avec ta réponse, tu prends le strapontin.',
   min: 3,
   max: 20,
   equipes: false,
@@ -20,11 +20,11 @@ export const meuhte = {
     '## Les points',
     'La réponse donnée par le plus de monde rapporte 1 point à chacun de ceux qui l’ont écrite. S’il y a égalité pour la première place, personne ne marque.',
     'Le jeu regroupe les réponses pareilles (accents, articles, pluriel, petites fautes). L’hôte peut aussi regrouper deux réponses qui veulent dire la même chose : il touche l’une, puis l’autre.',
-    '## La vache rose',
-    'Si une seule personne a une réponse que personne d’autre n’a donnée, elle prend la vache rose. Elle la garde jusqu’à ce que quelqu’un d’autre se retrouve seul à son tour.',
-    'Tant que tu as la vache rose, tu peux marquer des points, mais tu ne peux pas gagner.',
+    '## Le strapontin',
+    'Si une seule personne a une réponse que personne d’autre n’a donnée, elle prend le strapontin, le petit siège pliant tout seul près de la porte. Elle le garde jusqu’à ce que quelqu’un d’autre se retrouve seul à son tour.',
+    'Tant que tu es sur le strapontin, tu peux marquer des points, mais tu ne peux pas gagner.',
     '## Gagner',
-    'Le premier qui atteint le nombre de points choisi (8 de base) sans avoir la vache rose gagne.',
+    'Le premier qui atteint le nombre de points choisi (8 de base) sans être sur le strapontin gagne.',
     'Un seul téléphone : on se passe le téléphone pour écrire chacun sa réponse en secret.',
   ],
 
@@ -116,7 +116,7 @@ function grouper(etat) {
   return trier(g);
 }
 
-/** Qui marque (la plus grosse réponse, sans égalité, d'au moins 2 personnes) et qui prend la vache rose (seul avec sa réponse). */
+/** Qui marque (la plus grosse réponse, sans égalité, d'au moins 2 personnes) et qui prend le strapontin (seul avec sa réponse). */
 function issue(etat) {
   const g = etat.groupes, [a, b] = g;
   const gagnants = a && a.joueurs.length >= 2 && (!b || b.joueurs.length < a.joueurs.length) ? [...a.joueurs] : [];
