@@ -15,6 +15,8 @@ import { ia } from './ia.js';
 import { cinq } from './cinq.js';
 import { arrets } from './arrets.js';
 import { reseau } from './reseau.js';
+import { meuhte } from './meuhte.js';
+import { mouton } from './mouton.js';
 import { paroles } from './paroles.js';
 import { son } from './son.js';
 import { encheresTous } from './encheresduo.js';
@@ -28,7 +30,7 @@ export const FONDS = {
   killer: { id: 'killer', nom: 'Le killer du bus' },
   bingo: { id: 'bingo', nom: 'Bingo de la fenêtre', ajouts: { quoi: 'chose à voir', exemple: 'La voiture de ma tante' } },
 };
-export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres: encheresTous, dernier, ia, code, qui, dix, valise, blind, son, paroles };
+export const JEUX = { pieges, unique, bac, imposteur, boite, billet, bus, cinq, arrets, reseau, phares, encheres: encheresTous, dernier, ia, code, qui, dix, valise, blind, son, paroles, mouton, meuhte };
 /** L'ordre des familles dans les menus. */
 export const FAMILLES = ['Ambiance', 'Bluff', 'Mots', 'Réflexion'];
 

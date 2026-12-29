@@ -1,5 +1,6 @@
 // Choisir un jeu, et lire ses règles.
 import { html, pluriel, useEffect, useState } from '../ui.js';
+import { CREDITS, de } from '../jeux/credits.js';
 import { JEUX, FAMILLES, jouable, selon, combien } from '../jeux/index.js';
 import { REGLES } from '../jeux/killer.js';
 import { REGLES as REGLES_BINGO } from '../jeux/bingo.js';
@@ -40,8 +41,15 @@ export function plusVote(votes) {
 }
 
 
+/** Le jeu de société dont il s'inspire, mis en avant sur chaque fiche. */
+export function Inspire({ id, aussi }) {
+  const c = CREDITS[id];
+  if (!c) return null;
+  return html`<p class="inspire">${c.libre ? c.libre : html`D’après <b>${c.jeu}</b>, ${de(c.par)}${c.par}${c.chez ? ` (${c.chez})` : ''}.`}${aussi && c.aussi ? ` ${c.aussi}` : ''}</p>`;
+}
+
 /** La page d'un jeu : l'animation d'abord, puis son nom. */
-export const FicheJeu = ({ jeu: brut, nb }) => { const jeu = selon(brut, nb); return html`<${Demo} id=${jeu.demo ?? jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${jeu.combien ?? (jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu))}. ${jeu.resume}</p></div>`; };
+export const FicheJeu = ({ jeu: brut, nb }) => { const jeu = selon(brut, nb); return html`<${Demo} id=${jeu.demo ?? jeu.id} /><div class="titre-jeu"><h1>${jeu.nom}</h1><p>${jeu.combien ?? (jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu))}. ${jeu.resume}</p><${Inspire} id=${brut.id} /></div>`; };
 
 /** Les règles, dans une feuille qui monte du bas. L'animation d'abord, le texte complet juste derrière.
  *  jeu : null pour la liste de tous les jeux. ecrit : ouvrir directement le texte. action : { texte, faire } pour le gros bouton. */
@@ -55,7 +63,7 @@ export function PanneauRegles({ jeu: depart, fermer, ecrit = false, action, note
   if (!jeu) return html`<div class="par-dessus feuille" role="dialog" aria-label="Tous les jeux">${tete('Tous les jeux')}<${GrilleJeux} nb=${nb} fond onJeu=${ouvrir} /></div>`;
   return html`<div key=${`${id}${texte}`} class="par-dessus feuille" role="dialog" aria-label=${`Règles : ${jeu.nom}`}>
     ${tete(jeu.nom)}
-    ${texte ? parties(jeu.regles).map(({ titre, l }, i) => html`${titre && html`<h3 key=${`t${i}`} class="titre-regles">${titre}</h3>`}<ol key=${i} class=${'suite-regles' + (titre && l.length < 2 ? ' seule' : '')}>${l.map((r) => html`<li>${r}</li>`)}</ol>`) : html`<${Demo} id=${jeu.demo ?? jeu.id} /><p class="note">${jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu)}. ${jeu.resume}</p>`}${note?.(jeu)}
+    ${texte ? parties(jeu.regles).map(({ titre, l }, i) => html`${titre && html`<h3 key=${`t${i}`} class="titre-regles">${titre}</h3>`}<ol key=${i} class=${'suite-regles' + (titre && l.length < 2 ? ' seule' : '')}>${l.map((r) => html`<li>${r}</li>`)}</ol>`) : html`<${Demo} id=${jeu.demo ?? jeu.id} /><p class="note">${jeu.combien ?? (jeu.demo ? 'À 2 joueurs, en équipe' : combien(jeu))}. ${jeu.resume}</p>`}<${Inspire} id=${id} aussi=${texte} />${note?.(jeu)}
     <footer class="barre-bas">${a ? html`<button class="principal large" onClick=${a.faire}>${a.texte}</button>` : html`<button class="principal large" onClick=${fermer}>J’ai compris</button>`}
       ${!ecrit && html`<button class="lien" onClick=${() => lire(!texte)}>${texte ? 'Revoir l’animation' : 'Règles détaillées'}</button>`}
       ${!depart && html`<button class="lien" onClick=${() => { lire(false); ouvrir(null); }}>Voir un autre jeu</button>`}</footer></div>`;

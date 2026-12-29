@@ -30,7 +30,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (chemin === '/sante') return res.end('ok');
       if (chemin.startsWith('/api/')) return await api(req, res, chemin);
       if (chemin === '/admin') chemin = '/admin.html';
-      if (chemin === '/' || chemin === '/commentaires' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
+      if (chemin === '/' || chemin === '/commentaires' || chemin === '/credits' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
       if (!fichier.startsWith(RACINE + path.sep) || !type) throw new Error('introuvable');

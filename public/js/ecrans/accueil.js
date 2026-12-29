@@ -14,7 +14,7 @@ const Car = () => html`<svg class="car" viewBox="0 0 390 72" preserveAspectRatio
 
 const VITRINE = ['qui', 'dix', 'valise', 'imposteur', 'pieges', 'cinq', 'ia'];
 
-export function Accueil({ l, codeLien, local, commenter, enCours }) {
+export function Accueil({ l, codeLien, local, commenter, credits, enCours }) {
   const [enLigne, ouvrir] = useState(!!codeLien), [regles, montrer] = useState(null); // regles : true pour la liste, ou l'id d'un jeu
   return html`<main class="accueil">
     <h1>Fou du bus</h1>
@@ -26,6 +26,7 @@ export function Accueil({ l, codeLien, local, commenter, enCours }) {
       <button class="principal clair large" onClick=${() => local()}>${enCours ? 'Reprendre la partie' : 'Un seul téléphone'}</button>
       <button class="principal large" onClick=${() => ouvrir(true)}>Chacun son téléphone</button>
     </section>
+    <p class="signature">Une idée d’<b>Alice</b>, d’après des jeux de société qu’on adore. <button class="lien" onClick=${credits}>Voir les crédits</button></p>
     ${regles && html`<${PanneauRegles} jeu=${INFOS[regles]} fermer=${() => montrer(null)} action=${(j) => (j?.enLigne ? { texte: 'Jouer, chacun son téléphone', faire: () => { montrer(null); ouvrir(true); } } : j && !j.fond && !enCours ? { texte: 'Y jouer sur ce téléphone', faire: () => local(j.id) } : null)} note=${(j) => j.fond && html`<p class="note">Il se lance depuis l’écran où on choisit un jeu.</p>`} />`}
     ${enLigne && html`<${EnLigne} l=${l} codeLien=${codeLien} fermer=${() => ouvrir(false)} />`}
   </main>`;

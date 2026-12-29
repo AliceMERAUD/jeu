@@ -5,6 +5,7 @@ import { Accueil } from './ecrans/accueil.js';
 import { Local } from './ecrans/local.js';
 import { Salon } from './ecrans/salon.js';
 import { Commentaires } from './ecrans/commentaires.js';
+import { Credits } from './ecrans/credits.js';
 
 const codeLien = /^\/([a-z]{4})$/i.exec(location.pathname)?.[1].toUpperCase() ?? null;
 
@@ -12,6 +13,7 @@ function App() {
   const l = useLiaison();
   const [local, jouerLocal] = useState(false);
   const [commente, commenter] = useState(location.pathname === '/commentaires');
+  const [credits, voirCredits] = useState(location.pathname === '/credits');
   const [avis, poser] = useState(null), [ecrit, ecrire] = useState(false); // ecrit : le panneau des commentaires, par-dessus la page
   const avertir = (message) => poser((a) => ({ message, n: (a?.n ?? 0) + 1 }));
 
@@ -22,14 +24,15 @@ function App() {
   useEffect(() => { if (l.avis) avertir(l.avis.message); }, [l.avis?.n]);
   useEffect(() => {
     if (l.salon) history.replaceState(null, '', '/' + l.salon.code);
-    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', commente ? '/commentaires' : '/');
-  }, [l.salon?.code, l.statut, commente]);
+    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', commente ? '/commentaires' : credits ? '/credits' : '/');
+  }, [l.salon?.code, l.statut, commente, credits]);
 
   let ecran;
   if (l.salon) ecran = html`<${Salon} l=${l} />`;
   else if (commente) ecran = html`<${Commentaires} quitter=${() => { commenter(false); scrollTo(0, 0); }} />`;
+  else if (credits) ecran = html`<${Credits} quitter=${() => { voirCredits(false); scrollTo(0, 0); }} />`;
   else if (local) ecran = html`<${Local} avertir=${avertir} voulu=${typeof local === 'string' ? local : null} quitter=${() => jouerLocal(false)} />`;
-  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
+  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} credits=${() => { voirCredits(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
   const sujet = l.partie?.jeu ?? l.salon?.choix ?? (local ? memoire.lire('fdb.local')?.choix : '');
   return html`${ecran}${!commente && html`<footer class="pied"><button class="lien" onClick=${() => ecrire(true)}>Mettre tes idées ou commentaires</button></footer>`}
     ${ecrit && html`<${Commentaires} dessus sujet=${sujet} quitter=${() => ecrire(false)} />`}<${Avis} avis=${avis} />`;

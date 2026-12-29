@@ -22,6 +22,8 @@ import { PanneauPalmares, Podium } from './palmares.js';
 import { couronnes } from '../jeux/palmares.js';
 import { ArretsSalon } from './arrets.js';
 import { ReseauSalon } from './reseau.js';
+import { MeuhteSalon } from './meuhte.js';
+import { MoutonSalon } from './mouton.js';
 import { ParolesSalon } from './paroles.js';
 import { SonSalon } from './son.js';
 import { EncheresDuoSalon } from './encheresduo.js';
@@ -32,7 +34,7 @@ import { Chat, ReglagesChat } from './chat.js';
 import { AccesTrajet, PanneauTrajet } from './trajet.js';
 import { AccesKiller, PanneauKiller } from './killer.js';
 
-const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, paroles: ParolesSalon, son: SonSalon, encheresduo: EncheresDuoSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
+const ECRANS = { pieges: PiegesSalon, arrets: ArretsSalon, reseau: ReseauSalon, meuhte: MeuhteSalon, mouton: MoutonSalon, paroles: ParolesSalon, son: SonSalon, encheresduo: EncheresDuoSalon, phares: PharesSalon, encheres: EncheresSalon, dernier: DernierSalon, unique: UniqueSalon, bus: BusSalon, boite: BoiteSalon, qui: QuiSalon, billet: BilletSalon, dix: DixSalon, blind: BlindSalon, valise: ValiseSalon, bac: BacSalon, code: CodeSalon, ia: IaSalon, cinq: CinqSalon, imposteur: ImposteurSalon };
 
 async function inviter(code, avertir) {
   const url = `${location.origin}/${code}`;

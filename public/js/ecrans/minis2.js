@@ -128,8 +128,9 @@ function Tickets({ d, aide, fini, avance }) {
 
 function Horaires({ d, aide, fini, avance }) {
   const { i, q, reste, flash, repondre, score } = useQuiz(d, d.questions, fini, avance);
-  return html`<${Jauge} v=${reste} /><div key=${i} class=${`fiche-horaire ${flash}`}><p>Il est <strong>${heure(q.maintenant)}</strong></p><ul>${q.departs.map((x) => html`<li key=${x}>${heure(x)}</li>`)}</ul></div>
-    <p class="attente">Le prochain bus ?</p><div class="quatre">${q.choix.map((x) => html`<button key=${x} class=${'simple' + (aide && x === q.bon ? ' gros' : '')} onPointerDown=${() => repondre(x === q.bon)}>${heure(x)}</button>`)}</div><p class="note">${pluriel(score, 'point')}</p>`;
+  // une seule fiche : les horaires sont les boutons (avant, ils apparaissaient deux fois)
+  return html`<${Jauge} v=${reste} /><div key=${i} class=${`fiche-horaire ${flash}`}><p>Il est <strong>${heure(q.maintenant)}</strong>. Le prochain bus ?</p>
+    <div class="horaires-boutons">${q.departs.map((x) => html`<button key=${x} class=${'simple' + (aide && x === q.bon ? ' gros' : '')} onPointerDown=${() => repondre(x === q.bon)}>${heure(x)}</button>`)}</div></div><p class="note">${pluriel(score, 'point')}</p>`;
 }
 
 function Lignes({ d, aide, fini, avance }) {
