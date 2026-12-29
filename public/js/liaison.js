@@ -18,7 +18,7 @@ export const liaison = {
   chat: { messages: [], lu: 0, ouvert: false, coupe: memoire.lire(COUPE, false) },
 
   session: () => memoire.lire(CLE),
-  creer(nom) { ouvrir({ t: 'creer', nom }); },
+  creer(nom, robots = false) { ouvrir({ t: 'creer', nom, ...(robots && { robots: true }) }); },
   rejoindre(code, nom) {
     const s = memoire.lire(CLE);
     ouvrir({ t: 'entrer', code, nom, jeton: s?.code === code ? s.jeton : undefined });

@@ -49,6 +49,18 @@ export const dernier = {
     return etat;
   },
 
+  /** Robot : la carte qui se range juste derrière une ligne courte ; sinon sa plus petite. */
+  robot(etat, pid, rand = Math.random) {
+    const main = etat.mains[pid];
+    if (etat.phase !== 'jeu' || !main?.length || etat.choix[pid] !== undefined) return null;
+    let mieux = null, ecart = Infinity;
+    for (const n of main) {
+      const l = etat.lignes.filter((x) => x.at(-1) < n).sort((x, y) => y.at(-1) - x.at(-1))[0];
+      if (l && l.length < 5 && n - l.at(-1) < ecart) { ecart = n - l.at(-1); mieux = n; }
+    }
+    return { type: 'jouer', n: mieux ?? (rand() < 0.5 ? main[0] : main[Math.floor(rand() * main.length)]) };
+  },
+
   agir(etat, pid, a, ctx) {
     faire({
       jouer() {

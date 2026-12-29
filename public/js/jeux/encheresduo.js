@@ -2,7 +2,7 @@
 // Chaque équipe de deux a un joueur à chaque table et une seule cagnotte. Entre les enchères et la revente,
 // les partenaires peuvent s'échanger jusqu'à 2 bus en secret. L'équipe la plus riche gagne.
 import { refuser, melanger, entier, faire, presents } from './commun.js';
-import { CHEQUES, DEPART, euros, encheres } from './encheres.js';
+import { CHEQUES, DEPART, euros, encheres, busPourCheques } from './encheres.js';
 
 export const TABLES = ['bleue', 'jaune'];
 export const MAX_DONS = 2;
@@ -42,6 +42,28 @@ export const encheresduo = {
   ],
 
   reglages() { return {}; },
+
+  /** Robot : il mise avec la cagnotte libre, suit son partenaire à l'échange (autant de bus que lui, ses plus petits), puis revend. */
+  robot(etat, pid, rand = Math.random) {
+    const e = equipeDe(etat, pid); if (!e) return null;
+    if (etat.phase === 'achat') {
+      const t = etat.tables[tableDe(etat, pid)];
+      if (t.fini || t.tour !== pid) return null;
+      const haut = Math.max(0, ...Object.values(t.mises)), ecart = t.etal.at(-1) - t.etal[0], max = (t.mises[pid] ?? 0) + libre(etat, pid);
+      const limite = Math.min(max, Math.round(ecart / (3 + rand() * 2)));
+      return haut + 1 <= limite ? { type: 'encherir', montant: haut + 1 } : { type: 'passer' };
+    }
+    if (etat.phase === 'echange') {
+      const part = e.joueurs.find((p) => p !== pid), k = (etat.dons[part] ?? []).length;
+      if ((etat.dons[pid] ?? []).length !== k) return { type: 'donner', bus: [...etat.bus[pid]].sort((x, y) => x.n - y.n).slice(0, k) };
+      return etat.prets[pid] ? null : { type: 'pret' };
+    }
+    if (etat.phase === 'vente' && !etat.ventes[pid] && etat.bus[pid].length) {
+      const n = busPourCheques(etat.bus[pid].map((b) => b.n), etat.chequesManche, rand), b = etat.bus[pid].find((x) => x.n === n);
+      return { type: 'vendre', bus: { n: b.n, t: b.t } };
+    }
+    return null;
+  },
   vainqueurs(etat) {
     if (etat.phase !== 'fin') return [];
     const [premiere] = classer(etat);
@@ -255,4 +277,5 @@ export const encheresTous = {
   partir: (e, ...r) => moteur(e).partir(e, ...r),
   vue: (e, ...r) => moteur(e).vue(e, ...r),
   vainqueurs: (e) => moteur(e).vainqueurs(e),
+  robot: (e, ...r) => moteur(e).robot(e, ...r),
 };

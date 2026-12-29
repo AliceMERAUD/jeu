@@ -49,6 +49,13 @@ export const qui = {
 
   passage: (etat) => (etat.phase === 'resultat' ? { type: 'suivant', numero: etat.numero } : null),
 
+  /** Robot : il vote pour quelqu'un d'autre, au hasard. */
+  robot(etat, pid, rand = Math.random) {
+    if (etat.phase !== 'vote' || !etat.ordre.includes(pid) || etat.votes[pid]) return null;
+    const autres = etat.ordre.filter((p) => p !== pid);
+    return { type: 'voter', pour: autres[Math.floor(rand() * autres.length)] ?? pid };
+  },
+
   agir(etat, pid, a, ctx) {
     faire({
       voter() {

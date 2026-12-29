@@ -47,6 +47,17 @@ export const arrets = {
     return etat;
   },
 
+  /** Robot : prêt tout de suite ; puis il pose son plus petit numéro après une attente qui grandit avec l'écart au dernier posé. */
+  robot(etat, pid, rand = Math.random, ctx = {}, memo = {}) {
+    if (!etat.ordre.includes(pid)) return null;
+    if (etat.phase === 'pret') return etat.prets.includes(pid) ? null : { type: 'pret', niveau: etat.niveau };
+    if (etat.phase !== 'jeu' || !etat.mains[pid].length) return null;
+    const t = ctx.maintenant ?? Date.now();
+    if (memo.pile !== etat.pile.length || memo.niveau !== etat.niveau) Object.assign(memo, { pile: etat.pile.length, niveau: etat.niveau, depuis: t });
+    const n = etat.mains[pid][0], avant = etat.pile.at(-1)?.n ?? 0;
+    return t - memo.depuis >= (n - avant) * 220 * (0.85 + rand() * 0.3) ? { type: 'poser', n } : null;
+  },
+
   agir(etat, pid, a, ctx) {
     const joue = etat.ordre.includes(pid);
     faire({

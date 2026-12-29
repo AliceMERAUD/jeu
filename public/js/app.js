@@ -8,6 +8,7 @@ import { Commentaires } from './ecrans/commentaires.js';
 import { Credits } from './ecrans/credits.js';
 
 const codeLien = /^\/([a-z]{4})$/i.exec(location.pathname)?.[1].toUpperCase() ?? null;
+const BOT = location.pathname === '/bot'; // la version avec robots
 
 function App() {
   const l = useLiaison();
@@ -24,7 +25,7 @@ function App() {
   useEffect(() => { if (l.avis) avertir(l.avis.message); }, [l.avis?.n]);
   useEffect(() => {
     if (l.salon) history.replaceState(null, '', '/' + l.salon.code);
-    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', commente ? '/commentaires' : credits ? '/credits' : '/');
+    else if (l.statut === 'libre' && !codeLien) history.replaceState(null, '', commente ? '/commentaires' : credits ? '/credits' : BOT ? '/bot' : '/');
   }, [l.salon?.code, l.statut, commente, credits]);
 
   let ecran;
@@ -32,7 +33,7 @@ function App() {
   else if (commente) ecran = html`<${Commentaires} quitter=${() => { commenter(false); scrollTo(0, 0); }} />`;
   else if (credits) ecran = html`<${Credits} quitter=${() => { voirCredits(false); scrollTo(0, 0); }} />`;
   else if (local) ecran = html`<${Local} avertir=${avertir} voulu=${typeof local === 'string' ? local : null} quitter=${() => jouerLocal(false)} />`;
-  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} credits=${() => { voirCredits(true); scrollTo(0, 0); }} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
+  else ecran = html`<${Accueil} l=${l} codeLien=${codeLien} local=${(jeu) => jouerLocal(jeu ?? true)} commenter=${() => { commenter(true); scrollTo(0, 0); }} credits=${() => { voirCredits(true); scrollTo(0, 0); }} bot=${BOT} enCours=${!!memoire.lire('fdb.local')?.partie} />`;
   const sujet = l.partie?.jeu ?? l.salon?.choix ?? (local ? memoire.lire('fdb.local')?.choix : '');
   return html`${ecran}${!commente && html`<footer class="pied"><button class="lien" onClick=${() => ecrire(true)}>Mettre tes idées ou commentaires</button></footer>`}
     ${ecrit && html`<${Commentaires} dessus sujet=${sujet} quitter=${() => ecrire(false)} />`}<${Avis} avis=${avis} />`;

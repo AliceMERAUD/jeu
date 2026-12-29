@@ -95,7 +95,7 @@ export function Salon({ l }) {
   }
 
   const connectes = s.joueurs.filter((j) => j.connecte);
-  const nb = connectes.length, possible = jouable(jeu, nb), tete = plusVote(s.votes);
+  const nb = connectes.length, possible = jouable(jeu, nb) && !(s.joueurs.some((j) => j.robot) && !jeu.robot), tete = plusVote(s.votes);
   const equipes = jeu.equipes && !(jeu.duo && nb === 2), desequilibre = (equipes && [0, 1].some((e) => connectes.filter((j) => j.equipe === e).length < 2)) || ((typeof jeu.pair === 'function' ? jeu.pair(nb) : jeu.pair) && nb % 2 === 1);
   const nomHote = s.joueurs.find((j) => j.id === s.hote)?.nom ?? 'L’hôte', electeurs = (id) => s.joueurs.filter((j) => s.votes[j.id] === id).map((j) => j.nom);
   // L'hôte touche un jeu : il le choisit. Les autres voient ses règles et peuvent voter pour lui.
@@ -149,7 +149,8 @@ export function Salon({ l }) {
       ${!hote && ajout}
       <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voir ses règles et voter. ${nomHote} décide à la fin.`}</p>
       ${tete && html`<p class="en-tete">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
-      <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} />
+      ${s.robots && html`<${Robots} l=${l} s=${s} hote=${hote} />`}
+      <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} robots=${s.joueurs.some((j) => j.robot)} />
       <section class="a-cote"><h3>Pendant tout le trajet</h3>${acces(false)}</section>
       ${commun}
       <footer class="barre-bas">${possible ? html`<button class=${`${hote ? 'principal' : 'simple'} large`} onClick=${() => aller('fiche')}>${hote ? `Continuer avec ${jeu.nom}` : `Voir ${jeu.nom}, choisi par ${nomHote}`}</button>` : html`<p class="attente">${nb < 2 ? 'Invite au moins une personne.' : hote ? 'Choisis un jeu.' : `${nomHote} choisit le jeu.`}</p>`}</footer>
@@ -165,10 +166,19 @@ export function RejouerBlind({ r, playlist, avis, regler, rejouer, local }) {
     <button class="principal large" disabled=${!r.playlist} onClick=${rejouer}>C’est reparti</button></div>`;
 }
 
+/** Version /bot : l'hôte ajoute jusqu'à 3 robots (on les retire avec la croix, dans la liste des joueurs). */
+function Robots({ l, s, hote }) {
+  const r = s.joueurs.filter((j) => j.robot);
+  return html`<section class="robots"><p><b>${r.length ? `${r.length} ${r.length > 1 ? 'robots jouent' : 'robot joue'} avec vous` : 'Pas encore de robot'}</b>${r.length ? ` : ${liste(r.map((j) => j.nom))}` : ''}.</p>
+    ${hote ? html`<button class="simple large" disabled=${r.length >= 3} onClick=${() => l.agir('robot')}>${r.length >= 3 ? '3 robots, c’est le maximum' : 'Ajouter un robot'}</button>
+      ${r.length > 0 && html`<p class="note">Pour en retirer un, ouvre la liste des joueurs et touche la croix.</p>`}` : ''}
+    ${r.length > 0 && html`<p class="note">Avec des robots, seuls les jeux marqués « avec robots » s’ouvrent.</p>`}</section>`;
+}
+
 const Joueurs = ({ l, s, hote, equipe }) => html`<ul class="joueurs">
   ${s.joueurs.filter((j) => equipe === undefined || j.equipe === equipe).map((j) => html`<li key=${j.id} class=${j.connecte ? '' : 'absent'}>
     <strong>${j.nom}<${Couronne} id=${j.id} /></strong>
-    <small>${[j.id === s.moi && 'toi', j.id === s.hote && 'hôte', !j.connecte && 'hors ligne'].filter(Boolean).join(', ')}</small>
+    <small>${[j.robot && 'robot', j.id === s.moi && 'toi', j.id === s.hote && 'hôte', !j.connecte && 'hors ligne'].filter(Boolean).join(', ')}</small>
     ${hote && j.id !== s.moi && html`<${Confirmer} classe="croix" question="Retirer ?" onOui=${() => l.agir('exclure', { id: j.id })}>×<//>`}
   </li>`)}
 </ul>`;

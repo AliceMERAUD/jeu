@@ -1481,3 +1481,8 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .liste-credits strong { font-size: 1.02rem; }
 .liste-credits .inspire { margin-top: .25rem; }
 .credits .petit p { color: var(--doux); font-size: .88rem; }
+
+/* Version avec robots */
+.robots { margin: .8rem 0; padding: .8rem .9rem; border-radius: 1.1rem; background: #E6F0FF; }
+.robots p { margin: 0 0 .5rem; } .robots .note { margin: .5rem 0 0; }
+.bot-note { margin: 0 0 .6rem; text-align: center; }

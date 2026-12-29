@@ -15,6 +15,8 @@ export const GRACE = 30_000; // un tunnel, ça arrive : on attend 30 s avant de 
 const MAX_JOUEURS = 16;
 const MAX_PHOTOS = 150;
 const MAX_MESSAGES = 80;
+export const MAX_ROBOTS = 3;
+const NOMS_ROBOTS = ['Robot Bip', 'Robot Zou', 'Robot Clic'];
 /** Pour passer à la suite, il faut tout le monde. Après 30 s d'attente, la moitié suffit. */
 export const ATTENTE = 30_000;
 export const OUBLI_PHOTOS = 10 * 60_000; // après la fin de la partie, ou si tout le monde est parti
@@ -28,7 +30,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, bingo: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, bingo: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0, robots: false }); // robots : salon créé depuis /bot, l'hôte peut ajouter des robots // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.palmares = { victoires: {}, parties: 0, quand: 0 }; // victoires : joueur → parties gagnées dans ce salon
     this.anciens = {}; // prénom → victoires de ceux qui sont partis, s'ils reviennent
@@ -98,7 +100,7 @@ export class Salon {
     if (this.killer) { partirKiller(this.killer, id, this.ctxTrajet()); this.versionKiller++; }
     if (this.bingo) { partirBingo(this.bingo, id, this.ctxTrajet()); this.effacerPhotos(); this.versionKiller++; }
     this.suivreFin(avant);
-    if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte) ?? this.joueurs[0])?.id ?? null;
+    if (this.hote === id) this.hote = (this.joueurs.find((j) => j.connecte && !j.robot) ?? this.joueurs.find((j) => !j.robot))?.id ?? null; // un robot n'est jamais l'hôte
   }
 
   /** Actions du salon (hors jeu). */
@@ -141,8 +143,20 @@ export class Salon {
         return;
       }
       case 'chat': hote(); this.chat = a.ouvert === true; return;
+      case 'robot': { // un robot de plus (salon créé depuis /bot)
+        hote(); attente();
+        if (!this.robots) refuser('Les robots, c’est sur la version /bot du site.');
+        if (this.joueurs.filter((j) => j.robot).length >= MAX_ROBOTS) refuser(`${MAX_ROBOTS} robots au plus.`);
+        if (this.joueurs.length >= MAX_JOUEURS) refuser('Ce salon est complet (16 joueurs).');
+        const nb = (e) => this.joueurs.filter((j) => j.equipe === e).length;
+        const r = { id: 'r' + this.suivant++, nom: NOMS_ROBOTS.find((n) => !this.joueurs.some((j) => j.nom === n)), robot: true, connecte: true, vu: this.horloge(), equipe: nb(0) <= nb(1) ? 0 : 1, prochain: 0, memo: {} };
+        this.joueurs.push(r);
+        return;
+      }
       case 'melanger': hote(); attente(); melanger(this.joueurs).forEach((j, i) => { j.equipe = i % 2; }); return;
-      case 'lancer': hote(); attente(); return this.lancer();
+      case 'lancer': hote(); attente();
+        if (this.joueurs.some((j) => j.robot) && !this.jeu.robot) refuser('Ce jeu ne se joue pas encore avec des robots : choisis un jeu marqué « avec robots », ou enlève les robots.');
+        return this.lancer();
       case 'retour': hote(); this.memoriser(); this.partie = null; if (this.trajet) rouvrirProchain(this.trajet); return;
       case 'rejouer': hote(); if (this.partie?.phase !== 'fin') return; {
         const finie = this.partie;
@@ -364,17 +378,18 @@ export class Salon {
     let neuf = false;
     const hote = this.joueurs.find((j) => j.id === this.hote);
     if (hote && !hote.connecte && this.horloge() - hote.vu > GRACE) {
-      const autre = this.joueurs.find((j) => j.connecte);
+      const autre = this.joueurs.find((j) => j.connecte && !j.robot);
       if (autre) { this.hote = autre.id; neuf = true; }
     }
     const avant = this.partie?.phase;
     if (this.partie && avant !== 'fin' && this.jeu.tic(this.partie, this.ctx())) { neuf = true; this.suivreFin(avant); }
     try { if (this.partie && this.passerSiPret()) neuf = true; } catch { neuf = true; }
+    if (this.jouerRobots()) { neuf = true; this.suivreFin(avant); }
     if (this.trajet && ticTrajet(this.trajet, this.horloge())) neuf = true;
     if (this.killer && ticKiller(this.killer, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
     if (this.bingo && ticBingo(this.bingo, this.ctxTrajet())) { neuf = true; this.versionKiller++; }
     if (this.photos.size) {
-      const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte);
+      const t = this.horloge(), seuls = !this.joueurs.some((j) => j.connecte && !j.robot);
       if (!this.bingo || this.bingo.fini) this.finie ??= t; else this.finie = null;
       if ((this.finie != null && t - this.finie > OUBLI_PHOTOS) || (seuls && t - this.activite > OUBLI_PHOTOS)) {
         if (this.bingo) this.bingo.photos = {};
@@ -382,6 +397,24 @@ export class Salon {
         neuf = true;
       }
     } else this.finie = null;
+    return neuf;
+  }
+
+  /** Les robots jouent, chacun à son rythme (1 à 3 s entre deux actions), seulement si une vraie personne est là. */
+  jouerRobots() {
+    const t = this.horloge(), robots = this.joueurs.filter((j) => j.robot);
+    if (!robots.length || !this.partie || this.partie.phase === 'fin') return false;
+    if (!this.joueurs.some((j) => !j.robot && (j.connecte || t - j.vu < GRACE))) return false; // personne : on ne fait pas vivre le salon
+    let neuf = false;
+    for (const r of robots) {
+      if (!this.partie || this.partie.phase === 'fin' || t < r.prochain) continue;
+      let a = null;
+      try { a = this.jeu.robot?.(this.partie, r.id, Math.random, this.ctx(r), (r.memo ??= {})) ?? null; } catch { a = null; }
+      if (!a) { const p = this.passage(); if (p && p.attendus.includes(r) && !this.pret.qui.includes(r.id)) a = { ...p.action }; } // « suivant » : il est prêt
+      if (!a) continue;
+      r.prochain = t + 1000 + Math.random() * 2000;
+      try { this.jouer(r, a); neuf = true; } catch { /* refusé : il réessaiera */ }
+    }
     return neuf;
   }
 
@@ -397,10 +430,10 @@ export class Salon {
       t: 'etat',
       maintenant: this.horloge(),
       salon: {
-        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes, palmares: this.palmares,
+        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, robots: this.robots, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes, palmares: this.palmares,
         // Les ajouts restent une surprise : seul l'hôte les voit en entier.
         reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
-        joueurs: this.joueurs.map(({ id, nom, equipe, connecte }) => ({ id, nom, equipe, connecte })),
+        joueurs: this.joueurs.map(({ id, nom, equipe, connecte, robot }) => ({ id, nom, equipe, connecte, ...(robot && { robot: true }) })),
       },
       trajet: this.trajet,
       killer: this.killer ? vueKiller(this.killer, joueur.id) : null,

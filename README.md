@@ -99,6 +99,14 @@ Le menu montre d'abord les jeux possibles avec le nombre de joueurs présents, p
 
 Pour chaque jeu à idées (bingo, petit bac, qui du bus, valise, dix sièges, passager sans billet), on coche les paquets qu'on veut, et « Trier » permet d'enlever une idée précise. Les listes sont dans `public/js/jeux/contenus.js` : `# id | Nom` commence un paquet, puis une idée par ligne.
 
+## Jouer avec des robots (/bot)
+
+Ouvre l’adresse du site suivie de `/bot` (par exemple `https://ton-site/bot`). Crée un salon, puis touche « Ajouter un robot » : 3 robots au plus. On peut jouer seul avec eux, ou avec des amis en plus.
+
+Les robots jouent à : Mouton mouton, Meuhte, Qui du bus… ?, Les enchères du dépôt (aussi en duo), Le dernier arrêt et Les arrêts dans l’ordre. Les autres jeux sont grisés « sans robots » tant qu’il y a un robot dans le salon. Un robot n’est jamais l’hôte, et les robots s’arrêtent quand plus personne n’est là.
+
+Pour apprendre un nouveau jeu aux robots, ajoute une fonction `robot(etat, id, hasard, ctx, memo)` à son moteur : elle renvoie l’action que le robot fait, ou rien.
+
 ## Recevoir les commentaires
 
 Le lien « Mettre tes idées ou commentaires », en bas de chaque page, ouvre le formulaire. Personne n'a besoin de compte : les commentaires et les propositions (questions, catégories, thèmes…) arrivent dans l'onglet **Issues** de ce dépôt, grâce au jeton ci-dessous.

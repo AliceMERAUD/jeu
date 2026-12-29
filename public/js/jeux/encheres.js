@@ -61,6 +61,17 @@ export const encheres = {
     return etat;
   },
 
+  /** Robot : il mise tant que l'écart entre les bus vaut le coup, puis revend ses gros bus quand les chèques sont gros. */
+  robot(etat, pid, rand = Math.random) {
+    if (etat.phase === 'achat' && etat.tour === pid) {
+      const haut = Math.max(0, ...Object.values(etat.mises)), ecart = etat.etal.at(-1) - etat.etal[0];
+      const limite = Math.min(etat.argent[pid], Math.round(ecart / (3 + rand() * 2)));
+      return haut + 1 <= limite ? { type: 'encherir', montant: haut + 1 } : { type: 'passer' };
+    }
+    if (etat.phase === 'vente' && etat.ventes?.[pid] === undefined && etat.bus[pid]?.length) return { type: 'vendre', bus: busPourCheques(etat.bus[pid], etat.chequesManche, rand) };
+    return null;
+  },
+
   agir(etat, pid, a, ctx) {
     faire({
       encherir() {
@@ -175,4 +186,10 @@ function verifierVente(etat, ctx) {
   });
   if (etat.ordre.some((p) => etat.bus[p].length)) mancheVente(etat);
   else Object.assign(etat, { phase: 'fin', ventes: {}, chequesManche: [] });
+}
+
+/** Pour un robot : un bus d'autant plus gros que les chèques de la manche sont gros. */
+export function busPourCheques(bus, cheques, rand = Math.random) {
+  const b = [...bus].sort((x, y) => x - y), force = Math.max(0, ...cheques) / 15;
+  return b[Math.max(0, Math.min(b.length - 1, Math.floor(force * b.length * (0.6 + rand() * 0.6))))];
 }

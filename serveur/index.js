@@ -30,7 +30,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (chemin === '/sante') return res.end('ok');
       if (chemin.startsWith('/api/')) return await api(req, res, chemin);
       if (chemin === '/admin') chemin = '/admin.html';
-      if (chemin === '/' || chemin === '/commentaires' || chemin === '/credits' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
+      if (chemin === '/' || chemin === '/commentaires' || chemin === '/credits' || chemin === '/bot' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
       if (!fichier.startsWith(RACINE + path.sep) || !type) throw new Error('introuvable');
@@ -132,6 +132,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (m.t === 'creer') {
         if (salons.size >= MAX_SALONS) throw new Refus('Trop de salons ouverts en ce moment. Réessaie plus tard.');
         salon = new Salon(nouveauCode(salons));
+        salon.robots = m.robots === true; // créé depuis /bot
         stats.noter('salon');
       } else {
         const code = String(m.code ?? '').toUpperCase();
@@ -206,7 +207,7 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
         ws.ping();
       }
       for (const s of salons.values()) {
-        if (!s.joueurs.some((j) => j.connecte) && Date.now() - s.activite > ((s.trajet && !s.trajet.fini) || (s.killer && !s.killer.fini) || (s.bingo && !s.bingo.fini) ? 12 * 3600_000 : OUBLI)) salons.delete(s.code);
+        if (!s.joueurs.some((j) => j.connecte && !j.robot) && Date.now() - s.activite > ((s.trajet && !s.trajet.fini) || (s.killer && !s.killer.fini) || (s.bingo && !s.bingo.fini) ? 12 * 3600_000 : OUBLI)) salons.delete(s.code);
       }
     }, 20_000),
   ];
