@@ -47,6 +47,7 @@ export class Salon {
       maintenant,
       hote: joueur?.id === this.hote,
       enLigne: new Set(this.joueurs.filter((j) => j.connecte || maintenant - j.vu < GRACE).map((j) => j.id)),
+      robots: new Set(this.joueurs.filter((j) => j.robot).map((j) => j.id)),
       vus: this.vus,
       nomsEquipes: this.nomsEquipes,
       pistes: this.pistes,

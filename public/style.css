@@ -1501,3 +1501,8 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .serie-reponses li span { display: flex; flex-wrap: wrap; gap: .2rem .8rem; }
 .serie-reponses li b { font-size: 1.1rem; }
 .serie-reponses li.ok b { color: #3E8E12; } .serie-reponses li.rate b { color: #C62E2E; }
+.tour-mouton { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .2rem .6rem; margin: 0 0 .7rem; padding: .6rem .85rem; border-radius: .9rem; background: var(--surface); }
+.tour-mouton.a-moi { background: var(--vert-pale); }
+.tour-mouton small { color: var(--doux); }
+.classement-mouton li.joue { background: var(--vert-pale); }
+.equipe-mouton .deux-boutons { margin-top: .5rem; }

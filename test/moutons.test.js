@@ -16,31 +16,61 @@ test('la base de questions : grande, sans doublon, avec des réponses', () => {
   assert.ok(JEUX.mouton && JEUX.meuhte);
 });
 
-test('voisin de siège : voisins en équipe, tickets en poche, compostés, envolés', () => {
-  const e = mouton.creer(gens(5), { expressions: false }, ctx());
+test('voisin de siège : chacun son tour, composter arrête le tour, une différence fait tout perdre', () => {
+  const e = mouton.creer(gens(5), { expressions: false, tours: 2 }, ctx());
   assert.deepEqual(e.equipes.map((q) => q.joueurs), [['j0', 'j1'], ['j2', 'j3', 'j4']], 'voisins dans l’ordre, un trio si impair');
   const r = (p, t) => mouton.agir(e, p, { type: 'repondre', texte: t }, ctx());
-  // carte 1 : équipe A pareil, équipe B différente
-  r('j0', 'Banane'); r('j1', 'les bananes'); r('j2', 'citron'); r('j3', 'citron'); r('j4', 'ananas');
-  assert.equal(e.phase, 'revele'); assert.ok(e.equipes[0].ok); assert.ok(!e.equipes[1].ok);
-  mouton.agir(e, 'j0', { type: 'suivant', carte: 1 }, ctx()); assert.equal(e.equipes[0].pot, 1); assert.equal(e.equipes[0].abri, 0);
-  // carte 2 : A pareil et met à l'abri (les deux) ; B corrige « c'est pareil » à l'unanimité
-  r('j0', 'chat'); r('j1', 'chat'); r('j2', 'coca'); r('j3', 'coca-cola'); r('j4', 'Coca');
-  assert.ok(!e.equipes[1].ok); for (const p of ['j2', 'j3', 'j4']) mouton.agir(e, p, { type: 'pareil' }, ctx()); assert.ok(e.equipes[1].ok, 'tous disent pareil');
-  mouton.agir(e, 'j0', { type: 'abri' }, ctx()); mouton.agir(e, 'j1', { type: 'abri' }, ctx());
-  mouton.agir(e, 'j0', { type: 'suivant', carte: 2 }, ctx());
-  assert.deepEqual([e.equipes[0].abri, e.equipes[0].pot], [2, 0], 'cagnotte de 2 à l’abri'); assert.equal(e.equipes[1].pot, 1);
-  // carte 3 : B différent → cagnotte perdue
-  r('j0', 'a'); r('j1', 'b'); r('j2', 'x'); r('j3', 'y'); r('j4', 'x');
-  mouton.agir(e, 'j0', { type: 'suivant', carte: 3 }, ctx()); assert.equal(e.equipes[1].pot, 0); assert.equal(e.equipes[0].abri, 2);
-  for (let k = 0; k < 40 && e.phase !== 'fin'; k++) mouton.agir(e, 'j0', { type: 'forcer' }, ctx());
+  const choix = (p, c) => mouton.agir(e, p, { type: 'choisir', choix: c }, ctx());
+  assert.equal(e.joue, 0); assert.throws(() => r('j2', 'x'), /pas ton tour/);
+  // équipe A : pareil, elle continue ; pareil encore, elle composte 2 tickets
+  r('j0', 'Banane'); r('j1', 'les bananes'); assert.equal(e.phase, 'revele'); assert.ok(e.equipes[0].ok);
+  choix('j0', 'continuer'); assert.equal(e.phase, 'revele', 'il faut les deux voisins');
+  choix('j1', 'composter'); assert.equal(e.phase, 'revele', 'pas d’accord : on attend');
+  choix('j1', 'continuer'); assert.equal(e.phase, 'reponse'); assert.equal(e.equipes[0].pot, 1); assert.equal(e.carteTour, 2);
+  r('j0', 'chat'); r('j1', 'chat'); choix('j0', 'composter'); choix('j1', 'composter');
+  assert.equal(e.phase, 'bilan'); assert.deepEqual([e.equipes[0].abri, e.equipes[0].pot], [2, 0]); assert.deepEqual(e.bilan, { equipe: 0, comment: 'composte', n: 2, cartes: 2 });
+  assert.deepEqual(mouton.passage(e), { type: 'suivant', carte: e.carte });
+  mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx()); assert.equal(e.joue, 1); assert.equal(e.phase, 'reponse');
+  // équipe B (trio) : « c'est pareil » à l'unanimité, elle continue, puis rate : la poche s'envole
+  r('j2', 'coca'); r('j3', 'coca-cola'); r('j4', 'Coca'); assert.ok(!e.equipes[1].ok);
+  for (const p of ['j2', 'j3', 'j4']) mouton.agir(e, p, { type: 'pareil' }, ctx()); assert.ok(e.equipes[1].ok);
+  for (const p of ['j2', 'j3', 'j4']) choix(p, 'continuer');
+  r('j2', 'x'); r('j3', 'y'); r('j4', 'x'); assert.ok(!e.equipes[1].ok);
+  assert.throws(() => mouton.agir(e, 'j0', { type: 'perdre' }, ctx({ hote: false })), /pas ton tour/);
+  mouton.agir(e, 'j3', { type: 'perdre' }, ctx()); assert.deepEqual(e.bilan, { equipe: 1, comment: 'perdu', n: 1, cartes: 2 }); assert.equal(e.equipes[1].abri, 0);
+  // tour 2 : chacun encore une fois, puis la fin
+  mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx()); assert.deepEqual([e.joue, e.manche], [0, 2]);
+  r('j0', 'a'); r('j1', 'b'); mouton.agir(e, 'j1', { type: 'perdre' }, ctx()); mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx());
+  r('j2', 'a'); r('j3', 'a'); r('j4', 'a'); for (const p of ['j2', 'j3', 'j4']) choix(p, 'composter');
+  assert.equal(e.equipes[1].abri, 1); mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx());
   assert.equal(e.phase, 'fin'); assert.deepEqual(mouton.vainqueurs(e), ['j0', 'j1']);
-  // robot
-  const b = mouton.creer(gens(4), {}, ctx()); assert.equal(mouton.robot(b, 'j1', () => 0).type, 'repondre');
+  // le temps : 20 s par défaut
+  assert.equal(mouton.creer(gens(4), {}, ctx()).fin, 20000);
   // un seul téléphone
-  const l = mouton.creer(gens(4), { cartes: 5, expressions: false }, ctx({ local: true }));
-  mouton.agir(l, 'j0', { type: 'reveler' }, ctx()); mouton.agir(l, 'j0', { type: 'pareil', equipe: 1 }, ctx()); mouton.agir(l, 'j0', { type: 'abri', equipe: 1 }, ctx());
-  mouton.agir(l, 'j0', { type: 'suivant', carte: 1 }, ctx()); assert.equal(l.equipes[1].abri, 1); assert.equal(l.equipes[0].abri, 0);
+  const l = mouton.creer(gens(4), { tours: 1, expressions: false }, ctx({ local: true }));
+  const f = (type, a = {}) => mouton.agir(l, 'j0', { type, ...a }, ctx());
+  f('reveler'); f('pareil'); f('choisir', { choix: 'continuer' }); f('reveler'); f('pareil'); f('choisir', { choix: 'composter' });
+  assert.equal(l.equipes[0].abri, 2); f('suivant', { carte: l.carte }); assert.equal(l.joue, 1);
+  f('reveler'); f('perdre'); assert.equal(l.bilan.comment, 'perdu'); f('suivant', { carte: l.carte }); assert.equal(l.phase, 'fin');
+});
+
+test('voisin de siège : les robots jouent leur tour et suivent leur voisin', () => {
+  const robots = new Set(['j2', 'j3']), c = ctx({ robots });
+  const e = mouton.creer(gens(4), { expressions: false }, ctx());
+  assert.equal(mouton.robot(e, 'j2', () => 0, c), null, 'pas son tour');
+  mouton.agir(e, 'j0', { type: 'repondre', texte: 'a' }, ctx()); mouton.agir(e, 'j1', { type: 'repondre', texte: 'b' }, ctx());
+  mouton.agir(e, 'j0', { type: 'perdre' }, ctx()); mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx()); assert.equal(e.joue, 1);
+  assert.equal(mouton.robot(e, 'j2', () => 0, c).type, 'repondre');
+  mouton.agir(e, 'j2', { type: 'repondre', texte: 'a' }, ctx()); mouton.agir(e, 'j3', { type: 'repondre', texte: 'b' }, ctx());
+  assert.equal(mouton.robot(e, 'j2', () => 0.9, c).type, 'perdre', 'que des robots : ils passent');
+  const h = mouton.creer(gens(4), { expressions: false }, ctx()); // j0 humain, j1 robot
+  const c1 = ctx({ robots: new Set(['j1']) });
+  mouton.agir(h, 'j0', { type: 'repondre', texte: 'x' }, ctx()); mouton.agir(h, 'j1', { type: 'repondre', texte: 'y' }, ctx());
+  assert.equal(mouton.robot(h, 'j1', () => 0.9, c1), null, 'il laisse l’humain décider');
+  mouton.agir(h, 'j0', { type: 'pareil' }, ctx()); assert.equal(mouton.robot(h, 'j1', () => 0.9, c1).type, 'pareil');
+  mouton.agir(h, 'j1', { type: 'pareil' }, ctx()); assert.ok(h.equipes[0].ok);
+  mouton.agir(h, 'j0', { type: 'choisir', choix: 'continuer' }, ctx());
+  assert.deepEqual(mouton.robot(h, 'j1', () => 0.9, c1), { type: 'choisir', choix: 'continuer' }, 'il choisit comme son voisin');
 });
 
 test('meuhte : la majorité marque, égalité = personne, le strapontin bloque la victoire', () => {
@@ -83,24 +113,21 @@ test('voisin de siège et comme tout le bus : les questions déjà posées passe
 test('voisin de siège : expressions à compléter et « 4 à la suite »', async () => {
   const { EXPRESSIONS } = await import('../public/js/jeux/expressions.js');
   assert.ok(EXPRESSIONS.length >= 250); assert.equal(new Set(EXPRESSIONS.map((x) => x.q)).size, EXPRESSIONS.length);
-  for (let k = 0; k < 30; k++) {
-    const t = mouton.creer(gens(4), { cartes: 12 }, ctx()).types;
-    assert.equal(t.length, 12); assert.equal(t[0], 'question'); assert.equal(t.filter((x) => x === 'serie').length, 2); assert.equal(t.filter((x) => x === 'expression').length, 2);
-  }
-  assert.ok(mouton.creer(gens(4), { cartes: 12, expressions: false }, ctx()).types.every((x) => x === 'question'));
-  const e = mouton.creer(gens(4), { cartes: 6 }, ctx()); e.types = ['question', 'serie', 'expression', 'question', 'question', 'question'];
-  for (const p of e.ordre) mouton.agir(e, p, { type: 'repondre', texte: 'x' }, ctx()); mouton.agir(e, 'j0', { type: 'suivant', carte: 1 }, ctx());
-  assert.equal(e.sorte, 'serie'); assert.equal(e.lignes.length, 4); assert.ok(e.lignes.every((l) => l.endsWith('…')));
+  const e = mouton.creer(gens(4), {}, ctx({ rand: () => 0.05 })); // 0,05 : « 4 à la suite » (sauf la toute première carte)
+  assert.equal(e.sorte, 'question', 'la première carte est une question');
+  mouton.agir(e, 'j0', { type: 'repondre', texte: 'x' }, ctx()); mouton.agir(e, 'j1', { type: 'repondre', texte: 'x' }, ctx());
+  for (const p of ['j0', 'j1']) mouton.agir(e, p, { type: 'choisir', choix: 'continuer' }, ctx({ rand: () => 0.05 }));
+  assert.equal(e.sorte, 'serie'); assert.equal(e.lignes.length, 4); assert.ok(e.lignes.every((l) => l.endsWith('…'))); assert.equal(e.fin, 40000, 'deux fois plus de temps');
   assert.throws(() => mouton.agir(e, 'j0', { type: 'repondre', textes: ['a', 'b'] }, ctx()), /quatre/);
   const bon = e.attendus.map((r) => r[0]);
-  mouton.agir(e, 'j0', { type: 'repondre', textes: bon }, ctx()); mouton.agir(e, 'j1', { type: 'repondre', textes: bon }, ctx());
-  mouton.agir(e, 'j2', { type: 'repondre', textes: bon }, ctx()); mouton.agir(e, 'j3', { type: 'repondre', textes: [...bon.slice(0, 3), 'zzz'] }, ctx());
-  assert.equal(e.phase, 'revele'); assert.ok(e.equipes[0].ok); assert.deepEqual(e.equipes[1].lignesOk, [true, true, true, false]);
-  const v = mouton.vue(e, 'j0'); assert.equal(v.gain, 4); assert.deepEqual(v.equipes[0].reponses.j1, bon); assert.equal(v.attendus, undefined, 'les fins ne partent pas aux joueurs');
-  mouton.agir(e, 'j0', { type: 'suivant', carte: 2 }, ctx());
-  assert.equal(e.equipes[0].pot, 5, '1 + 4 tickets'); assert.equal(e.equipes[1].pot, 0, 'une différence : la poche s’envole');
+  mouton.agir(e, 'j0', { type: 'repondre', textes: bon }, ctx()); mouton.agir(e, 'j1', { type: 'repondre', textes: [...bon.slice(0, 3), 'zzz'] }, ctx());
+  assert.equal(e.phase, 'revele'); assert.deepEqual(e.equipes[0].lignesOk, [true, true, true, false]);
+  const v = mouton.vue(e, 'j0'); assert.equal(v.gain, 4); assert.deepEqual(v.equipes[0].reponses.j0, bon); assert.equal(v.attendus, undefined, 'les fins ne partent pas aux joueurs');
+  mouton.agir(e, 'j0', { type: 'perdre' }, ctx()); assert.equal(e.bilan.n, 1, 'le ticket de la première carte s’envole');
+  mouton.agir(e, 'j0', { type: 'suivant', carte: e.carte }, ctx({ rand: () => 0.2 }));
   assert.equal(e.sorte, 'expression'); assert.equal(e.lignes.length, 1); assert.ok(e.vus.some((x) => x.startsWith('e|')));
-  const a = mouton.robot(e, 'j1', () => 0); assert.deepEqual(a.textes, [e.attendus[0][0]], 'le robot complète l’expression');
-  mouton.agir(e, 'j0', { type: 'repondre', texte: e.attendus[0][0] }, ctx()); // une seule ligne : « texte » marche aussi
-  assert.deepEqual(e.reponses.j0, [e.attendus[0][0]]);
+  const a = mouton.robot(e, 'j2', () => 0, ctx()); assert.deepEqual(a.textes, [e.attendus[0][0]], 'le robot complète l’expression');
+  mouton.agir(e, 'j2', { type: 'repondre', texte: e.attendus[0][0] }, ctx()); mouton.agir(e, 'j3', { type: 'repondre', texte: e.attendus[0][0] }, ctx());
+  assert.ok(e.equipes[1].ok); for (const p of ['j2', 'j3']) mouton.agir(e, p, { type: 'choisir', choix: 'composter' }, ctx()); assert.equal(e.equipes[1].abri, 1);
+  assert.ok(mouton.creer(gens(4), { expressions: false }, ctx({ rand: () => 0.05 })).sorte === 'question');
 });

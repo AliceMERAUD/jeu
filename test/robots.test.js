@@ -24,7 +24,7 @@ test('robots : 3 au plus, jamais hôte, seulement dans un salon /bot', () => {
   const autre = new Salon('ABCD'); const b = autre.entrer('Bob'); assert.throws(() => autre.agir(b, { type: 'robot' }), /bot/);
 });
 
-for (const [jeu, reglages] of [['meuhte', { but: 4 }], ['mouton', { cartes: 5 }], ['encheres', {}], ['dernier', {}], ['qui', { questions: 5 }], ['arrets', {}]]) {
+for (const [jeu, reglages] of [['meuhte', { but: 4 }], ['mouton', { tours: 1 }], ['encheres', {}], ['dernier', {}], ['qui', { questions: 5 }], ['arrets', {}]]) {
   test(`robots : une partie entière de ${jeu}`, () => {
     const { s, ana, avancer } = salon(jeu, reglages);
     s.agir(ana, { type: 'lancer' });

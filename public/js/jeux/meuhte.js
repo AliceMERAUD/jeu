@@ -29,7 +29,7 @@ export const meuhte = {
   ],
 
   reglages(r = {}) {
-    return { but: entier(r.but, 4, 15, 8), duree: entier(r.duree, 15, 60, 30), perso: lignesValides(r.perso, 90) };
+    return { but: entier(r.but, 4, 15, 8), duree: entier(r.duree, 20, 90, 45), perso: lignesValides(r.perso, 90) };
   },
 
   creer(joueurs, reglages, ctx) {
