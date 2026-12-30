@@ -30,7 +30,7 @@ export const nouveauCode = (pris) => {
 
 export class Salon {
   constructor(code, horloge = Date.now) {
-    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, bingo: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0, robots: false }); // robots : salon créé depuis /bot, l'hôte peut ajouter des robots // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
+    Object.assign(this, { code, horloge, joueurs: [], hote: null, choix: 'pieges', partie: null, vus: [], suivant: 1, pistes: [], photos: new Map(), trajet: null, avances: null, votes: {}, killer: null, bingo: null, versionKiller: 0, pret: null, chat: true, messages: [], seqChat: 0 }); // messages : en mémoire seulement, effacés avec le salon // votes : joueur → jeu qu'il aimerait
     this.reglages = Object.fromEntries(Object.values(JEUX).map((j) => [j.id, j.reglages()]));
     this.palmares = { victoires: {}, parties: 0, quand: 0 }; // victoires : joueur → parties gagnées dans ce salon
     this.anciens = {}; // prénom → victoires de ceux qui sont partis, s'ils reviennent
@@ -144,9 +144,8 @@ export class Salon {
         return;
       }
       case 'chat': hote(); this.chat = a.ouvert === true; return;
-      case 'robot': { // un robot de plus (salon créé depuis /bot)
+      case 'robot': { // l'hôte ajoute un robot (3 au plus)
         hote(); attente();
-        if (!this.robots) refuser('Les robots, c’est sur la version /bot du site.');
         if (this.joueurs.filter((j) => j.robot).length >= MAX_ROBOTS) refuser(`${MAX_ROBOTS} robots au plus.`);
         if (this.joueurs.length >= MAX_JOUEURS) refuser('Ce salon est complet (16 joueurs).');
         const nb = (e) => this.joueurs.filter((j) => j.equipe === e).length;
@@ -431,7 +430,7 @@ export class Salon {
       t: 'etat',
       maintenant: this.horloge(),
       salon: {
-        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, robots: this.robots, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes, palmares: this.palmares,
+        code: this.code, hote: this.hote, moi: joueur.id, choix: this.choix, votes: this.partie ? {} : this.votes, chat: this.chat, nomsEquipes: this.nomsEquipes, palmares: this.palmares,
         // Les ajouts restent une surprise : seul l'hôte les voit en entier.
         reglages: r.perso && !hote ? { ...r, perso: [], nbPerso: r.perso.length } : r,
         joueurs: this.joueurs.map(({ id, nom, equipe, connecte, robot }) => ({ id, nom, equipe, connecte, ...(robot && { robot: true }) })),

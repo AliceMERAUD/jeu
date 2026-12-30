@@ -30,7 +30,8 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (chemin === '/sante') return res.end('ok');
       if (chemin.startsWith('/api/')) return await api(req, res, chemin);
       if (chemin === '/admin') chemin = '/admin.html';
-      if (chemin === '/' || chemin === '/commentaires' || chemin === '/credits' || chemin === '/bot' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
+      if (chemin === '/bot') { res.writeHead(301, { Location: '/' }); return res.end(); } // l'ancienne version avec robots : les robots sont maintenant dans tous les salons
+      if (chemin === '/' || chemin === '/commentaires' || chemin === '/credits' || chemin === '/confidentialite' || /^\/[a-z]{4}$/i.test(chemin)) chemin = '/index.html'; // monsite/ABCD ouvre le salon ABCD
       const fichier = path.join(RACINE, chemin);
       const type = TYPES[path.extname(fichier)];
       if (!fichier.startsWith(RACINE + path.sep) || !type) throw new Error('introuvable');
@@ -132,7 +133,6 @@ export function demarrer(port = 3000, { deezer = creerDeezer(), commentaires = c
       if (m.t === 'creer') {
         if (salons.size >= MAX_SALONS) throw new Refus('Trop de salons ouverts en ce moment. Réessaie plus tard.');
         salon = new Salon(nouveauCode(salons));
-        salon.robots = m.robots === true; // créé depuis /bot
         stats.noter('salon');
       } else {
         const code = String(m.code ?? '').toUpperCase();

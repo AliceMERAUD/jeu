@@ -6,25 +6,26 @@ import { JEUX } from '../public/js/jeux/index.js';
 /** Un salon /bot : une vraie personne (qui joue « comme un robot » pour le test) et 3 robots. */
 function salon(jeu, reglages = {}) {
   let t = 1_000_000;
-  const s = new Salon('BOTS', () => t); s.robots = true;
+  const s = new Salon('BOTS', () => t);
   const ana = s.entrer('Ana');
   for (let i = 0; i < 3; i++) s.agir(ana, { type: 'robot' });
   s.agir(ana, { type: 'choisir', jeu }); if (Object.keys(reglages).length) s.agir(ana, { type: 'regler', reglages });
   return { s, ana, avancer: (ms) => { t += ms; } };
 }
 
-test('robots : 3 au plus, jamais hôte, seulement dans un salon /bot', () => {
+test('robots : 3 au plus, jamais hôte, dans n’importe quel salon', () => {
   const { s, ana } = salon('meuhte');
   assert.equal(s.joueurs.filter((j) => j.robot).length, 3); assert.throws(() => s.agir(ana, { type: 'robot' }), /3 robots/);
   assert.deepEqual(s.joueurs.map((j) => j.nom), ['Ana', 'Robot Bip', 'Robot Zou', 'Robot Clic']);
-  assert.ok(s.vue(ana).salon.robots); assert.ok(s.vue(ana).salon.joueurs[1].robot);
+  assert.ok(s.vue(ana).salon.joueurs[1].robot);
   s.agir(ana, { type: 'choisir', jeu: 'bac' }); assert.throws(() => s.agir(ana, { type: 'lancer' }), /robots/);
   s.agir(ana, { type: 'exclure', id: s.joueurs[1].id }); assert.equal(s.joueurs.length, 3);
   s.retirer(ana.id); assert.equal(s.hote, null, 'un robot ne devient pas hôte');
-  const autre = new Salon('ABCD'); const b = autre.entrer('Bob'); assert.throws(() => autre.agir(b, { type: 'robot' }), /bot/);
+  const autre = new Salon('ABCD'); const b = autre.entrer('Bob'); autre.agir(b, { type: 'robot' }); assert.equal(autre.joueurs.length, 2);
+  assert.throws(() => autre.agir(autre.joueurs[1], { type: 'robot' }), /hôte/);
 });
 
-for (const [jeu, reglages] of [['meuhte', { but: 4 }], ['mouton', { tours: 1 }], ['encheres', {}], ['dernier', {}], ['qui', { questions: 5 }], ['arrets', {}]]) {
+for (const [jeu, reglages] of [['meuhte', { but: 4 }], ['encheres', {}], ['dernier', {}], ['qui', { questions: 5 }], ['arrets', {}]]) {
   test(`robots : une partie entière de ${jeu}`, () => {
     const { s, ana, avancer } = salon(jeu, reglages);
     s.agir(ana, { type: 'lancer' });

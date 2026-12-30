@@ -1470,8 +1470,11 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .signature { margin: 1.4rem 0 0; color: var(--doux); font-size: .92rem; text-align: center; line-height: 1.6; }
 .signature b { color: var(--encre); }
 .credits { max-width: 34rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
-.credits .retour { margin-bottom: .6rem; }
-.credits h1 { margin: 0 0 1rem; font-size: 2rem; }
+.credits .haut-page { display: flex; align-items: center; gap: .3rem; margin: 0 0 1rem; }
+.credits h1 { margin: 0; font-size: 2rem; }
+.credits .liens-createur { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.credits .liens-createur a { padding: .45rem .9rem; border-radius: 99px; background: #fff; color: var(--encre); font-weight: 650; text-decoration: none; }
+.credits > .principal { margin-top: 1.2rem; }
 .credits h2 { margin: 1.6rem 0 .5rem; font-size: 1.15rem; }
 .credits .createur { padding: 1.4rem 1rem; border-radius: 1.4rem; background: var(--vert-pale); text-align: center; }
 .credits .createur p { margin: 0; color: var(--doux); }
@@ -1486,23 +1489,24 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 /* Version avec robots */
 .robots { margin: .8rem 0; padding: .8rem .9rem; border-radius: 1.1rem; background: #E6F0FF; }
 .robots p { margin: 0 0 .5rem; } .robots .note { margin: .5rem 0 0; }
-.bot-note { margin: 0 0 .6rem; text-align: center; }
 
 /* Le voisin de siège : expressions et « 4 à la suite » */
 .expression-mouton { font-style: italic; }
 .serie-mouton { display: grid; gap: .45rem; list-style: none; text-align: left; font-size: 1.05rem; }
-.saisie-serie { display: grid; gap: .7rem; width: 100%; margin: 0 0 .8rem; }
-.saisie-serie label { display: grid; gap: .2rem; }
-.saisie-serie label span { font-size: 1.05rem; font-weight: 700; }
-.saisie-serie input { width: 100%; }
-.serie-reponses { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .35rem; }
-.serie-reponses li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; align-items: center; padding: .45rem .6rem; border-radius: .8rem; background: #fff; }
-.serie-reponses li small { grid-column: 1 / -1; color: var(--doux); }
-.serie-reponses li span { display: flex; flex-wrap: wrap; gap: .2rem .8rem; }
-.serie-reponses li b { font-size: 1.1rem; }
-.serie-reponses li.ok b { color: #3E8E12; } .serie-reponses li.rate b { color: #C62E2E; }
-.tour-mouton { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .2rem .6rem; margin: 0 0 .7rem; padding: .6rem .85rem; border-radius: .9rem; background: var(--surface); }
+.tour-mouton { margin: 0 0 .7rem; padding: .6rem .85rem; border-radius: .9rem; background: var(--surface); }
+.tour-mouton p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .2rem .6rem; margin: 0; }
+.tour-mouton .lecteurs { margin-top: .2rem; color: var(--doux); font-size: .95rem; }
+.tour-mouton .lecteurs b { color: var(--encre); }
+.ecoute-mouton { margin: .6rem 0 1rem; padding: 1.4rem 1rem; border-radius: 1.2rem; background: var(--vert-pale); text-align: center; }
+.ecoute-mouton .grand { margin: 0 0 .4rem; font-size: 1.5rem; font-weight: 800; }
+.ecoute-mouton p { margin: 0; }
+.passe-mouton { margin: 0 0 .7rem; padding: .7rem .9rem; border-radius: .9rem; background: #FFF4D6; }
 .tour-mouton.a-moi { background: var(--vert-pale); }
 .tour-mouton small { color: var(--doux); }
 .classement-mouton li.joue { background: var(--vert-pale); }
 .equipe-mouton .deux-boutons { margin-top: .5rem; }
+.ajouter-robot { display: block; min-height: 2.6rem; margin: .4rem 0 .8rem; padding: .4rem 1rem; font-weight: 600; }
+.credits .createur strong.moyen { font-size: 1.6rem; line-height: 1.2; margin-bottom: .5rem; }
+.confidentialite p { margin: 0 0 .7rem; line-height: 1.5; }
+.confidentialite > .simple { margin: .2rem 0 .4rem; }
+.confidentialite .lien { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; vertical-align: baseline; }

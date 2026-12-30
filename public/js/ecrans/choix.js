@@ -45,7 +45,7 @@ export function plusVote(votes) {
 export function Inspire({ id, aussi }) {
   const c = CREDITS[id];
   if (!c) return null;
-  return html`<p class="inspire">${c.libre ? c.libre : html`D’après <b>${c.jeu}</b>, ${de(c.par)}${c.par}${c.chez ? ` (${c.chez})` : ''}.`}${aussi && c.aussi ? ` ${c.aussi}` : ''}</p>`;
+  return html`<p class="inspire">${c.libre ? c.libre : html`D’après ${c.avant ? `${c.avant} ` : ''}<b>${c.jeu}</b>${c.par ? `, ${de(c.par)}${c.par}` : ''}${c.chez ? ` (${c.chez})` : ''}.`}${aussi && c.aussi ? ` ${c.aussi}` : ''}</p>`;
 }
 
 /** La page d'un jeu : l'animation d'abord, puis son nom. */

@@ -35,7 +35,7 @@ export function Commentaires({ quitter, dessus, sujet = '' }) {
         <label for="commentaire">${propose ? `Tes ${pluriels(cible.ajouts.quoi)}, une par ligne` : 'Ton commentaire'}</label><textarea id="commentaire" rows="6" maxlength="2000" value=${texte} placeholder=${propose ? cible.ajouts.exemple : 'Ce serait bien si…'} onInput=${(e) => noter(e.target.value)}></textarea>
         ${propose && html`<p class="note">Les meilleures seront ajoutées au jeu pour tout le monde. Pour jouer avec tout de suite, ajoute-les juste avant de lancer la partie.</p>`}
         <label for="signature">Ton prénom, si tu veux</label><input id="signature" maxlength="30" value=${nom} onInput=${(e) => nommer(e.target.value)} />
-        <p class="note">Tout le monde peut lire les commentaires : n’écris rien de personnel.</p>
+        <p class="note">Les commentaires sont publiés sur la page GitHub du site, que tout le monde peut lire : n’écris rien de personnel.</p>
         ${erreur && html`<p class="erreur" role="alert">${erreur}</p>`}
         <button class="principal large" disabled=${etat === 'envoi'}>${etat === 'envoi' ? 'Envoi…' : 'Envoyer'}</button>
       </form>`}

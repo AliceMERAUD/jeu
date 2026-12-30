@@ -149,7 +149,7 @@ export function Salon({ l }) {
       ${!hote && ajout}
       <p class="note">${hote ? (nb > 1 ? 'Les autres peuvent voter, et c’est toi qui décides.' : 'Invite du monde : les jeux s’ouvrent selon votre nombre.') : `Touche un jeu pour voir ses règles et voter. ${nomHote} décide à la fin.`}</p>
       ${tete && html`<p class="en-tete">${tete.jeux.length > 1 ? `Égalité entre ${liste(tete.jeux)}` : `En tête : ${tete.jeux[0]}`}, ${tete.voix > 1 ? `${tete.voix} votes` : '1 vote'}.</p>`}
-      ${s.robots && html`<${Robots} l=${l} s=${s} hote=${hote} />`}
+      <${Robots} l=${l} s=${s} hote=${hote} />
       <${GrilleJeux} nb=${nb} onJeu=${toucher} choisi=${possible ? s.choix : null} voix=${electeurs} robots=${s.joueurs.some((j) => j.robot)} />
       <section class="a-cote"><h3>Pendant tout le trajet</h3>${acces(false)}</section>
       ${commun}
@@ -166,13 +166,14 @@ export function RejouerBlind({ r, playlist, avis, regler, rejouer, local }) {
     <button class="principal large" disabled=${!r.playlist} onClick=${rejouer}>C’est reparti</button></div>`;
 }
 
-/** Version /bot : l'hôte ajoute jusqu'à 3 robots (on les retire avec la croix, dans la liste des joueurs). */
+/** L'hôte peut ajouter jusqu'à 3 robots pour compléter le salon (on les retire avec la croix, dans la liste des joueurs). */
 function Robots({ l, s, hote }) {
   const r = s.joueurs.filter((j) => j.robot);
-  return html`<section class="robots"><p><b>${r.length ? `${r.length} ${r.length > 1 ? 'robots jouent' : 'robot joue'} avec vous` : 'Pas encore de robot'}</b>${r.length ? ` : ${liste(r.map((j) => j.nom))}` : ''}.</p>
-    ${hote ? html`<button class="simple large" disabled=${r.length >= 3} onClick=${() => l.agir('robot')}>${r.length >= 3 ? '3 robots, c’est le maximum' : 'Ajouter un robot'}</button>
-      ${r.length > 0 && html`<p class="note">Pour en retirer un, ouvre la liste des joueurs et touche la croix.</p>`}` : ''}
-    ${r.length > 0 && html`<p class="note">Avec des robots, seuls les jeux marqués « avec robots » s’ouvrent.</p>`}</section>`;
+  if (!r.length) return hote ? html`<button class="simple ajouter-robot" onClick=${() => l.agir('robot')}>Ajouter un robot</button>` : null;
+  return html`<section class="robots"><p><b>${r.length} ${r.length > 1 ? 'robots jouent' : 'robot joue'} avec vous</b> : ${liste(r.map((j) => j.nom))}.</p>
+    ${hote && html`<button class="simple large" disabled=${r.length >= 3} onClick=${() => l.agir('robot')}>${r.length >= 3 ? '3 robots, c’est le maximum' : 'Ajouter un robot'}</button>
+      <p class="note">Pour en retirer un, ouvre la liste des joueurs et touche la croix.</p>`}
+    <p class="note">Avec des robots, seuls les jeux marqués « avec robots » s’ouvrent.</p></section>`;
 }
 
 const Joueurs = ({ l, s, hote, equipe }) => html`<ul class="joueurs">

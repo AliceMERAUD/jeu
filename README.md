@@ -56,7 +56,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Les paroles du bus** (2 à 16 joueurs). Le début d'un passage de chanson s'affiche, il faut écrire le vers suivant (ou le chanter, sur un seul téléphone). Tous les mots : 3 points, la moitié : 1 point, petites fautes acceptées. Chacun a 2 jokers par partie : les premières lettres, ou un mot sur deux. Le jeu contient des chansons traditionnelles libres de droits ; les joueurs peuvent ajouter leurs passages (« Artiste - Titre : vers / vers / vers à trouver »). Avec une playlist Deezer (comme le blind test), l'extrait se coupe à 20 secondes, chacun écrit la suite, puis on écoute la fin et chacun coche les réponses justes, sans savoir qui les a écrites : aucune parole n'est stockée par le site. Jokers de ce mode : réécouter, ou 5 secondes de plus.
 
-**Le voisin de siège** (3 à 16 joueurs, en ligne ou sur un seul téléphone ; d'après Mouton Mouton, ATM Gaming). Réponds exactement comme ton voisin de siège : les équipes se font dans l'ordre de la liste (1 avec 2, 3 avec 4, un trio si impair). Les équipes jouent chacune leur tour (3 tours par équipe par défaut) : pendant son tour, une équipe enchaîne les cartes, et chaque réponse pareille met un ticket en poche. Composter garde les tickets mais arrête le tour ; continuer rapporte plus, mais à la première différence les tickets en poche s'envolent. 20 s pour répondre. Plus de 400 questions, et près de 300 expressions à compléter (« Avoir le cœur sur la… ») : des cartes d'une expression, et des cartes « 4 à la suite » qui valent 4 tickets si les quatre fins sont pareilles (on peut les enlever dans les réglages).
+**Le voisin de siège** (4 à 16 joueurs, à l'oral, en ligne ou sur un seul téléphone ; d'après Mouton Mouton, ATM Gaming). Réponds exactement comme ton voisin de siège : les équipes se font dans l'ordre de la liste (1 avec 2, 3 avec 4, un trio si impair). Les équipes jouent chacune leur tour (3 tours par équipe par défaut) ; l'équipe d'après lit les cartes à voix haute, l'équipe qui joue répond en même temps après « 3, 2, 1 », et les lecteurs disent si c'était pareil. Chaque réponse pareille met un ticket en poche : composter garde les tickets mais arrête le tour ; continuer rapporte plus, mais à la première différence les tickets en poche s'envolent. Plus de 400 questions, et près de 300 expressions à compléter (« Avoir le cœur sur la… ») : des cartes d'une expression, et des cartes « 4 à la suite » qui valent 4 tickets si les quatre fins sont pareilles (on peut les enlever dans les réglages).
 
 **Comme tout le bus** (3 à 20 joueurs, en ligne ou sur un seul téléphone ; d'après Meuhte / Herd Mentality, de Dan Penn et Rich Coombes). Réponds comme la majorité : la réponse la plus donnée (sans égalité) rapporte 1 point. Seul avec sa réponse : le strapontin, qui empêche de gagner. L'hôte peut regrouper deux réponses qui veulent dire la même chose.
 
@@ -99,13 +99,17 @@ Le menu montre d'abord les jeux possibles avec le nombre de joueurs présents, p
 
 Pour chaque jeu à idées (bingo, petit bac, qui du bus, valise, dix sièges, passager sans billet), on coche les paquets qu'on veut, et « Trier » permet d'enlever une idée précise. Les listes sont dans `public/js/jeux/contenus.js` : `# id | Nom` commence un paquet, puis une idée par ligne.
 
-## Jouer avec des robots (/bot)
+## Jouer avec des robots
 
-Ouvre l’adresse du site suivie de `/bot` (par exemple `https://ton-site/bot`). Crée un salon, puis touche « Ajouter un robot » : 3 robots au plus. On peut jouer seul avec eux, ou avec des amis en plus.
+Dans un salon en ligne, l’hôte peut toucher « Ajouter un robot » : 3 robots au plus. On peut jouer seul avec eux, ou avec des amis en plus.
 
-Les robots jouent à : Le voisin de siège, Comme tout le bus, Qui du bus… ?, Les enchères du dépôt (aussi en duo), Le dernier arrêt et Les arrêts dans l’ordre. Les autres jeux sont grisés « sans robots » tant qu’il y a un robot dans le salon. Un robot n’est jamais l’hôte, et les robots s’arrêtent quand plus personne n’est là.
+Les robots jouent à : Comme tout le bus, Qui du bus… ?, Les enchères du dépôt (aussi en duo), Le dernier arrêt et Les arrêts dans l’ordre. Les autres jeux sont grisés « sans robots » tant qu’il y a un robot dans le salon. Un robot n’est jamais l’hôte, et les robots s’arrêtent quand plus personne n’est là. (L’ancienne adresse `/bot` renvoie à l’accueil.)
 
 Pour apprendre un nouveau jeu aux robots, ajoute une fonction `robot(etat, id, hasard, ctx, memo)` à son moteur : elle renvoie l’action que le robot fait, ou rien.
+
+## Confidentialité
+
+Pas de cookies, pas de pub, pas de mesure d’audience : rien qui demande un bandeau de consentement. Le téléphone garde seulement le prénom, la partie en cours et les brouillons (dans le stockage du navigateur) ; la page `/confidentialite` l’explique et permet de tout effacer. Si le site change d’hébergeur, mettre à jour `HEBERGEUR` dans `public/js/jeux/credits.js` (mentions légales).
 
 ## Recevoir les commentaires
 
