@@ -18,7 +18,7 @@ export const blind = {
   regles: [
     'Choisissez une playlist Deezer : cherchez-la par nom ou collez son lien. Vous pouvez aussi coller une liste de titres.',
     'Chacun son téléphone : écris le titre et l’artiste, les fautes sont acceptées. 1 point pour chacun, et 1 point de plus si tu es le premier.',
-    'Un seul téléphone : criez la réponse. On révèle, puis on donne les points à ceux qui ont trouvé.',
+    'Un seul téléphone : criez la réponse. On révèle, puis on donne 1 point à chacun de ceux qui ont trouvé : plusieurs personnes peuvent trouver.',
     'Une enceinte ou un écouteur partagé, c’est mieux pour les autres passagers.',
   ],
 
@@ -75,17 +75,11 @@ export const blind = {
         if (!etat.local && !ctx.hote) refuser('Seul l’hôte peut révéler.');
         reveler(etat);
       },
-      attribuer() { // un seul téléphone : qui a trouvé quoi (re-toucher pour annuler)
-        if (etat.phase !== 'resultat' || !etat.local || !['titre', 'artiste'].includes(a.cle)) return;
-        for (const q of etat.ordre) {
-          if (!etat.trouves[q]?.[a.cle]) continue;
-          delete etat.trouves[q][a.cle];
-          etat.points[q]--;
-          if (q === a.qui) return;
-        }
-        if (!etat.ordre.includes(a.qui)) return;
-        (etat.trouves[a.qui] ??= {})[a.cle] = 1;
-        etat.points[a.qui] = (etat.points[a.qui] ?? 0) + 1;
+      attribuer() { // un seul téléphone : qui a trouvé quoi, plusieurs personnes possibles (re-toucher pour annuler)
+        if (etat.phase !== 'resultat' || !etat.local || !['titre', 'artiste'].includes(a.cle) || !etat.ordre.includes(a.qui)) return;
+        const t = (etat.trouves[a.qui] ??= {});
+        if (t[a.cle]) { delete t[a.cle]; etat.points[a.qui]--; return; }
+        t[a.cle] = 1; etat.points[a.qui] = (etat.points[a.qui] ?? 0) + 1;
       },
       suivant() { if (etat.phase === 'resultat' && a.numero === etat.numero) preparer(etat); },
       forcer() {

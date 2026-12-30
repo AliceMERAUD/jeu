@@ -68,14 +68,14 @@ export function BlindSalon({ v, jeu, decalage, boutonsFin, salon }) {
 export function BlindLocal({ vueDe, agir, boutonsFin }) {
   const v = vueDe(null), un = v.ordre[0];
   const s = useSon({ source: v.piste ? `/api/extrait?id=${v.piste}` : null, joue: v.phase === 'ecoute', garde: v.phase === 'resultat' });
-  const quiA = (c) => v.ordre.find((p) => v.trouves[p]?.[c]);
+  const quiA = (c) => v.ordre.filter((p) => v.trouves[p]?.[c]); // plusieurs personnes peuvent avoir trouvé
   return cadre(v, 0, {
     pret: () => html`<${Egaliseur} /><p class="attente">Prêts pour le morceau ${v.numero} ?</p><p class="note">Montez le volume. Le premier qui trouve ${quoi[v.quoi]} le crie.</p>
       <button class="principal large" onClick=${() => { s.lancer(); agir(un, 'ecouter'); }}>Lancer l’extrait</button>${v.numero > 1 && html`<${Classement} v=${v} points=${v.points} />`}`,
     ecoute: () => html`<${Egaliseur} actif=${s.etat === 'joue'} />${s.etat === 'erreur' && ERREUR}<p class="attente">Trouvez ${quoi[v.quoi]} !</p>
       <footer class="barre-bas"><button class="principal large" onClick=${() => agir(un, 'reveler')}>Révéler la réponse</button><button class="simple large" onClick=${() => s.lancer()}>Réécouter du début</button></footer>`,
     resultat: () => html`<${Reponse} v=${v} />
-      ${['titre', 'artiste'].filter((c) => v.quoi === 'deux' || v.quoi === c).map((c) => html`<section key=${c}><h2>Qui a trouvé ${quoi[c]} ?</h2><${ChoixJoueur} v=${v} choisi=${quiA(c)} onChoix=${(qui) => agir(un, 'attribuer', { cle: c, qui })} /></section>`)}
+      ${['titre', 'artiste'].filter((c) => v.quoi === 'deux' || v.quoi === c).map((c) => html`<section key=${c}><h2>Qui a trouvé ${quoi[c]} ?</h2><p class="note">Touche tous ceux qui ont trouvé.</p><${ChoixJoueur} v=${v} choisi=${quiA(c)} onChoix=${(qui) => agir(un, 'attribuer', { cle: c, qui })} /></section>`)}
       <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => agir(un, 'suivant', { numero: v.numero })}>${v.numero < v.total ? 'Morceau suivant' : 'Voir le classement'}<//></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());

@@ -131,8 +131,9 @@ test('blind : points donnés à la main sur un téléphone', () => {
   const p = partie('blind', 3, {}, { pistes: PISTES, local: true });
   p.agir('a', 'ecouter'); p.agir('a', 'reveler');
   p.agir('a', 'attribuer', { cle: 'titre', qui: 'b' }); p.agir('a', 'attribuer', { cle: 'titre', qui: 'c' }); p.agir('a', 'attribuer', { cle: 'artiste', qui: 'c' });
-  assert.deepEqual([p.etat.points.b, p.etat.points.c], [0, 2]);
-  p.agir('a', 'attribuer', { cle: 'artiste', qui: 'c' }); assert.equal(p.etat.points.c, 1);
+  assert.deepEqual([p.etat.points.b, p.etat.points.c], [1, 2], 'plusieurs personnes peuvent trouver le titre');
+  p.agir('a', 'attribuer', { cle: 'artiste', qui: 'c' }); assert.equal(p.etat.points.c, 1, 're-toucher annule');
+  assert.ok(p.etat.trouves.b.titre && p.etat.trouves.c.titre);
 });
 
 test('deezer : liens, recherche, liste collée, refus', async () => {

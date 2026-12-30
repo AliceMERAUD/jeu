@@ -3,7 +3,7 @@ import { html, Bandeau, Couronne, nomDe, useEffect, useHaut, useState, liste, pl
 
 /** Une grille de joueurs à toucher. */
 export const ChoixJoueur = ({ v, ids = v.ordre, choisi, onChoix }) => html`<div class="choix-joueur">
-  ${ids.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${choisi === p} onClick=${() => onChoix(p)}>${nomDe(v, p)}<${Couronne} id=${p} /></button>`)}
+  ${ids.map((p) => html`<button key=${p} type="button" class="simple" aria-pressed=${Array.isArray(choisi) ? choisi.includes(p) : choisi === p} onClick=${() => onChoix(p)}>${nomDe(v, p)}<${Couronne} id=${p} /></button>`)}
 </div>`;
 
 /** Classement, du meilleur au moins bon (ex aequo compris). */
