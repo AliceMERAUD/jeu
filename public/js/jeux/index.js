@@ -39,7 +39,10 @@ export const jouable = (jeu, nb) => (nb >= jeu.min && nb <= jeu.max) || (!!jeu.d
 /** Le jeu tel qu'on le joue à ce nombre : à deux, Sens interdit a ses propres règles et sa propre animation. */
 export const selon = (jeu, nb) => (jeu?.duo && nb === 2 ? { ...jeu, ...jeu.duo } : jeu?.grand && nb >= jeu.grand.des ? { ...jeu, ...jeu.grand } : jeu);
 /** Sur un seul téléphone, certains jeux ont moins de place (Les enchères : le duo se joue chacun son téléphone). */
-export const jouableLocal = (jeu, nb) => jouable(jeu, nb) && !jeu.enLigne && !(jeu.maxLocal && nb > jeu.maxLocal);
+/** Jeux qu'on ne propose pas sur un seul téléphone (ils se jouent chacun sur le sien). */
+export const PAS_EN_LOCAL = new Set(['ia', 'dernier', 'code', 'phares', 'cinq', 'reseau', 'encheres', 'imposteur']);
+export const surUnTelephone = (jeu) => !jeu.enLigne && !PAS_EN_LOCAL.has(jeu.id);
+export const jouableLocal = (jeu, nb) => jouable(jeu, nb) && surUnTelephone(jeu) && !(jeu.maxLocal && nb > jeu.maxLocal);
 export const combien = (jeu) => (jeu.duo ? `2 joueurs, ou ${jeu.min} à ${jeu.max}` : `${jeu.min} à ${jeu.max} joueurs`);
 
 /** Tous les sujets possibles d'un commentaire. */

@@ -16,6 +16,7 @@ import { DixLocal } from './dix.js';
 import { AccesBingo, PanneauBingoLocal } from './bingo.js';
 import { agirBingo, creerBingo, partirBingo, vueBingo } from '../jeux/bingo.js';
 import { BlindLocal } from './blind.js';
+import { SonLocal } from './son.js';
 import { ValiseLocal } from './valise.js';
 import { BacLocal } from './bac.js';
 import { CodeLocal } from './code.js';
@@ -35,7 +36,7 @@ import { agirKiller, creerKiller, partirKiller, vueKiller } from '../jeux/killer
 import { agirTrajet, creerTrajet, fermerProchain, reglerProchain, rouvrirProchain, ticTrajet } from '../jeux/trajet.js';
 
 const CLE = 'fdb.local';
-const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, meuhte: MeuhteLocal, mouton: MoutonLocal, paroles: ParolesLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, blind: BlindLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
+const ECRANS = { pieges: PiegesLocal, reseau: ReseauLocal, meuhte: MeuhteLocal, mouton: MoutonLocal, paroles: ParolesLocal, phares: PharesLocal, encheres: EncheresLocal, dernier: DernierLocal, unique: UniqueLocal, bus: BusLocal, boite: BoiteLocal, qui: QuiLocal, billet: BilletLocal, dix: DixLocal, blind: BlindLocal, son: SonLocal, valise: ValiseLocal, bac: BacLocal, code: CodeLocal, ia: IaLocal, cinq: CinqLocal, imposteur: ImposteurLocal };
 const EQUIPES = ['Côté fenêtre', 'Côté couloir'];
 
 /** voulu : le jeu touché sur l'accueil. On y va dès que les joueurs sont là. */
@@ -84,10 +85,12 @@ export function Local({ avertir, quitter, voulu }) {
     if (e.partie) e.vus = [...new Set([...e.vus, ...(e.partie.vus ?? [])])].slice(-1500);
     e.partie = null;
   };
+  /** Les réglages du jeu ; sans réseau, Les paroles du bus prennent les chansons du jeu au lieu d'une playlist Deezer. */
+  const reglagesDe = (j) => { const x = j.reglages(e.reglages[j.id]); return navigator.onLine === false && x.source === 'deezer' ? { ...x, source: 'textes' } : x; };
   const lancer = () => essayer(() => {
     const finie = e.partie;
     ranger();
-    try { e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), e.reglages[e.choix], ctx()); } catch (err) { e.partie = finie; throw err; }
+    try { e.partie = jeu.creer(jeu.ordreFixe ? e.joueurs : melanger(e.joueurs), reglagesDe(jeu), ctx()); } catch (err) { e.partie = finie; throw err; }
     if (e.trajet && !jeu.coop) fermerProchain(e.trajet);
     try { navigator.sendBeacon?.('/api/stat', JSON.stringify({ jeu: e.choix, n: e.joueurs.length })); } catch { /* sans réseau, tant pis */ } // pour les chiffres de l'espace admin, sans les prénoms
   });
@@ -130,7 +133,7 @@ export function Local({ avertir, quitter, voulu }) {
     e.joueurs.push({ id: 'j' + e.suivant++, nom, equipe: nb(0) <= nb(1) ? 0 : 1 });
   });
   const nb = e.joueurs.length, possible = jouableLocal(jeu, nb);
-  const r = jeu.reglages(e.reglages[e.choix]);
+  const r = reglagesDe(jeu);
 
   const ouvrirJeu = (id, ok) => { if (!ok) return montrerRegles(id); e.choix = id; sauver(); return aller('fiche'); };
   const feuille = regles && html`<${PanneauRegles} key=${regles} jeu=${INFOS[regles === true ? jeu.id : regles]} nb=${nb} ecrit=${regles === true} fermer=${() => montrerRegles(false)} />`;
@@ -140,6 +143,7 @@ export function Local({ avertir, quitter, voulu }) {
     <${Bandeau} retour=${() => aller('jeux')} texte="" />
     <div class="corps">
       <${FicheJeu} key=${jeu.id} jeu=${jeu} nb=${nb} />
+      ${navigator.onLine === false && jeu.playlist && html`<p class="note">Pas de réseau : on joue avec les chansons du jeu, sans musique.</p>`}
       ${jeu.ordreFixe && html`<p class="note">Le jeu suit l’ordre de votre liste : mettez-la dans l’ordre des sièges. <button class="lien" onClick=${() => aller('joueurs')}>Voir la liste</button></p>`}
       ${jeu.equipes && !(jeu.duo && nb === 2) && html`<section><h2>Les équipes</h2><p class="note">Touche une équipe pour en changer.</p><ul class="joueurs">${e.joueurs.map((j) => html`<li key=${j.id}><strong>${j.nom}</strong>
         <button class=${`badge eq${j.equipe}`} aria-label=${`${j.nom} : ${EQUIPES[j.equipe]}, changer d’équipe`} onClick=${() => { j.equipe = 1 - j.equipe; sauver(); }}>${EQUIPES[j.equipe]}</button></li>`)}</ul>

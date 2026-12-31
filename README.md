@@ -52,7 +52,7 @@ Sur un seul téléphone, chacun découvre son indice en secret au début, puis l
 
 **Les enchères du dépôt** (3 à 6 joueurs), d'après *For Sale*. D'abord, on achète aux enchères 30 bus, de la trottinette rouillée au bus de légende : à son tour, on monte ou on passe (on prend alors le plus petit bus et on récupère la moitié de sa mise). Ensuite, on revend en secret ses bus contre des chèques de 0 à 15 000 €. Le plus riche gagne.
 
-**Qui a mis ce son ?** (3 à 12 joueurs, chacun son téléphone, il faut du réseau). D'après Music Match (Moon Éditions). À chaque manche, deux thèmes ; en secret, le jeu tire au hasard qui a les deux thèmes (une chanson pour chacun) et qui n'en a qu'un, pour que la dernière chanson ne se devine pas par élimination. Les extraits passent dans le désordre : tout le monde vote pour qui l'a choisie et pour quel thème, même celui qui l'a mise (pour brouiller les pistes). Points de Music Match : 2 pour la bonne personne et le bon thème, 1 pour un seul des deux ; celui qui a mis la chanson gagne 1 point si quelqu'un l'a reconnu, et en perd 1 si personne ne trouve ni la personne ni le thème. Les joueurs peuvent proposer des thèmes.
+**Qui a mis ce son ?** (3 à 12 joueurs, chacun son téléphone ou un seul, il faut du réseau). D'après Music Match (Moon Éditions). À chaque manche, deux thèmes ; en secret, le jeu tire au hasard qui a les deux thèmes (une chanson pour chacun) et qui n'en a qu'un, pour que la dernière chanson ne se devine pas par élimination. Les extraits passent dans le désordre : tout le monde vote pour qui l'a choisie et pour quel thème, même celui qui l'a mise (pour brouiller les pistes). Points de Music Match : 2 pour la bonne personne et le bon thème, 1 pour un seul des deux ; celui qui a mis la chanson ne marque rien sur la sienne. Sur un seul téléphone, on se passe le téléphone pour choisir, puis chacun pointe du doigt la personne et montre 1 ou 2 doigts pour le thème, et on touche ceux qui ont trouvé. Les joueurs peuvent proposer des thèmes.
 
 **Les paroles du bus** (2 à 16 joueurs). Le début d'un passage de chanson s'affiche, il faut écrire le vers suivant (ou le chanter, sur un seul téléphone). Tous les mots : 3 points, la moitié : 1 point, petites fautes acceptées. Chacun a 2 jokers par partie : les premières lettres, ou un mot sur deux. Le jeu contient des chansons traditionnelles libres de droits ; les joueurs peuvent ajouter leurs passages (« Artiste - Titre : vers / vers / vers à trouver »). Avec une playlist Deezer (comme le blind test), l'extrait se coupe à 20 secondes, chacun écrit la suite, puis on écoute la fin et chacun coche les réponses justes, sans savoir qui les a écrites : aucune parole n'est stockée par le site. Jokers de ce mode : réécouter, ou 5 secondes de plus.
 
@@ -106,6 +106,12 @@ Dans un salon en ligne, l’hôte peut toucher « Ajouter un robot » : 3 robots
 Les robots jouent à : Comme tout le bus, Qui du bus… ?, Les enchères du dépôt (aussi en duo), Le dernier arrêt et Les arrêts dans l’ordre. Les autres jeux sont grisés « sans robots » tant qu’il y a un robot dans le salon. Un robot n’est jamais l’hôte, et les robots s’arrêtent quand plus personne n’est là. (L’ancienne adresse `/bot` renvoie à l’accueil.)
 
 Pour apprendre un nouveau jeu aux robots, ajoute une fonction `robot(etat, id, hasard, ctx, memo)` à son moteur : elle renvoie l’action que le robot fait, ou rien.
+
+## Un seul téléphone, sans réseau
+
+Le mode « Un seul téléphone » marche sans réseau : il suffit d’avoir ouvert le site une fois avant (il reste en mémoire sur le téléphone). Sans réseau, le blind test et Qui a mis ce son ? sont grisés (il faut Deezer), et Les paroles du bus prennent les chansons du jeu.
+
+Sur un seul téléphone, on ne propose pas les jeux faits pour chacun son téléphone : L’IA a pris le volant, Le dernier arrêt, Le code du chauffeur, Les phares du dépôt, Retrouve ton trajet, Le plan du réseau, Les enchères du dépôt, L’imposteur a triché et Les arrêts dans l’ordre (liste `PAS_EN_LOCAL` dans `public/js/jeux/index.js`).
 
 ## Confidentialité
 

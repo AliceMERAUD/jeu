@@ -1,7 +1,7 @@
 // Choisir un jeu, et lire ses règles.
 import { html, pluriel, useEffect, useState } from '../ui.js';
 import { CREDITS, de } from '../jeux/credits.js';
-import { JEUX, FAMILLES, jouable, selon, combien } from '../jeux/index.js';
+import { JEUX, FAMILLES, jouable, selon, combien, surUnTelephone } from '../jeux/index.js';
 import { REGLES } from '../jeux/killer.js';
 import { REGLES as REGLES_BINGO } from '../jeux/bingo.js';
 import { Demo, Icone } from '../images.js';
@@ -27,9 +27,10 @@ export const Tuile = ({ jeu, onJeu, petit, ferme, choisi, voix = [] }) => html`<
   <${Icone} id=${jeu.id} /><span>${jeu.nom}${petit && html`<small>${petit}</small>`}</span>${voix.length > 0 && html`<b>${voix.length}</b>`}</button>`;
 
 /** Tous les jeux d'un coup. nb : le nombre de joueurs, pour griser ceux qui ne vont pas. onJeu(id, jouable). voix(id) : qui a voté pour lui. */
-export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond, local, robots }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => fond || !j.fond).sort((a, b) => robots ? !!b.robot - !!a.robot : 0).map((j) => {
-  const sansRobots = robots && !j.robot && !j.fond, ok = (nb === undefined || jouable(j, nb)) && !(local && (j.enLigne || (j.maxLocal && nb > j.maxLocal))) && !sansRobots;
-  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${robots && j.robot && ok ? 'avec robots' : ok ? null : sansRobots ? 'sans robots' : local && (j.enLigne || (j.maxLocal && nb > j.maxLocal)) ? 'chacun son tél.' : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
+export const GrilleJeux = ({ nb, onJeu, choisi, voix, fond, local, robots }) => html`<nav class="grille-jeux" aria-label="Les jeux">${TOUS.filter((j) => (fond || !j.fond) && (!local || j.fond || surUnTelephone(j))).sort((a, b) => robots ? !!b.robot - !!a.robot : 0).map((j) => {
+  const sansRobots = robots && !j.robot && !j.fond, sansReseau = j.reseau && navigator.onLine === false; // les jeux de musique ont besoin du réseau
+  const ok = (nb === undefined || jouable(j, nb)) && !(local && (j.enLigne || (j.maxLocal && nb > j.maxLocal))) && !sansRobots && !sansReseau;
+  return html`<${Tuile} key=${j.id} jeu=${j} onJeu=${onJeu} ferme=${!ok} choisi=${choisi === j.id} voix=${voix?.(j.id)} petit=${robots && j.robot && ok ? 'avec robots' : ok ? null : sansReseau ? 'il faut du réseau' : sansRobots ? 'sans robots' : local && (j.enLigne || (j.maxLocal && nb > j.maxLocal)) ? 'chacun son tél.' : j.duo && nb < j.min ? `2, ou dès ${j.min}` : nb < j.min ? `dès ${j.min}` : `${j.max} max`} />`;
 })}</nav>`;
 
 /** Le jeu le plus demandé, pour aider l'hôte à trancher. */

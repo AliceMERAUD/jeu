@@ -1,8 +1,7 @@
 // Qui a mis ce son ? Choisir sa chanson en secret, puis écouter et deviner qui l'a mise, et pour quel thème.
-import { html, Saisie, liste, nomDe, useState } from '../ui.js';
+import { html, Relais, Saisie, liste, nomDe, useState } from '../ui.js';
 import { Classement, ChoixJoueur, Ecran, gagnants, Suivant } from './commun.js';
 import { useSon, Egaliseur } from './blind.js';
-import { POINTS_SON } from '../jeux/son.js';
 
 const ERREUR = html`<p class="erreur">L’extrait ne se charge pas. Vérifie le réseau, ou passez à la suite.</p>`;
 const cadre = (v, decalage, corps) => html`<${Ecran} v=${v} decalage=${decalage} ligne=${v.phase === 'fin' ? null : `${v.manche}/${v.total}`}
@@ -50,6 +49,12 @@ function Choix({ v, jeu }) {
     <${Recherche} key=${actif} jeu=${choisir} theme=${actif} choisie=${v.mesChoix[actif]} />`;
 }
 
+/** Combien l'ont reconnu (en ligne : d'après les votes ; un seul téléphone : d'après ceux qu'on a touchés). */
+const reconnu = (v) => {
+  const n = v.local ? v.trouves.qui.length : v.ordre.filter((p) => p !== v.par && v.votes[p]?.qui === v.par).length;
+  return n ? `${n > 1 ? `${n} personnes l’ont reconnu` : 'Une personne l’a reconnu'}.` : 'Personne ne l’a reconnu.';
+};
+
 function Final({ v, children }) {
   const g = gagnants(v, v.points);
   return html`<section class="resultat bon"><h2>${g.length ? `${liste(g)} ${g.length > 1 ? 'gagnent' : 'gagne'} !` : 'Fin de la musique'}</h2>${children}<${Classement} v=${v} points=${v.points} />
@@ -76,12 +81,41 @@ export function SonSalon({ v, jeu, decalage, boutonsFin, salon }) {
       ${hote && html`<footer class="barre-bas"><button class="simple large" onClick=${() => jeu('reveler')}>Révéler</button></footer>`}`,
     resultat: () => html`<${Piste} p=${v.piste} />
       <section class="resultat bon"><h2>${v.par === v.moi ? 'C’était ta chanson' : `C’était ${nomDe(v, v.par)}`}</h2><p>Pour le thème « ${v.themes[v.theme]} ».</p>
-        ${v.gains[v.par] > 0 ? html`<p>Au moins une personne l’a reconnu : +${POINTS_SON.trouve} pour ${v.par === v.moi ? 'toi' : nomDe(v, v.par)}.</p>`
-          : v.gains[v.par] < 0 ? html`<p>Personne n’a trouvé ni la personne, ni le thème : ${POINTS_SON.rate} pour ${v.par === v.moi ? 'toi' : nomDe(v, v.par)}.</p>` : html`<p>Personne ne l’a reconnu.</p>`}</section>
+        <p>${reconnu(v)}</p></section>
       <ul class="votes-son">${v.ordre.map((p) => { const x = v.votes[p] ?? {}, sienne = p === v.par;
         return html`<li key=${p} class=${sienne ? 'sienne' : ''}><strong>${p === v.moi ? 'Toi' : nomDe(v, p)}${sienne ? html`<small>${p === v.moi ? ' (ta chanson)' : ' (sa chanson)'}</small>` : ''}</strong><span class=${x.qui === v.par ? 'bon' : 'faux'}>${x.qui ? nomDe(v, x.qui) : 'pas de vote'}</span><span class=${x.theme === v.theme ? 'bon' : 'faux'}>${x.theme === undefined ? '—' : `thème ${x.theme + 1}`}</span><b>${!sienne && v.gains[p] ? `+${v.gains[p]}` : ''}</b></li>`; })}</ul>
       <${Classement} v=${v} points=${v.points} />
       <footer class="barre-bas"><${Suivant} v=${v} onClick=${() => jeu('suivant', { numero: v.numero })}>${v.numero < v.nbChansons ? 'Chanson suivante' : v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}<//></footer>`,
+    fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
+  }[v.phase]());
+}
+
+/** Un seul téléphone : on se passe le téléphone pour choisir ses chansons, puis on écoute, on pointe du doigt, et on donne les points. */
+export function SonLocal({ vueDe, agir, boutonsFin }) {
+  const v0 = vueDe(null), un = v0.ordre[0], faire = (type, a) => agir(un, type, a);
+  const s = useSon({ source: v0.piste ? `/api/extrait?id=${v0.piste.id}` : null, joue: v0.phase === 'ecoute', garde: v0.phase === 'resultat' });
+  const suivant = v0.phase === 'choix' ? v0.ordre.find((p) => !v0.ontChoisi.includes(p)) : null;
+  const v = suivant ? vueDe(suivant) : v0;
+  return cadre(v, 0, {
+    choix: () => html`<${Relais} key=${v.manche + suivant} cle=${v.manche + suivant} a=${nomDe(v, suivant)} detail="Choisis ta ou tes chansons en secret. Les autres ne regardent pas.">
+        <${Choix} v=${v} jeu=${(type, a) => agir(suivant, type, a)} />
+        <p class="note">Dès que tu as tout choisi, le téléphone passe au suivant.</p></${Relais}>
+      <p class="attente">${v0.ontChoisi.length} sur ${v0.ordre.length} ${v0.ontChoisi.length > 1 ? 'ont choisi' : 'a choisi'}.</p>`,
+    pret: () => html`<${Egaliseur} /><p class="attente">Prêts pour la chanson ${v.numero} ?</p><p class="note">Monte le volume, et posez le téléphone au milieu.</p>
+      <button class="principal large" onClick=${() => { s.lancer(); faire('ecouter'); }}>Lancer la chanson</button>
+      ${v.numero > 1 || v.manche > 1 ? html`<${Classement} v=${v} points=${v.points} />` : ''}`,
+    ecoute: () => html`<${Egaliseur} actif />${s.etat === 'erreur' && ERREUR}<${Piste} p=${v.piste} /><${Themes} v=${v} />
+      <p class="attente">Qui l’a mise, et pour quel thème ?</p>
+      <p class="note">Comptez « 3, 2, 1 » : chacun pointe du doigt la personne, et montre 1 ou 2 doigts pour le thème. Celui qui l’a mise fait pareil, pour brouiller les pistes !</p>
+      <footer class="barre-bas"><button class="principal large" onClick=${() => faire('reveler')}>Révéler</button></footer>`,
+    resultat: () => html`<${Piste} p=${v.piste} />
+      <section class="resultat bon"><h2>C’était ${nomDe(v, v.par)}</h2><p>Pour le thème « ${v.themes[v.theme]} ».</p></section>
+      <section><h2>Qui a trouvé la personne ?</h2><p class="note">Touche tous ceux qui ont trouvé : 1 point chacun.</p>
+        <${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.par)} choisi=${v.trouves.qui} onChoix=${(qui) => faire('attribuer', { cle: 'qui', qui })} /></section>
+      <section><h2>Qui a trouvé le thème ?</h2><p class="note">1 point de plus chacun.</p>
+        <${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.par)} choisi=${v.trouves.theme} onChoix=${(qui) => faire('attribuer', { cle: 'theme', qui })} /></section>
+      <${Classement} v=${v} points=${v.points} />
+      <footer class="barre-bas"><button class="principal large" onClick=${() => faire('suivant', { numero: v.numero })}>${v.numero < v.nbChansons ? 'Chanson suivante' : v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}</button></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,
   }[v.phase]());
 }

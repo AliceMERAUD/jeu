@@ -1,3 +1,4 @@
+import { surUnTelephone } from '../jeux/index.js';
 import { html, useEffect, useState } from '../ui.js';
 import { memoire } from '../liaison.js';
 import { INFOS, NB_JEUX, PanneauRegles, Tuile } from './choix.js';
@@ -27,7 +28,7 @@ export function Accueil({ l, codeLien, local, commenter, credits, enCours }) {
       <button class="principal large" onClick=${() => ouvrir(true)}>Chacun son téléphone</button>
     </section>
     <p class="signature"><button class="lien" onClick=${credits}>Voir les crédits</button></p>
-    ${regles && html`<${PanneauRegles} jeu=${INFOS[regles]} fermer=${() => montrer(null)} action=${(j) => (j?.enLigne ? { texte: 'Jouer, chacun son téléphone', faire: () => { montrer(null); ouvrir(true); } } : j && !j.fond && !enCours ? { texte: 'Y jouer sur ce téléphone', faire: () => local(j.id) } : null)} note=${(j) => j.fond && html`<p class="note">Il se lance depuis l’écran où on choisit un jeu.</p>`} />`}
+    ${regles && html`<${PanneauRegles} jeu=${INFOS[regles]} fermer=${() => montrer(null)} action=${(j) => (j && !j.fond && !surUnTelephone(j) ? { texte: 'Jouer, chacun son téléphone', faire: () => { montrer(null); ouvrir(true); } } : j && !j.fond && !enCours ? { texte: 'Y jouer sur ce téléphone', faire: () => local(j.id) } : null)} note=${(j) => j.fond && html`<p class="note">Il se lance depuis l’écran où on choisit un jeu.</p>`} />`}
     ${enLigne && html`<${EnLigne} l=${l} codeLien=${codeLien} fermer=${() => ouvrir(false)} />`}
   </main>`;
 }
