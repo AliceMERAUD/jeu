@@ -1510,3 +1510,7 @@ button.theme-son { cursor: pointer; } button.theme-son[aria-pressed="true"] { bo
 .confidentialite p { margin: 0 0 .7rem; line-height: 1.5; }
 .confidentialite > .simple { margin: .2rem 0 .4rem; }
 .confidentialite .lien { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; vertical-align: baseline; }
+.theme-son em { display: block; margin-top: .35rem; font-style: normal; font-size: .85rem; color: var(--doux); }
+.theme-son em.ok { color: #3E8E12; font-weight: 650; }
+.votes-son li.sienne { opacity: .75; }
+.votes-son li.sienne span { text-decoration: none; color: var(--doux); }

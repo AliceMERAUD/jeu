@@ -1,10 +1,11 @@
-// Qui a mis ce son ? Chaque manche, deux thèmes. Chacun reçoit l'un des deux en secret et choisit une chanson.
-// Puis les chansons passent dans le désordre : tout le monde devine qui l'a choisie, et pour quel thème.
+// Qui a mis ce son ? (d'après Music Match, Moon Éditions) Chaque manche, deux thèmes. En secret, certains reçoivent les deux thèmes
+// (une chanson pour chacun), les autres un seul : personne ne sait combien de chansons chacun a mis, le suspense dure jusqu'à la dernière.
+// Puis les chansons passent dans le désordre : tout le monde vote (même celui qui l'a mise, pour brouiller les pistes) : qui, et pour quel thème.
 import { refuser, entier, melanger, presents, faire, meilleurs, lignesValides } from './commun.js';
 import { propre } from './texte.js';
 
 const AVANCE = 4000; // le temps que l'extrait se charge sur un réseau de bus
-export const POINTS_SON = { qui: 1, theme: 1, trouve: 2 };
+export const POINTS_SON = { qui: 1, theme: 1, trouve: 1, rate: -1 }; // comme Music Match
 
 export const THEMES_SON = [
   'Une chanson à chanter à tue-tête dans le bus', 'La chanson de ton enfance', 'Une chanson pour un road trip', 'Une chanson qui rend triste',
@@ -33,12 +34,13 @@ export const son = {
   regles: [
     '## Le principe',
     'À chaque manche, il y a deux thèmes, par exemple « La chanson de ton enfance » et « Une chanson pour un road trip ». Tout le monde voit les deux.',
-    'Chacun reçoit l’un des deux en secret, et cherche une chanson qui va avec. Choisis-la bien : tu veux que les autres te reconnaissent !',
+    'En secret, le jeu tire au hasard : certains ont les deux thèmes (une chanson pour chacun), les autres un seul. Personne ne sait combien de chansons les autres ont mis : impossible de deviner la dernière par élimination !',
+    'Cherche une chanson qui va avec ton thème… et avec toi : tu veux que les autres te reconnaissent. Pas deux fois la même chanson.',
     '## L’écoute',
-    'Les chansons passent une par une, dans le désordre. Pendant l’extrait, vote : qui l’a choisie, et pour quel thème ? Tu ne votes pas pour ta propre chanson.',
+    'Les chansons passent une par une, dans le désordre. Pendant l’extrait, tout le monde vote : qui l’a choisie, et pour quel thème ? Si c’est ta chanson, vote quand même pour quelqu’un d’autre, pour brouiller les pistes.',
     '## Les points',
-    '1 point si tu trouves la bonne personne, et 1 point de plus si tu trouves le bon thème.',
-    'Celui qui a choisi la chanson gagne 2 points si au moins une personne l’a reconnu.',
+    'La bonne personne et le bon thème : 2 points. Un seul des deux : 1 point.',
+    'Celui qui a mis la chanson gagne 1 point si au moins une personne l’a reconnu. Mais si personne ne trouve ni la personne ni le thème, il perd 1 point.',
     'Après la dernière manche, le plus de points gagne.',
     'Une enceinte ou un écouteur partagé, c’est mieux pour les autres passagers.',
   ],
@@ -62,10 +64,15 @@ export const son = {
     faire({
       choisir() {
         if (etat.phase !== 'choix') refuser('Le choix des chansons est fini.');
-        if (etat.secret[pid] === undefined) refuser('Tu as rejoint en route : tu choisiras à la prochaine manche.');
+        const mes = etat.secret[pid];
+        if (!mes) refuser('Tu as rejoint en route : tu choisiras à la prochaine manche.');
+        const t = mes.length === 1 ? mes[0] : Number(a.theme);
+        if (!mes.includes(t)) refuser('Choisis pour quel thème.');
         const id = String(a.piste?.id ?? ''), titre = propre(a.piste?.titre, 120), artiste = propre(a.piste?.artiste, 120);
         if (!/^\d{1,20}$/.test(id) || !titre) refuser('Choisis une chanson dans la liste.');
-        etat.choix[pid] = { id, titre, artiste };
+        const mien = (etat.choix[pid] ??= {});
+        if (Object.entries(mien).some(([k, c]) => Number(k) !== t && c.id === id)) refuser('Tu as déjà mis cette chanson pour l’autre thème : choisis-en une autre.');
+        mien[t] = { id, titre, artiste };
         verifierChoix(etat, ctx);
       },
       ecouter() {
@@ -75,9 +82,7 @@ export const son = {
       },
       voter() {
         if (etat.phase !== 'ecoute') refuser(etat.phase === 'pret' ? 'Attends que la chanson démarre.' : 'Le vote est fini.');
-        const c = etat.file[etat.numero];
-        if (pid === c.par) refuser('C’est ta chanson : fais comme si de rien n’était.');
-        if (!etat.ordre.includes(pid)) refuser('Tu regardes cette partie.');
+        if (!etat.ordre.includes(pid)) refuser('Tu regardes cette partie.'); // celui qui a mis la chanson vote aussi : il brouille les pistes
         const mien = { ...(etat.votes[pid] ?? {}) };
         if (a.qui !== undefined) { if (a.qui === pid || !etat.file.some((f) => f.par === a.qui)) refuser('Choisis quelqu’un qui a mis une chanson.'); mien.qui = a.qui; }
         if (a.theme !== undefined) mien.theme = entier(a.theme, 0, 1, 0);
@@ -117,11 +122,11 @@ export const son = {
   vue(etat, pid) {
     const { phase, fin, joueurs, ordre, manche, total, points, themes } = etat;
     const v = { jeu: 'son', phase, fin, moi: pid, joueurs, ordre, manche, total, points, themes, tous: etat.reglages.tous, duree: etat.reglages.duree };
-    if (phase === 'choix') Object.assign(v, { monTheme: etat.secret[pid] ?? null, monChoix: etat.choix[pid] ?? null, ontChoisi: Object.keys(etat.choix).filter((p) => etat.secret[p] !== undefined) });
+    if (phase === 'choix') Object.assign(v, { mesThemes: etat.secret[pid] ?? null, mesChoix: etat.choix[pid] ?? {}, ontChoisi: etat.ordre.filter((p) => fini(etat, p)) });
     if (['pret', 'ecoute', 'resultat'].includes(phase)) {
       const c = etat.file[etat.numero];
       Object.assign(v, { numero: etat.numero + 1, nbChansons: etat.file.length, piste: { id: c.id, titre: c.titre, artiste: c.artiste }, maChanson: c.par === pid,
-        candidats: etat.file.map((f) => f.par).filter((p) => p !== pid), monVote: etat.votes[pid] ?? null, ontVote: Object.keys(etat.votes).filter((p) => etat.votes[p].qui !== undefined && etat.votes[p].theme !== undefined) });
+        candidats: [...new Set(etat.file.map((f) => f.par))].filter((p) => p !== pid), monVote: etat.votes[pid] ?? null, ontVote: Object.keys(etat.votes).filter((p) => etat.votes[p].qui !== undefined && etat.votes[p].theme !== undefined) });
       if (phase === 'resultat') Object.assign(v, { par: c.par, theme: c.theme, votes: etat.votes, gains: etat.gains });
     }
     if (phase === 'fin') v.historique = etat.historique;
@@ -132,37 +137,45 @@ export const son = {
 function mancheSon(etat, ctx) {
   etat.manche++;
   if (etat.paquet.length < 2) etat.paquet.push(...melanger(THEMES_SON, ctx.rand));
-  const themes = etat.paquet.splice(0, 2), secret = {};
-  melanger(etat.ordre, ctx.rand).forEach((p, i) => { secret[p] = i % 2; });
+  const themes = etat.paquet.splice(0, 2), secret = {}, r = ctx.rand ?? Math.random, ordre = melanger(etat.ordre, r), n = ordre.length;
+  // au hasard : au moins un joueur a les deux thèmes, au moins un n'en a qu'un ; les autres se répartissent les deux thèmes
+  const doubles = n < 2 ? n : 1 + Math.floor(r() * (n - 1));
+  let k = Math.floor(r() * 2);
+  ordre.forEach((p, i) => { secret[p] = i < doubles ? [0, 1] : [k++ % 2]; });
   Object.assign(etat, { themes, secret, choix: {}, file: [], numero: 0, votes: {}, gains: {}, phase: 'choix', fin: null });
 }
 
+/** A-t-il choisi une chanson pour chacun de ses thèmes ? */
+const fini = (etat, p) => !!etat.secret[p] && etat.secret[p].every((t) => etat.choix[p]?.[t]);
+
 function verifierChoix(etat, ctx) {
-  const doivent = etat.ordre.filter((p) => etat.secret[p] !== undefined), la = presents(doivent, ctx);
-  if (la.length && la.every((p) => etat.choix[p])) lancerEcoute(etat, ctx);
+  const doivent = etat.ordre.filter((p) => etat.secret[p]), la = presents(doivent, ctx);
+  if (la.length && la.every((p) => fini(etat, p))) lancerEcoute(etat, ctx);
 }
 
 function lancerEcoute(etat, ctx) {
-  etat.file = melanger(Object.entries(etat.choix).filter(([p]) => etat.ordre.includes(p)).map(([par, c]) => ({ ...c, par, theme: etat.secret[par] })), ctx.rand);
+  etat.file = melanger(Object.entries(etat.choix).filter(([p]) => etat.ordre.includes(p))
+    .flatMap(([par, c]) => (etat.secret[par] ?? []).filter((t) => c[t]).map((t) => ({ ...c[t], par, theme: t }))), ctx.rand);
   if (!etat.file.length) { apres(etat, ctx); return; }
   Object.assign(etat, { numero: 0, votes: {}, gains: {}, phase: 'pret', fin: null });
 }
 
 function verifierVotes(etat, ctx) {
-  const c = etat.file[etat.numero], la = presents(etat.ordre.filter((p) => p !== c.par), ctx);
+  const la = presents(etat.ordre, ctx); // tout le monde vote, même celui qui a mis la chanson
   if (la.length && la.every((p) => etat.votes[p]?.qui !== undefined && etat.votes[p]?.theme !== undefined)) reveler(etat);
 }
 
 function reveler(etat) {
   const c = etat.file[etat.numero], gains = {};
   const ajouter = (p, n) => { gains[p] = (gains[p] ?? 0) + n; etat.points[p] = (etat.points[p] ?? 0) + n; };
-  let trouve = false;
+  let qui = false, theme = false;
   for (const [p, v] of Object.entries(etat.votes)) {
-    if (!etat.ordre.includes(p) || p === c.par) continue;
-    if (v.qui === c.par) { ajouter(p, POINTS_SON.qui); trouve = true; }
-    if (v.theme === c.theme) ajouter(p, POINTS_SON.theme);
+    if (!etat.ordre.includes(p) || p === c.par) continue; // son propre vote ne rapporte rien : il sert à brouiller les pistes
+    if (v.qui === c.par) { ajouter(p, POINTS_SON.qui); qui = true; }
+    if (v.theme === c.theme) { ajouter(p, POINTS_SON.theme); theme = true; }
   }
-  if (trouve && etat.ordre.includes(c.par)) ajouter(c.par, POINTS_SON.trouve);
+  const votants = Object.keys(etat.votes).filter((p) => p !== c.par && etat.ordre.includes(p)).length; // si personne n'a voté à temps, pas de perte
+  if (etat.ordre.includes(c.par)) { if (qui) ajouter(c.par, POINTS_SON.trouve); else if (!theme && votants) ajouter(c.par, POINTS_SON.rate); }
   etat.historique.push({ titre: c.titre, artiste: c.artiste, par: c.par, theme: etat.themes[c.theme] });
   Object.assign(etat, { gains, phase: 'resultat', fin: null });
 }
