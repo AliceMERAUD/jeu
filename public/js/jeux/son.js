@@ -5,7 +5,8 @@ import { refuser, entier, melanger, presents, faire, meilleurs, lignesValides } 
 import { propre } from './texte.js';
 
 const AVANCE = 4000; // le temps que l'extrait se charge sur un réseau de bus
-export const POINTS_SON = { qui: 1, theme: 1 }; // comme Music Match : seuls ceux qui devinent marquent (2 si personne et thème, 1 si un seul)
+// Ceux qui devinent : 2 si personne et thème, 1 si un seul. Celui qui a mis la chanson : +1 si on l'a reconnu, -1 si personne ne trouve rien.
+export const POINTS_SON = { qui: 1, theme: 1, trouve: 1, rate: -1 };
 
 export const THEMES_SON = [
   'Une chanson à chanter à tue-tête dans le bus', 'La chanson de ton enfance', 'Une chanson pour un road trip', 'Une chanson qui rend triste',
@@ -39,7 +40,7 @@ export const son = {
     'Les chansons passent une par une, dans le désordre. Pendant l’extrait, tout le monde vote : qui l’a choisie, et pour quel thème ? Si c’est ta chanson, vote quand même pour quelqu’un d’autre, pour brouiller les pistes.',
     '## Les points',
     'La bonne personne et le bon thème : 2 points. Un seul des deux : 1 point.',
-    'Celui qui a mis la chanson ne gagne rien sur sa propre chanson : il marque en devinant celles des autres.',
+    'Celui qui a mis la chanson gagne 1 point si au moins une personne l’a reconnu. Mais si personne ne trouve ni la personne ni le thème, il perd 1 point.',
     'Sur un seul téléphone : on se passe le téléphone pour choisir ses chansons en secret. À la fin de chaque extrait, comptez « 3, 2, 1 » : chacun pointe du doigt la personne, et montre 1 ou 2 doigts pour le thème. Puis on révèle, et on touche ceux qui ont trouvé.',
     'Après la dernière manche, le plus de points gagne.',
     'Une enceinte ou un écouteur partagé, c’est mieux pour les autres passagers.',
@@ -88,6 +89,7 @@ export const son = {
         const l = etat.trouves[a.cle], deja = l.includes(a.qui), n = POINTS_SON[a.cle] * (deja ? -1 : 1);
         etat.trouves[a.cle] = deja ? l.filter((p) => p !== a.qui) : [...l, a.qui];
         etat.points[a.qui] = (etat.points[a.qui] ?? 0) + n; etat.gains[a.qui] = (etat.gains[a.qui] ?? 0) + n;
+        auteur(etat, etat.trouves.qui.length > 0, etat.trouves.theme.length > 0, true);
       },
       voter() {
         if (etat.phase !== 'ecoute') refuser(etat.phase === 'pret' ? 'Attends que la chanson démarre.' : 'Le vote est fini.');
@@ -178,13 +180,25 @@ function verifierVotes(etat, ctx) {
 function reveler(etat) {
   const c = etat.file[etat.numero], gains = {};
   const ajouter = (p, n) => { gains[p] = (gains[p] ?? 0) + n; etat.points[p] = (etat.points[p] ?? 0) + n; };
+  let qui = false, theme = false;
   for (const [p, v] of Object.entries(etat.votes)) { // sur un seul téléphone, pas de votes : on touche ensuite ceux qui ont trouvé
     if (!etat.ordre.includes(p) || p === c.par) continue; // son propre vote ne rapporte rien : il sert à brouiller les pistes
-    if (v.qui === c.par) ajouter(p, POINTS_SON.qui);
-    if (v.theme === c.theme) ajouter(p, POINTS_SON.theme);
+    if (v.qui === c.par) { ajouter(p, POINTS_SON.qui); qui = true; }
+    if (v.theme === c.theme) { ajouter(p, POINTS_SON.theme); theme = true; }
   }
   etat.historique.push({ titre: c.titre, artiste: c.artiste, par: c.par, theme: etat.themes[c.theme] });
-  Object.assign(etat, { gains, phase: 'resultat', fin: null });
+  const votants = Object.keys(etat.votes).filter((p) => p !== c.par && etat.ordre.includes(p)).length;
+  Object.assign(etat, { gains, bonus: 0, phase: 'resultat', fin: null });
+  auteur(etat, qui, theme, etat.local || votants > 0); // si personne n'a voté à temps (en ligne), il ne perd rien
+}
+
+/** Les points de celui qui a mis la chanson : +1 si quelqu'un l'a reconnu, -1 si personne n'a trouvé ni lui ni le thème.
+ *  Sur un seul téléphone, on recalcule à chaque fois qu'on touche quelqu'un. */
+function auteur(etat, qui, theme, peutPerdre) {
+  const c = etat.file[etat.numero];
+  if (!etat.ordre.includes(c.par)) return;
+  const n = qui ? POINTS_SON.trouve : !theme && peutPerdre ? POINTS_SON.rate : 0, d = n - (etat.bonus ?? 0);
+  etat.points[c.par] = (etat.points[c.par] ?? 0) + d; etat.gains[c.par] = n; etat.bonus = n;
 }
 
 function apres(etat, ctx) {

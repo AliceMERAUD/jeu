@@ -1,5 +1,6 @@
 // Qui a mis ce son ? Choisir sa chanson en secret, puis écouter et deviner qui l'a mise, et pour quel thème.
 import { html, Relais, Saisie, liste, nomDe, useState } from '../ui.js';
+import { POINTS_SON } from '../jeux/son.js';
 import { Classement, ChoixJoueur, Ecran, gagnants, Suivant } from './commun.js';
 import { useSon, Egaliseur } from './blind.js';
 
@@ -49,10 +50,11 @@ function Choix({ v, jeu }) {
     <${Recherche} key=${actif} jeu=${choisir} theme=${actif} choisie=${v.mesChoix[actif]} />`;
 }
 
-/** Combien l'ont reconnu (en ligne : d'après les votes ; un seul téléphone : d'après ceux qu'on a touchés). */
+/** Combien l'ont reconnu, et ce que gagne ou perd celui qui a mis la chanson. */
 const reconnu = (v) => {
-  const n = v.local ? v.trouves.qui.length : v.ordre.filter((p) => p !== v.par && v.votes[p]?.qui === v.par).length;
-  return n ? `${n > 1 ? `${n} personnes l’ont reconnu` : 'Une personne l’a reconnu'}.` : 'Personne ne l’a reconnu.';
+  const n = v.local ? v.trouves.qui.length : v.ordre.filter((p) => p !== v.par && v.votes[p]?.qui === v.par).length, g = v.gains[v.par] ?? 0, qui = v.par === v.moi ? 'toi' : nomDe(v, v.par);
+  if (n) return `${n > 1 ? `${n} personnes l’ont reconnu` : 'Une personne l’a reconnu'} : +${POINTS_SON.trouve} pour ${qui}.`;
+  return g < 0 ? `Personne n’a trouvé ni la personne, ni le thème : ${POINTS_SON.rate} pour ${qui}.` : 'Personne ne l’a reconnu.';
 };
 
 function Final({ v, children }) {
@@ -114,6 +116,7 @@ export function SonLocal({ vueDe, agir, boutonsFin }) {
         <${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.par)} choisi=${v.trouves.qui} onChoix=${(qui) => faire('attribuer', { cle: 'qui', qui })} /></section>
       <section><h2>Qui a trouvé le thème ?</h2><p class="note">1 point de plus chacun.</p>
         <${ChoixJoueur} v=${v} ids=${v.ordre.filter((p) => p !== v.par)} choisi=${v.trouves.theme} onChoix=${(qui) => faire('attribuer', { cle: 'theme', qui })} /></section>
+      <p class="note">${reconnu(v)}</p>
       <${Classement} v=${v} points=${v.points} />
       <footer class="barre-bas"><button class="principal large" onClick=${() => faire('suivant', { numero: v.numero })}>${v.numero < v.nbChansons ? 'Chanson suivante' : v.manche < v.total ? 'Manche suivante' : 'Voir le classement'}</button></footer>`,
     fin: () => html`<${Final} v=${v}>${boutonsFin}<//>`,

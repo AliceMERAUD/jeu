@@ -42,17 +42,17 @@ test('qui a mis ce son : un ou deux thèmes au hasard, tout le monde vote, point
   son.agir(e, c.par, { type: 'voter', qui: autres[1], theme: 1 - c.theme }, ctx());
   assert.equal(e.phase, 'resultat');
   assert.equal(e.points[autres[0]], 2); assert.equal(e.points[autres[1]], 1); assert.equal(e.points[autres[2]] ?? 0, 0);
-  assert.equal(e.points[c.par] ?? 0, 0, 'comme Music Match : rien pour celui qui a mis la chanson (son propre vote ne compte pas)');
+  assert.equal(e.points[c.par], POINTS_SON.trouve, 'reconnu au moins une fois : +1 (son propre vote ne compte pas)');
   const r = son.vue(e, autres[2]); assert.equal(r.par, c.par); assert.equal(r.theme, c.theme); assert.ok(r.votes[c.par], 'on voit le vote pour brouiller');
-  // personne ne trouve ni qui ni le thème : celui qui l'a mise ne perd rien non plus
+  // personne ne trouve ni qui ni le thème : -1 pour celui qui l'a mise
   son.agir(e, 'j0', { type: 'suivant', numero: 1 }, ctx()); son.agir(e, 'j0', { type: 'ecouter' }, ctx({ maintenant: 1 }));
   const d = e.file[1], avant = e.points[d.par] ?? 0, faux = e.ordre.find((p) => p !== d.par);
   for (const p of e.ordre) if (p !== d.par) son.agir(e, p, { type: 'voter', qui: p === faux ? e.ordre.find((q) => q !== d.par && q !== p) : faux, theme: 1 - d.theme }, ctx());
   son.agir(e, d.par, { type: 'voter', qui: faux, theme: d.theme }, ctx());
-  assert.equal(e.points[d.par] ?? 0, avant, 'personne n’a trouvé : ni gain ni perte');
+  assert.equal(e.points[d.par], avant + POINTS_SON.rate, 'personne n’a trouvé : -1');
   // une chanson où seul le thème est trouvé : 0 pour celui qui l'a mise
   son.agir(e, 'j0', { type: 'suivant', numero: 2 }, ctx()); son.agir(e, 'j0', { type: 'ecouter' }, ctx({ maintenant: 1 }));
-  const f = e.file[2], av = e.points[f.par] ?? 0; son.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'resultat'); assert.equal(e.points[f.par] ?? 0, av, 'personne n’a voté à temps');
+  const f = e.file[2], av = e.points[f.par] ?? 0; son.tic(e, ctx({ maintenant: 60_000 })); assert.equal(e.phase, 'resultat'); assert.equal(e.points[f.par] ?? 0, av, 'personne n’a voté à temps : ni gain ni perte');
   for (let k = 0; k < 20 && e.manche === 1; k++) son.agir(e, 'j0', { type: 'forcer' }, ctx());
   assert.equal(e.manche, 2); assert.equal(e.phase, 'choix'); assert.equal(e.historique.length, 5);
   const t0 = e.secret.j0[0]; son.agir(e, 'j0', { type: 'choisir', piste: { id: '7', titre: 'Seul', artiste: 'A' }, theme: t0 }, ctx()); son.agir(e, 'j0', { type: 'forcer' }, ctx());
@@ -62,7 +62,7 @@ test('qui a mis ce son : un ou deux thèmes au hasard, tout le monde vote, point
 });
 
 test('qui a mis ce son sur un seul téléphone : on choisit à tour de rôle, puis on touche ceux qui ont trouvé', () => {
-  assert.ok(jouableLocal(son, 4)); assert.equal(POINTS_SON.qui + POINTS_SON.theme, 2);
+  assert.ok(jouableLocal(son, 4)); assert.deepEqual(POINTS_SON, { qui: 1, theme: 1, trouve: 1, rate: -1 });
   const e = son.creer(joueurs(3), { manches: 1 }, ctx({ local: true }));
   e.secret = { j0: [0, 1], j1: [0], j2: [1] };
   son.agir(e, 'j0', { type: 'choisir', piste: { id: '1', titre: 'A', artiste: 'x' }, theme: 0 }, ctx());
@@ -75,11 +75,16 @@ test('qui a mis ce son sur un seul téléphone : on choisit à tour de rôle, pu
   assert.equal(son.tic(e, ctx({ maintenant: 1e9 })), false);
   son.agir(e, 'j0', { type: 'reveler' }, ctx({ hote: false })); assert.equal(e.phase, 'resultat');
   const c = e.file[0], autres = e.ordre.filter((p) => p !== c.par);
+  assert.equal(e.points[c.par], -1, 'personne touché pour l’instant : -1 pour celui qui l’a mise');
+  son.agir(e, 'j0', { type: 'attribuer', cle: 'theme', qui: autres[1] }, ctx()); assert.equal(e.points[c.par], 0, 'le thème trouvé : plus de -1');
+  son.agir(e, 'j0', { type: 'attribuer', cle: 'theme', qui: autres[1] }, ctx());
   son.agir(e, 'j0', { type: 'attribuer', cle: 'qui', qui: autres[0] }, ctx()); son.agir(e, 'j0', { type: 'attribuer', cle: 'qui', qui: autres[1] }, ctx());
   son.agir(e, 'j0', { type: 'attribuer', cle: 'theme', qui: autres[0] }, ctx());
   son.agir(e, 'j0', { type: 'attribuer', cle: 'qui', qui: c.par }, ctx());
-  assert.deepEqual([e.points[autres[0]], e.points[autres[1]], e.points[c.par] ?? 0], [2, 1, 0], 'plusieurs gagnants, rien pour l’auteur');
+  assert.deepEqual([e.points[autres[0]], e.points[autres[1]], e.points[c.par]], [2, 1, 1], 'plusieurs gagnants, +1 pour l’auteur (une seule fois)');
   son.agir(e, 'j0', { type: 'attribuer', cle: 'qui', qui: autres[1] }, ctx()); assert.equal(e.points[autres[1]], 0, 're-toucher annule');
+  assert.equal(e.points[c.par], 1, 'encore reconnu par une personne');
+  son.agir(e, 'j0', { type: 'attribuer', cle: 'qui', qui: autres[0] }, ctx()); assert.equal(e.points[c.par], 0, 'plus personne pour lui, mais le thème est trouvé');
   for (let k = 0; k < 10 && e.phase !== 'fin'; k++) son.agir(e, 'j0', { type: 'suivant', numero: e.numero + 1 }, ctx()), e.phase === 'pret' && (son.agir(e, 'j0', { type: 'ecouter' }, ctx()), son.agir(e, 'j0', { type: 'reveler' }, ctx()));
   assert.equal(e.phase, 'fin');
 });
